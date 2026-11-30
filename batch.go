@@ -5216,6 +5216,11 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParams struct {
 	// Browser steps to run in order before capture. Requires a paid plan. Skips the
 	// cache.
 	Actions []BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsActionUnion `json:"actions,omitzero"`
+	// Your own HTTP proxy. The page is fetched only through it and skips the cache.
+	// Not supported in batches, and cannot be combined with `country`, `profile`,
+	// `productParams.dedupeImages`, or prebuilt parsers other than `emails`,
+	// `phone-numbers`, and `links`.
+	CustomProxy BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsCustomProxy `json:"customProxy,omitzero"`
 	// Remove elements matching these CSS selectors. Overrides `includeSelectors`.
 	ExcludeSelectors []string `json:"excludeSelectors,omitzero"`
 	// HTTP headers to send to the target site. Requests with headers skip the cache.
@@ -5404,6 +5409,29 @@ func (r BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsActionWaitFor)
 	return param.MarshalObject(r, (*shadow)(&r))
 }
 func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsActionWaitFor) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Your own HTTP proxy. The page is fetched only through it and skips the cache.
+// Not supported in batches, and cannot be combined with `country`, `profile`,
+// `productParams.dedupeImages`, or prebuilt parsers other than `emails`,
+// `phone-numbers`, and `links`.
+//
+// The properties Host, Port are required.
+type BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsCustomProxy struct {
+	// Public hostname or IPv4 address of the proxy, without protocol or port.
+	Host     string            `json:"host" api:"required"`
+	Port     int64             `json:"port" api:"required"`
+	Password param.Opt[string] `json:"password,omitzero"`
+	Username param.Opt[string] `json:"username,omitzero"`
+	paramObj
+}
+
+func (r BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsCustomProxy) MarshalJSON() (data []byte, err error) {
+	type shadow BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsCustomProxy
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsCustomProxy) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -7063,6 +7091,11 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParams struct {
 	// Browser steps to run in order before capture. Requires a paid plan. Skips the
 	// cache.
 	Actions []BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsActionUnion `json:"actions,omitzero"`
+	// Your own HTTP proxy. The page is fetched only through it and skips the cache.
+	// Not supported in batches, and cannot be combined with `country`, `profile`,
+	// `productParams.dedupeImages`, or prebuilt parsers other than `emails`,
+	// `phone-numbers`, and `links`.
+	CustomProxy BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsCustomProxy `json:"customProxy,omitzero"`
 	// Remove elements matching these CSS selectors. Overrides `includeSelectors`.
 	ExcludeSelectors []string `json:"excludeSelectors,omitzero"`
 	// HTTP headers to send to the target site. Requests with headers skip the cache.
@@ -7251,6 +7284,29 @@ func (r BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsAction
 	return param.MarshalObject(r, (*shadow)(&r))
 }
 func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsActionWaitFor) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Your own HTTP proxy. The page is fetched only through it and skips the cache.
+// Not supported in batches, and cannot be combined with `country`, `profile`,
+// `productParams.dedupeImages`, or prebuilt parsers other than `emails`,
+// `phone-numbers`, and `links`.
+//
+// The properties Host, Port are required.
+type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsCustomProxy struct {
+	// Public hostname or IPv4 address of the proxy, without protocol or port.
+	Host     string            `json:"host" api:"required"`
+	Port     int64             `json:"port" api:"required"`
+	Password param.Opt[string] `json:"password,omitzero"`
+	Username param.Opt[string] `json:"username,omitzero"`
+	paramObj
+}
+
+func (r BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsCustomProxy) MarshalJSON() (data []byte, err error) {
+	type shadow BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsCustomProxy
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsCustomProxy) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

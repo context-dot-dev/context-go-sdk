@@ -3546,6 +3546,11 @@ type WebScrapeParamsSharedParams struct {
 	// Browser steps to run in order before capture. Requires a paid plan. Skips the
 	// cache.
 	Actions []WebScrapeParamsSharedParamsActionUnion `json:"actions,omitzero"`
+	// Your own HTTP proxy. The page is fetched only through it and skips the cache.
+	// Not supported in batches, and cannot be combined with `country`, `profile`,
+	// `productParams.dedupeImages`, or prebuilt parsers other than `emails`,
+	// `phone-numbers`, and `links`.
+	CustomProxy WebScrapeParamsSharedParamsCustomProxy `json:"customProxy,omitzero"`
 	// Remove elements matching these CSS selectors. Overrides `includeSelectors`.
 	ExcludeSelectors []string `json:"excludeSelectors,omitzero"`
 	// HTTP headers to send to the target site. Requests with headers skip the cache.
@@ -3734,6 +3739,29 @@ func (r WebScrapeParamsSharedParamsActionWaitFor) MarshalJSON() (data []byte, er
 	return param.MarshalObject(r, (*shadow)(&r))
 }
 func (r *WebScrapeParamsSharedParamsActionWaitFor) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Your own HTTP proxy. The page is fetched only through it and skips the cache.
+// Not supported in batches, and cannot be combined with `country`, `profile`,
+// `productParams.dedupeImages`, or prebuilt parsers other than `emails`,
+// `phone-numbers`, and `links`.
+//
+// The properties Host, Port are required.
+type WebScrapeParamsSharedParamsCustomProxy struct {
+	// Public hostname or IPv4 address of the proxy, without protocol or port.
+	Host     string            `json:"host" api:"required"`
+	Port     int64             `json:"port" api:"required"`
+	Password param.Opt[string] `json:"password,omitzero"`
+	Username param.Opt[string] `json:"username,omitzero"`
+	paramObj
+}
+
+func (r WebScrapeParamsSharedParamsCustomProxy) MarshalJSON() (data []byte, err error) {
+	type shadow WebScrapeParamsSharedParamsCustomProxy
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *WebScrapeParamsSharedParamsCustomProxy) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

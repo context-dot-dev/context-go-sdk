@@ -3750,9 +3750,12 @@ func (r *WebScrapeParamsSharedParamsActionWaitFor) UnmarshalJSON(data []byte) er
 // The properties Host, Port are required.
 type WebScrapeParamsSharedParamsCustomProxy struct {
 	// Public hostname or IPv4 address of the proxy, without protocol or port.
-	Host     string            `json:"host" api:"required"`
-	Port     int64             `json:"port" api:"required"`
+	Host string `json:"host" api:"required"`
+	// Port the proxy listens on, from 1 to 65535.
+	Port int64 `json:"port" api:"required"`
+	// Password for proxy authentication, if it needs one.
 	Password param.Opt[string] `json:"password,omitzero"`
+	// Username for proxy authentication, if it needs one.
 	Username param.Opt[string] `json:"username,omitzero"`
 	paramObj
 }

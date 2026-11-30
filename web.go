@@ -1135,7 +1135,8 @@ type WebScrapeResponse struct {
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
 	// Screenshot as a base64 image data URL.
 	Screenshot WebScrapeResponseScreenshot `json:"screenshot" api:"required"`
-	// Final URL after redirects and browser actions.
+	// Final URL after redirects and browser actions. When the site blocks the request,
+	// the URL the request reached before the block.
 	URL string `json:"url" api:"required" format:"uri"`
 	// `true` when at least one requested output succeeded but others failed or are
 	// incomplete. Absent otherwise.

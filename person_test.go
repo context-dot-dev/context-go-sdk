@@ -81,16 +81,19 @@ func TestPersonSearchWithOptionalParams(t *testing.T) {
 		option.WithAPIKey("My API Key"),
 	)
 	_, err := client.People.Search(context.TODO(), contextdev.PersonSearchParams{
-		Query:  "VPs of sales at solar companies in California",
-		Cursor: contextdev.String("cursor"),
-		Filters: contextdev.PersonSearchParamsFilters{
-			Countries:            []string{"SE"},
-			YearsOfExperienceMax: contextdev.Int(0),
-			YearsOfExperienceMin: contextdev.Int(0),
+		OfSemantic: &contextdev.PersonSearchParamsBodySemantic{
+			Query:  "VPs of sales at solar companies in California",
+			Cursor: contextdev.String("cursor"),
+			Filters: contextdev.PersonSearchParamsBodySemanticFilters{
+				Countries:            []string{"SE"},
+				YearsOfExperienceMax: contextdev.Int(0),
+				YearsOfExperienceMin: contextdev.Int(0),
+			},
+			Mode: "fast",
+			Tags: []string{"production", "team-alpha"},
+			Type: "semantic",
+			Zdr:  "enabled",
 		},
-		Mode: contextdev.PersonSearchParamsModeFast,
-		Tags: []string{"production", "team-alpha"},
-		Zdr:  contextdev.PersonSearchParamsZdrEnabled,
 	})
 	if err != nil {
 		var apierr *contextdev.Error

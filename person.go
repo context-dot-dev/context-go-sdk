@@ -50,9 +50,11 @@ func (r *PersonService) Enrich(ctx context.Context, body PersonEnrichParams, opt
 }
 
 // Find people from a plain-language description, such as
-// `VPs of sales at solar companies in California`. Each result includes the
-// current role and employer, location, years of experience, skills, schools, and
-// public profile URLs. Pages with no matches are free.
+// `VPs of sales at solar companies in California` (`semantic`, the default), or
+// from exact filters such as titles, location and years of experience
+// (`explicit`). Each result includes the current role and employer, location,
+// years of experience, skills, schools, and public profile URLs. Pages with no
+// matches are free.
 func (r *PersonService) Search(ctx context.Context, body PersonSearchParams, opts ...option.RequestOption) (res *PersonSearchResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "people/search"
@@ -1112,6 +1114,32 @@ const (
 )
 
 type PersonSearchParams struct {
+
+	//
+	// Request body variants
+	//
+
+	// This field is a request body variant, only one variant field can be set. Find
+	// people from a plain-language description.
+	OfSemantic *PersonSearchParamsBodySemantic `json:",inline"`
+	// This field is a request body variant, only one variant field can be set. Find
+	// people matching exact filters.
+	OfExplicit *PersonSearchParamsBodyExplicit `json:",inline"`
+
+	paramObj
+}
+
+func (u PersonSearchParams) MarshalJSON() ([]byte, error) {
+	return param.MarshalUnion(u, u.OfSemantic, u.OfExplicit)
+}
+func (r *PersonSearchParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Find people from a plain-language description.
+//
+// The property Query is required.
+type PersonSearchParamsBodySemantic struct {
 	// Plain-language description of the people to find. Up to 500 characters in `fast`
 	// mode and 5000 in `ultra` mode.
 	Query string `json:"query" api:"required"`
@@ -1119,35 +1147,51 @@ type PersonSearchParams struct {
 	// same `query`, `mode`, and `filters` with it.
 	Cursor param.Opt[string] `json:"cursor,omitzero"`
 	// Constraints every result must match, in addition to `query`.
-	Filters PersonSearchParamsFilters `json:"filters,omitzero"`
+	Filters PersonSearchParamsBodySemanticFilters `json:"filters,omitzero"`
 	// `fast` matches people on basic criteria such as role, location, or background;
 	// `ultra` runs a deeper search, checks every candidate against each criterion in
 	// your query, and adds a `match` score. Complex `ultra` searches can take up to 30
 	// seconds, so set your client timeout to match.
 	//
 	// Any of "fast", "ultra".
-	Mode PersonSearchParamsMode `json:"mode,omitzero"`
+	Mode string `json:"mode,omitzero"`
 	// Labels for this request. Filter usage and request logs by them in the dashboard
 	// or with `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
+	// Search from a plain-language description.
+	//
+	// Any of "semantic".
+	Type string `json:"type,omitzero"`
 	// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
 	// your organization has ZDR.
 	//
 	// Any of "enabled", "disabled".
-	Zdr PersonSearchParamsZdr `json:"zdr,omitzero"`
+	Zdr string `json:"zdr,omitzero"`
 	paramObj
 }
 
-func (r PersonSearchParams) MarshalJSON() (data []byte, err error) {
-	type shadow PersonSearchParams
+func (r PersonSearchParamsBodySemantic) MarshalJSON() (data []byte, err error) {
+	type shadow PersonSearchParamsBodySemantic
 	return param.MarshalObject(r, (*shadow)(&r))
 }
-func (r *PersonSearchParams) UnmarshalJSON(data []byte) error {
+func (r *PersonSearchParamsBodySemantic) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+func init() {
+	apijson.RegisterFieldValidator[PersonSearchParamsBodySemantic](
+		"mode", "fast", "ultra",
+	)
+	apijson.RegisterFieldValidator[PersonSearchParamsBodySemantic](
+		"type", "semantic",
+	)
+	apijson.RegisterFieldValidator[PersonSearchParamsBodySemantic](
+		"zdr", "enabled", "disabled",
+	)
+}
+
 // Constraints every result must match, in addition to `query`.
-type PersonSearchParamsFilters struct {
+type PersonSearchParamsBodySemanticFilters struct {
 	// Maximum years of professional experience.
 	YearsOfExperienceMax param.Opt[int64] `json:"years_of_experience_max,omitzero"`
 	// Minimum years of professional experience.
@@ -1158,30 +1202,84 @@ type PersonSearchParamsFilters struct {
 	paramObj
 }
 
-func (r PersonSearchParamsFilters) MarshalJSON() (data []byte, err error) {
-	type shadow PersonSearchParamsFilters
+func (r PersonSearchParamsBodySemanticFilters) MarshalJSON() (data []byte, err error) {
+	type shadow PersonSearchParamsBodySemanticFilters
 	return param.MarshalObject(r, (*shadow)(&r))
 }
-func (r *PersonSearchParamsFilters) UnmarshalJSON(data []byte) error {
+func (r *PersonSearchParamsBodySemanticFilters) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// `fast` matches people on basic criteria such as role, location, or background;
-// `ultra` runs a deeper search, checks every candidate against each criterion in
-// your query, and adds a `match` score. Complex `ultra` searches can take up to 30
-// seconds, so set your client timeout to match.
-type PersonSearchParamsMode string
+// Find people matching exact filters.
+//
+// The property Type is required.
+type PersonSearchParamsBodyExplicit struct {
+	// Search with exact filters. Every result matches all of them.
+	//
+	// Any of "explicit".
+	Type string `json:"type,omitzero" api:"required"`
+	// Cursor from the previous page's `next_cursor`. Omit for the first page. Send the
+	// same filters with it.
+	Cursor param.Opt[string] `json:"cursor,omitzero"`
+	// Maximum years of professional experience.
+	YearsOfExperienceMax param.Opt[int64] `json:"years_of_experience_max,omitzero"`
+	// Minimum years of professional experience.
+	YearsOfExperienceMin param.Opt[int64] `json:"years_of_experience_min,omitzero"`
+	// Cities people live in.
+	Cities []string `json:"cities,omitzero"`
+	// Website domains of current employers to include, such as `stripe.com`.
+	CompanyDomains []string `json:"company_domains,omitzero"`
+	// Countries people live in, as ISO 3166-1 alpha-2 codes such as `US`.
+	Countries []string `json:"countries,omitzero"`
+	// Website domains of current employers to exclude.
+	ExcludedCompanyDomains []string `json:"excluded_company_domains,omitzero"`
+	// Job functions of the current role.
+	//
+	// Any of "accounting", "administrative", "advertising", "analyst", "art_creative",
+	// "business_development", "consulting", "customer_service", "design",
+	// "distribution", "education", "engineering", "finance", "general_business",
+	// "health_care_provider", "human_resources", "information_technology", "legal",
+	// "management", "manufacturing", "marketing", "other", "product_management",
+	// "production", "project_management", "public_relations", "purchasing",
+	// "quality_assurance", "research", "sales", "science", "strategy_planning",
+	// "supply_chain", "training", "writing_editing".
+	Functions []string `json:"functions,omitzero"`
+	// States or provinces people live in, by full name, such as `California`.
+	Regions []string `json:"regions,omitzero"`
+	// Seniority levels of the current role.
+	//
+	// Any of "internship", "entry_level", "associate", "mid_senior_level", "director",
+	// "executive".
+	Seniorities []string `json:"seniorities,omitzero"`
+	// Skills listed on the profile; any one matches.
+	Skills []string `json:"skills,omitzero"`
+	// Labels for this request. Filter usage and request logs by them in the dashboard
+	// or with `GET /org/logs`.
+	Tags []string `json:"tags,omitzero"`
+	// Current job titles; a title matches when it contains every word of any one entry
+	// (`vp sales` matches `VP of Sales, EMEA`).
+	Titles []string `json:"titles,omitzero"`
+	// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
+	// your organization has ZDR.
+	//
+	// Any of "enabled", "disabled".
+	Zdr string `json:"zdr,omitzero"`
+	paramObj
+}
 
-const (
-	PersonSearchParamsModeFast  PersonSearchParamsMode = "fast"
-	PersonSearchParamsModeUltra PersonSearchParamsMode = "ultra"
-)
+func (r PersonSearchParamsBodyExplicit) MarshalJSON() (data []byte, err error) {
+	type shadow PersonSearchParamsBodyExplicit
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *PersonSearchParamsBodyExplicit) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
 
-// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
-// your organization has ZDR.
-type PersonSearchParamsZdr string
-
-const (
-	PersonSearchParamsZdrEnabled  PersonSearchParamsZdr = "enabled"
-	PersonSearchParamsZdrDisabled PersonSearchParamsZdr = "disabled"
-)
+func init() {
+	apijson.RegisterFieldValidator[PersonSearchParamsBodyExplicit](
+		"type", "explicit",
+	)
+	apijson.RegisterFieldValidator[PersonSearchParamsBodyExplicit](
+		"zdr", "enabled", "disabled",
+	)
+}

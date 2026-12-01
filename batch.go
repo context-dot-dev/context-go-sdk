@@ -5219,9 +5219,8 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParams struct {
 	// cache.
 	Actions []BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsActionUnion `json:"actions,omitzero"`
 	// Your own HTTP proxy. The page is fetched only through it and skips the cache.
-	// Not supported in batches, and cannot be combined with `country`, `profile`,
-	// `productParams.dedupeImages`, or prebuilt parsers other than `emails`,
-	// `phone-numbers`, and `links`.
+	// Cannot be combined with `country`, `profile`, `productParams.dedupeImages`, or
+	// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
 	CustomProxy BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsCustomProxy `json:"customProxy,omitzero"`
 	// Remove elements matching these CSS selectors. Overrides `includeSelectors`.
 	ExcludeSelectors []string `json:"excludeSelectors,omitzero"`
@@ -5415,9 +5414,8 @@ func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsActionWaitFor
 }
 
 // Your own HTTP proxy. The page is fetched only through it and skips the cache.
-// Not supported in batches, and cannot be combined with `country`, `profile`,
-// `productParams.dedupeImages`, or prebuilt parsers other than `emails`,
-// `phone-numbers`, and `links`.
+// Cannot be combined with `country`, `profile`, `productParams.dedupeImages`, or
+// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
 //
 // The properties Host, Port are required.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsCustomProxy struct {
@@ -7097,9 +7095,8 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParams struct {
 	// cache.
 	Actions []BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsActionUnion `json:"actions,omitzero"`
 	// Your own HTTP proxy. The page is fetched only through it and skips the cache.
-	// Not supported in batches, and cannot be combined with `country`, `profile`,
-	// `productParams.dedupeImages`, or prebuilt parsers other than `emails`,
-	// `phone-numbers`, and `links`.
+	// Cannot be combined with `country`, `profile`, `productParams.dedupeImages`, or
+	// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
 	CustomProxy BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsCustomProxy `json:"customProxy,omitzero"`
 	// Remove elements matching these CSS selectors. Overrides `includeSelectors`.
 	ExcludeSelectors []string `json:"excludeSelectors,omitzero"`
@@ -7293,9 +7290,8 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsActio
 }
 
 // Your own HTTP proxy. The page is fetched only through it and skips the cache.
-// Not supported in batches, and cannot be combined with `country`, `profile`,
-// `productParams.dedupeImages`, or prebuilt parsers other than `emails`,
-// `phone-numbers`, and `links`.
+// Cannot be combined with `country`, `profile`, `productParams.dedupeImages`, or
+// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
 //
 // The properties Host, Port are required.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsCustomProxy struct {

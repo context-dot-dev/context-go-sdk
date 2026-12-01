@@ -135,7 +135,13 @@ func TestWebMapURLsWithOptionalParams(t *testing.T) {
 		option.WithAPIKey("My API Key"),
 	)
 	_, err := client.Web.MapURLs(context.TODO(), contextdev.WebMapURLsParams{
-		Domain:          "stripe.com",
+		Domain: "stripe.com",
+		CustomProxy: contextdev.WebMapURLsParamsCustomProxy{
+			Host:     "host",
+			Port:     1,
+			Password: contextdev.String("x"),
+			Username: contextdev.String("x"),
+		},
 		ExcludeURLRegex: contextdev.String("/tag/|/author/"),
 		Headers: map[string]string{
 			"foo": "J!",
@@ -431,8 +437,14 @@ func TestWebWebCrawlMdWithOptionalParams(t *testing.T) {
 		option.WithAPIKey("My API Key"),
 	)
 	_, err := client.Web.WebCrawlMd(context.TODO(), contextdev.WebWebCrawlMdParams{
-		URL:              "https://example.com",
-		Country:          contextdev.WebWebCrawlMdParamsCountryDe,
+		URL:     "https://example.com",
+		Country: contextdev.WebWebCrawlMdParamsCountryDe,
+		CustomProxy: contextdev.WebWebCrawlMdParamsCustomProxy{
+			Host:     "host",
+			Port:     1,
+			Password: contextdev.String("x"),
+			Username: contextdev.String("x"),
+		},
 		ExcludeSelectors: []string{"x"},
 		ExcludeURLRegex:  contextdev.String("/tag/|/author/"),
 		FollowSubdomains: contextdev.Bool(true),

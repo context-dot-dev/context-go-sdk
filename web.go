@@ -2871,6 +2871,8 @@ type WebMapURLsParams struct {
 	SitemapURL param.Opt[string] `query:"sitemapUrl,omitzero" format:"uri" json:"-"`
 	// Only return URLs matching this regex. Only matches count toward `maxLinks`.
 	URLRegex param.Opt[string] `query:"urlRegex,omitzero" json:"-"`
+	// Your own HTTP proxy. The site is fetched only through it and skips the cache.
+	CustomProxy WebMapURLsParamsCustomProxy `query:"customProxy,omitzero" json:"-"`
 	// HTTP headers to send to the target site. Requests with headers skip the cache.
 	Headers map[string]string `query:"headers,omitzero" json:"-"`
 	// Comma-separated access policy IDs to apply; each URL must pass all of them.
@@ -2892,6 +2894,30 @@ type WebMapURLsParams struct {
 
 // URLQuery serializes [WebMapURLsParams]'s query parameters as `url.Values`.
 func (r WebMapURLsParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
+}
+
+// Your own HTTP proxy. The site is fetched only through it and skips the cache.
+//
+// The properties Host, Port are required.
+type WebMapURLsParamsCustomProxy struct {
+	// Public hostname or IPv4 address of the proxy, without protocol or port.
+	Host string `query:"host" api:"required" json:"-"`
+	// Port the proxy listens on, from 1 to 65535.
+	Port int64 `query:"port" api:"required" json:"-"`
+	// Password for proxy authentication, if it needs one.
+	Password param.Opt[string] `query:"password,omitzero" json:"-"`
+	// Username for proxy authentication, if it needs one.
+	Username param.Opt[string] `query:"username,omitzero" json:"-"`
+	paramObj
+}
+
+// URLQuery serializes [WebMapURLsParamsCustomProxy]'s query parameters as
+// `url.Values`.
+func (r WebMapURLsParamsCustomProxy) URLQuery() (v url.Values, err error) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
 		ArrayFormat:  apiquery.ArrayQueryFormatComma,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
@@ -3548,9 +3574,8 @@ type WebScrapeParamsSharedParams struct {
 	// cache.
 	Actions []WebScrapeParamsSharedParamsActionUnion `json:"actions,omitzero"`
 	// Your own HTTP proxy. The page is fetched only through it and skips the cache.
-	// Not supported in batches, and cannot be combined with `country`, `profile`,
-	// `productParams.dedupeImages`, or prebuilt parsers other than `emails`,
-	// `phone-numbers`, and `links`.
+	// Cannot be combined with `country`, `profile`, `productParams.dedupeImages`, or
+	// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
 	CustomProxy WebScrapeParamsSharedParamsCustomProxy `json:"customProxy,omitzero"`
 	// Remove elements matching these CSS selectors. Overrides `includeSelectors`.
 	ExcludeSelectors []string `json:"excludeSelectors,omitzero"`
@@ -3744,9 +3769,8 @@ func (r *WebScrapeParamsSharedParamsActionWaitFor) UnmarshalJSON(data []byte) er
 }
 
 // Your own HTTP proxy. The page is fetched only through it and skips the cache.
-// Not supported in batches, and cannot be combined with `country`, `profile`,
-// `productParams.dedupeImages`, or prebuilt parsers other than `emails`,
-// `phone-numbers`, and `links`.
+// Cannot be combined with `country`, `profile`, `productParams.dedupeImages`, or
+// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
 //
 // The properties Host, Port are required.
 type WebScrapeParamsSharedParamsCustomProxy struct {
@@ -4936,6 +4960,9 @@ type WebWebCrawlMdParams struct {
 	// "tj", "tl", "tm", "tn", "tr", "tt", "tw", "tz", "ua", "ug", "us", "uy", "uz",
 	// "vc", "ve", "vg", "vi", "vn", "ye", "yt", "za", "zm", "zw".
 	Country WebWebCrawlMdParamsCountry `json:"country,omitzero"`
+	// Your own HTTP proxy. Pages are fetched only through it and skip the cache.
+	// Cannot be combined with `country`.
+	CustomProxy WebWebCrawlMdParamsCustomProxy `json:"customProxy,omitzero"`
 	// Which iframe contents to include in each page's Markdown. `auto` inlines only
 	// iframes that hold page content, such as same-site documents, framesets, job
 	// boards, forms, and embedded documents, and skips ads and widgets. `true` inlines
@@ -5182,6 +5209,30 @@ const (
 	WebWebCrawlMdParamsCountryZm WebWebCrawlMdParamsCountry = "zm"
 	WebWebCrawlMdParamsCountryZw WebWebCrawlMdParamsCountry = "zw"
 )
+
+// Your own HTTP proxy. Pages are fetched only through it and skip the cache.
+// Cannot be combined with `country`.
+//
+// The properties Host, Port are required.
+type WebWebCrawlMdParamsCustomProxy struct {
+	// Public hostname or IPv4 address of the proxy, without protocol or port.
+	Host string `json:"host" api:"required"`
+	// Port the proxy listens on, from 1 to 65535.
+	Port int64 `json:"port" api:"required"`
+	// Password for proxy authentication, if it needs one.
+	Password param.Opt[string] `json:"password,omitzero"`
+	// Username for proxy authentication, if it needs one.
+	Username param.Opt[string] `json:"username,omitzero"`
+	paramObj
+}
+
+func (r WebWebCrawlMdParamsCustomProxy) MarshalJSON() (data []byte, err error) {
+	type shadow WebWebCrawlMdParamsCustomProxy
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *WebWebCrawlMdParamsCustomProxy) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
 
 // Only one field can be non-zero.
 //

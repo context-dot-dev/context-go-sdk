@@ -4882,9 +4882,11 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser str
 	// content filters and other outputs.
 	//
 	//   - `google-maps`: Google Maps place, search, and internal data URLs. Returns
-	//     businesses in `data.results`; a search URL returns up to 200 places. Results
-	//     use the country set in the URL, or the US when none is set, and come back with
-	//     English labels.
+	//     businesses in `data.results`. A search URL returns the places Google lists for
+	//     the search, often more than 200 in a large city; search smaller areas with
+	//     `/@{lat},{lng},{zoom}z` URLs to reach more. Businesses that hide their address
+	//     have `null` address fields. Results use the country set in the URL, or the US
+	//     when none is set, and come back with English labels.
 	//   - `google-maps-reviews`: Google Maps place, search, and `?cid=` URLs, plus
 	//     `search.google.com/local/reviews` URLs, so the `google_maps_url` and
 	//     `google_reviews_url` fields of `google-maps` results work as input. Returns
@@ -6759,9 +6761,11 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltPa
 	// content filters and other outputs.
 	//
 	//   - `google-maps`: Google Maps place, search, and internal data URLs. Returns
-	//     businesses in `data.results`; a search URL returns up to 200 places. Results
-	//     use the country set in the URL, or the US when none is set, and come back with
-	//     English labels.
+	//     businesses in `data.results`. A search URL returns the places Google lists for
+	//     the search, often more than 200 in a large city; search smaller areas with
+	//     `/@{lat},{lng},{zoom}z` URLs to reach more. Businesses that hide their address
+	//     have `null` address fields. Results use the country set in the URL, or the US
+	//     when none is set, and come back with English labels.
 	//   - `google-maps-reviews`: Google Maps place, search, and `?cid=` URLs, plus
 	//     `search.google.com/local/reviews` URLs, so the `google_maps_url` and
 	//     `google_reviews_url` fields of `google-maps` results work as input. Returns

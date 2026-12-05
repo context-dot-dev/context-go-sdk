@@ -5062,9 +5062,9 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser str
 	// (`reddit-post`, default 100), or results (`reddit-search`, `reddit-subreddit`,
 	// and `reddit-user`, default 100) to return. Only these parsers accept it.
 	Limit param.Opt[int64] `json:"limit,omitzero"`
-	// Order of `data.reviews` for `google-maps-reviews`. `newest`, `relevant`,
-	// `highest`, and `lowest` use the same orders as Google Maps; `oldest` returns the
-	// earliest reviews first.
+	// Order of `data.reviews` for `google-maps-reviews`, default `newest`. `newest`,
+	// `relevant`, `highest`, and `lowest` use the same orders as Google Maps; `oldest`
+	// returns the earliest reviews first. Only this parser accepts it.
 	//
 	// Any of "newest", "oldest", "relevant", "highest", "lowest".
 	Sort string `json:"sort,omitzero"`
@@ -6938,9 +6938,9 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltPa
 	// (`reddit-post`, default 100), or results (`reddit-search`, `reddit-subreddit`,
 	// and `reddit-user`, default 100) to return. Only these parsers accept it.
 	Limit param.Opt[int64] `json:"limit,omitzero"`
-	// Order of `data.reviews` for `google-maps-reviews`. `newest`, `relevant`,
-	// `highest`, and `lowest` use the same orders as Google Maps; `oldest` returns the
-	// earliest reviews first.
+	// Order of `data.reviews` for `google-maps-reviews`, default `newest`. `newest`,
+	// `relevant`, `highest`, and `lowest` use the same orders as Google Maps; `oldest`
+	// returns the earliest reviews first. Only this parser accepts it.
 	//
 	// Any of "newest", "oldest", "relevant", "highest", "lowest".
 	Sort string `json:"sort,omitzero"`

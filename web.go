@@ -81,6 +81,9 @@ func (r *WebService) MapURLs(ctx context.Context, query WebMapURLsParams, opts .
 // fields, product data, highlights, or schema-matched JSON in one request. Choose
 // the outputs in `formats`; each one succeeds or fails on its own. Handles PDF,
 // Word, Excel, PowerPoint, and 40 other file formats.
+//
+// Basic Markdown and HTML scrapes also work without an API key, with rate limits.
+// Other outputs and options need an API key.
 func (r *WebService) Scrape(ctx context.Context, body WebScrapeParams, opts ...option.RequestOption) (res *WebScrapeResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "web/scrape"
@@ -100,6 +103,9 @@ func (r *WebService) Screenshot(ctx context.Context, query WebScreenshotParams, 
 // Search the web and get ranked results, with optional page Markdown or
 // query-relevant passages for each one. Supports search operators and filters for
 // domain, freshness, country, and language.
+//
+// Basic searches also work without an API key, with rate limits. Markdown and
+// highlights need an API key.
 func (r *WebService) Search(ctx context.Context, body WebSearchParams, opts ...option.RequestOption) (res *WebSearchResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "web/search"
@@ -2957,13 +2963,14 @@ const (
 )
 
 type WebScrapeParams struct {
-	// Outputs to return. Set at least one to `true`.
-	Formats WebScrapeParamsFormats `json:"formats,omitzero" api:"required"`
 	// Public HTTP or HTTPS URL to scrape.
 	URL string `json:"url" api:"required" format:"uri"`
 	// Maximum age of a cached result, in milliseconds. `0` always fetches fresh.
 	// Defaults to 3 days (259200000 ms). Maximum: 1 year (31536000000 ms).
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
+	// Outputs to return. Set at least one to `true`. Defaults to Markdown only
+	// (`{ "markdown": true }`) when omitted.
+	Formats WebScrapeParamsFormats `json:"formats,omitzero"`
 	// Query for the `highlights` output. Required when `formats.highlights` is `true`,
 	// and allowed only then.
 	HighlightsParams WebScrapeParamsHighlightsParams `json:"highlightsParams,omitzero"`
@@ -3008,7 +3015,8 @@ func (r *WebScrapeParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Outputs to return. Set at least one to `true`.
+// Outputs to return. Set at least one to `true`. Defaults to Markdown only
+// (`{ "markdown": true }`) when omitted.
 type WebScrapeParamsFormats struct {
 	// Return the original HTTP response body.
 	Bytes param.Opt[bool] `json:"bytes,omitzero"`

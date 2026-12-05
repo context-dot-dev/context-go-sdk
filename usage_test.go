@@ -26,11 +26,11 @@ func TestUsage(t *testing.T) {
 		option.WithAPIKey("My API Key"),
 	)
 	page, err := client.Web.Scrape(context.TODO(), contextdev.WebScrapeParams{
+		URL: "https://example.com",
 		Formats: contextdev.WebScrapeParamsFormats{
 			Markdown: contextdev.Bool(true),
 			HTML:     contextdev.Bool(true),
 		},
-		URL: "https://example.com",
 	})
 	if err != nil {
 		t.Fatalf("err should be nil: %s", err.Error())

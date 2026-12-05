@@ -182,6 +182,7 @@ func TestWebScrapeWithOptionalParams(t *testing.T) {
 		option.WithAPIKey("My API Key"),
 	)
 	_, err := client.Web.Scrape(context.TODO(), contextdev.WebScrapeParams{
+		URL: "https://example.com",
 		Formats: contextdev.WebScrapeParamsFormats{
 			Bytes:      contextdev.Bool(true),
 			Highlights: contextdev.Bool(true),
@@ -193,7 +194,6 @@ func TestWebScrapeWithOptionalParams(t *testing.T) {
 			Product:    contextdev.Bool(true),
 			Screenshot: contextdev.Bool(true),
 		},
-		URL: "https://example.com",
 		HighlightsParams: contextdev.WebScrapeParamsHighlightsParams{
 			Query:         "x",
 			MaxCharacters: contextdev.Int(100),

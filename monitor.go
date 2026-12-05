@@ -1091,7 +1091,7 @@ func (r *MonitorNewResponseBaselineSitemapBaseline) UnmarshalJSON(data []byte) e
 // Baseline for an `extract` target: the tracked pages and the data last extracted
 // from them.
 type MonitorNewResponseBaselineExtractBaseline struct {
-	// When the baseline was last captured or updated.
+	// When `data` was last extracted.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
 	// Latest extracted data, matching the target's `schema`. Refreshed at most once a
 	// day; `null` before the first capture.
@@ -2091,7 +2091,7 @@ func (r *MonitorGetResponseBaselineSitemapBaseline) UnmarshalJSON(data []byte) e
 // Baseline for an `extract` target: the tracked pages and the data last extracted
 // from them.
 type MonitorGetResponseBaselineExtractBaseline struct {
-	// When the baseline was last captured or updated.
+	// When `data` was last extracted.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
 	// Latest extracted data, matching the target's `schema`. Refreshed at most once a
 	// day; `null` before the first capture.
@@ -3093,7 +3093,7 @@ func (r *MonitorUpdateResponseBaselineSitemapBaseline) UnmarshalJSON(data []byte
 // Baseline for an `extract` target: the tracked pages and the data last extracted
 // from them.
 type MonitorUpdateResponseBaselineExtractBaseline struct {
-	// When the baseline was last captured or updated.
+	// When `data` was last extracted.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
 	// Latest extracted data, matching the target's `schema`. Refreshed at most once a
 	// day; `null` before the first capture.
@@ -4138,7 +4138,7 @@ func (r *MonitorListResponseDataBaselineSitemapBaseline) UnmarshalJSON(data []by
 // Baseline for an `extract` target: the tracked pages and the data last extracted
 // from them.
 type MonitorListResponseDataBaselineExtractBaseline struct {
-	// When the baseline was last captured or updated.
+	// When `data` was last extracted.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
 	// Latest extracted data, matching the target's `schema`. Refreshed at most once a
 	// day; `null` before the first capture.
@@ -6340,7 +6340,7 @@ func (r *MonitorRotateWebhookSecretResponseBaselineSitemapBaseline) UnmarshalJSO
 // Baseline for an `extract` target: the tracked pages and the data last extracted
 // from them.
 type MonitorRotateWebhookSecretResponseBaselineExtractBaseline struct {
-	// When the baseline was last captured or updated.
+	// When `data` was last extracted.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
 	// Latest extracted data, matching the target's `schema`. Refreshed at most once a
 	// day; `null` before the first capture.

@@ -4944,9 +4944,10 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser str
 	//     duration, thumbnail, a `video_url` that downloads without cookies,
 	//     `image_urls` for photo posts, music, location, and ad, paid-partnership, and
 	//     AI-generated flags.
-	//   - `tiktok-feed`: Returns videos in the `tiktok-video` shape in `data.videos`:
-	//     the latest 15 from a profile URL, the top 30 from a hashtag URL
-	//     (`/tag/{name}`), or the top 12 from a search URL (`/search?q={query}`).
+	//   - `tiktok-feed`: Profile (`tiktok.com/@{username}`) and hashtag (`/tag/{name}`)
+	//     URLs. Returns videos in the `tiktok-video` shape in `data.videos`: up to the
+	//     latest 15 from a profile, or up to the top 30 from a hashtag. TikTok sometimes
+	//     leaves a few videos out of a page, so fewer can come back.
 	//   - `tiktok-comments`: Video and photo post URLs. Returns the first 20 comments in
 	//     `data.comments`: text, `posted_at`, like and reply counts, whether the author
 	//     liked it, and the commenter.
@@ -6820,9 +6821,10 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltPa
 	//     duration, thumbnail, a `video_url` that downloads without cookies,
 	//     `image_urls` for photo posts, music, location, and ad, paid-partnership, and
 	//     AI-generated flags.
-	//   - `tiktok-feed`: Returns videos in the `tiktok-video` shape in `data.videos`:
-	//     the latest 15 from a profile URL, the top 30 from a hashtag URL
-	//     (`/tag/{name}`), or the top 12 from a search URL (`/search?q={query}`).
+	//   - `tiktok-feed`: Profile (`tiktok.com/@{username}`) and hashtag (`/tag/{name}`)
+	//     URLs. Returns videos in the `tiktok-video` shape in `data.videos`: up to the
+	//     latest 15 from a profile, or up to the top 30 from a hashtag. TikTok sometimes
+	//     leaves a few videos out of a page, so fewer can come back.
 	//   - `tiktok-comments`: Video and photo post URLs. Returns the first 20 comments in
 	//     `data.comments`: text, `posted_at`, like and reply counts, whether the author
 	//     liked it, and the commenter.

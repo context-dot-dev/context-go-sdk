@@ -3024,8 +3024,7 @@ type BatchGetResultsResponseDataOkResultParsed struct {
 	// "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers",
 	// "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search",
 	// "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews",
-	// "tripadvisor-reviews", "car-rental-availability", "car-rental-locations",
-	// "emails", "phone-numbers", "links".
+	// "tripadvisor-reviews", "emails", "phone-numbers", "links".
 	Type string `json:"type" api:"required"`
 	// Machine-readable error code. Present only when `success` is `false`.
 	ErrorCode string `json:"error_code"`
@@ -3912,8 +3911,7 @@ type BatchGetResultsResponseDataErrorResultParsed struct {
 	// "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers",
 	// "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search",
 	// "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews",
-	// "tripadvisor-reviews", "car-rental-availability", "car-rental-locations",
-	// "emails", "phone-numbers", "links".
+	// "tripadvisor-reviews", "emails", "phone-numbers", "links".
 	Type string `json:"type" api:"required"`
 	// Machine-readable error code. Present only when `success` is `false`.
 	ErrorCode string `json:"error_code"`
@@ -5040,12 +5038,6 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser str
 	//     `subratings`, `photo_urls`, `owner_response` (`text`, `published_at`,
 	//     `author_name`), and `author` (`id`, `username`, `name`, `url`,
 	//     `contribution_count`). An unknown location returns no reviews.
-	//   - `car-rental-availability`: avis.com and budget.com vehicle-availability search
-	//     URLs. Returns every vehicle with pay-now and pay-later prices in
-	//     `data.vehicles`.
-	//   - `car-rental-locations`: avis.com and budget.com `/locations?keyword=` URLs.
-	//     Returns rental branches with codes, addresses, coordinates, and hours in
-	//     `data.locations`.
 	//   - `emails`: Any page. Returns its email addresses in `data.emails`
 	//     (`[{ email }]`), read from `mailto:` links, Cloudflare-protected addresses,
 	//     and visible text.
@@ -5063,8 +5055,7 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser str
 	// "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers",
 	// "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search",
 	// "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews",
-	// "tripadvisor-reviews", "car-rental-availability", "car-rental-locations",
-	// "emails", "phone-numbers", "links".
+	// "tripadvisor-reviews", "emails", "phone-numbers", "links".
 	Parser string `json:"parser,omitzero" api:"required"`
 	// Maximum number of reviews (`google-maps-reviews`, default 100), comments
 	// (`reddit-post`, default 100), or results (`reddit-search`, `reddit-subreddit`,
@@ -5093,7 +5084,7 @@ func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser
 
 func init() {
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser](
-		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "car-rental-availability", "car-rental-locations", "emails", "phone-numbers", "links",
+		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "emails", "phone-numbers", "links",
 	)
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser](
 		"sort", "newest", "oldest", "relevant", "highest", "lowest",
@@ -6924,12 +6915,6 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltPa
 	//     `subratings`, `photo_urls`, `owner_response` (`text`, `published_at`,
 	//     `author_name`), and `author` (`id`, `username`, `name`, `url`,
 	//     `contribution_count`). An unknown location returns no reviews.
-	//   - `car-rental-availability`: avis.com and budget.com vehicle-availability search
-	//     URLs. Returns every vehicle with pay-now and pay-later prices in
-	//     `data.vehicles`.
-	//   - `car-rental-locations`: avis.com and budget.com `/locations?keyword=` URLs.
-	//     Returns rental branches with codes, addresses, coordinates, and hours in
-	//     `data.locations`.
 	//   - `emails`: Any page. Returns its email addresses in `data.emails`
 	//     (`[{ email }]`), read from `mailto:` links, Cloudflare-protected addresses,
 	//     and visible text.
@@ -6947,8 +6932,7 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltPa
 	// "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers",
 	// "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search",
 	// "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews",
-	// "tripadvisor-reviews", "car-rental-availability", "car-rental-locations",
-	// "emails", "phone-numbers", "links".
+	// "tripadvisor-reviews", "emails", "phone-numbers", "links".
 	Parser string `json:"parser,omitzero" api:"required"`
 	// Maximum number of reviews (`google-maps-reviews`, default 100), comments
 	// (`reddit-post`, default 100), or results (`reddit-search`, `reddit-subreddit`,
@@ -6977,7 +6961,7 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebui
 
 func init() {
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltParser](
-		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "car-rental-availability", "car-rental-locations", "emails", "phone-numbers", "links",
+		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "emails", "phone-numbers", "links",
 	)
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltParser](
 		"sort", "newest", "oldest", "relevant", "highest", "lowest",

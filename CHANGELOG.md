@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.50.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.50.0...v2.50.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **scrape:** fail and stop billing scrapes whose browser actions did not apply ([#3721](https://github.com/context-dot-dev/context-go-sdk/issues/3721)) ([de8bc2b](https://github.com/context-dot-dev/context-go-sdk/commit/de8bc2b9b805d022c3a90a04437a01b50407239e))
+
 ## [2.50.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.49.0...v2.50.0) (2026-12-07)
 
 

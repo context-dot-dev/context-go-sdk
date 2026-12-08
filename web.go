@@ -1144,6 +1144,10 @@ type WebScrapeResponse struct {
 	// Final URL after redirects and browser actions. When the site blocks the request,
 	// the URL the request reached before the block.
 	URL string `json:"url" api:"required" format:"uri"`
+	// One outcome per action in `sharedParams.actions`, in request order. Present when
+	// actions ran. When any action is not `applied`, every requested output fails with
+	// `ACTION_FAILED` and the request is not billed.
+	ActionsApplied []WebScrapeResponseActionsApplied `json:"actionsApplied"`
 	// `true` when at least one requested output succeeded but others failed or are
 	// incomplete. Absent otherwise.
 	//
@@ -1153,24 +1157,25 @@ type WebScrapeResponse struct {
 	KeyMetadata WebScrapeResponseKeyMetadata `json:"key_metadata"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		Bytes         respjson.Field
-		CacheMetadata respjson.Field
-		Highlights    respjson.Field
-		HTML          respjson.Field
-		Images        respjson.Field
-		Json          respjson.Field
-		Markdown      respjson.Field
-		Metadata      respjson.Field
-		Parsed        respjson.Field
-		Product       respjson.Field
-		Profile       respjson.Field
-		RequestID     respjson.Field
-		Screenshot    respjson.Field
-		URL           respjson.Field
-		IsPartial     respjson.Field
-		KeyMetadata   respjson.Field
-		ExtraFields   map[string]respjson.Field
-		raw           string
+		Bytes          respjson.Field
+		CacheMetadata  respjson.Field
+		Highlights     respjson.Field
+		HTML           respjson.Field
+		Images         respjson.Field
+		Json           respjson.Field
+		Markdown       respjson.Field
+		Metadata       respjson.Field
+		Parsed         respjson.Field
+		Product        respjson.Field
+		Profile        respjson.Field
+		RequestID      respjson.Field
+		Screenshot     respjson.Field
+		URL            respjson.Field
+		ActionsApplied respjson.Field
+		IsPartial      respjson.Field
+		KeyMetadata    respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
 	} `json:"-"`
 }
 
@@ -1919,6 +1924,39 @@ type WebScrapeResponseScreenshot struct {
 // Returns the unmodified JSON received from the API
 func (r WebScrapeResponseScreenshot) RawJSON() string { return r.JSON.raw }
 func (r *WebScrapeResponseScreenshot) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type WebScrapeResponseActionsApplied struct {
+	Instruction string `json:"instruction" api:"required"`
+	// `applied`: the requested page state was visibly verified. `failed`: it was not
+	// verified. `skipped`: it was not attempted.
+	//
+	// Any of "applied", "failed", "skipped".
+	Status string `json:"status" api:"required"`
+	// Visible page evidence used to verify an applied action.
+	CompletionEvidence string  `json:"completionEvidence"`
+	DurationMs         float64 `json:"durationMs"`
+	Error              string  `json:"error"`
+	Method             string  `json:"method"`
+	TargetDescription  string  `json:"targetDescription"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Instruction        respjson.Field
+		Status             respjson.Field
+		CompletionEvidence respjson.Field
+		DurationMs         respjson.Field
+		Error              respjson.Field
+		Method             respjson.Field
+		TargetDescription  respjson.Field
+		ExtraFields        map[string]respjson.Field
+		raw                string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r WebScrapeResponseActionsApplied) RawJSON() string { return r.JSON.raw }
+func (r *WebScrapeResponseActionsApplied) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

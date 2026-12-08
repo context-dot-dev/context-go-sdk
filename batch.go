@@ -1701,28 +1701,32 @@ type BatchGetResultsResponseDataUnionResult struct {
 	// [BatchGetResultsResponseDataErrorResultScreenshot]
 	Screenshot BatchGetResultsResponseDataUnionResultScreenshot `json:"screenshot"`
 	URL        string                                           `json:"url"`
-	IsPartial  bool                                             `json:"isPartial"`
+	// This field is a union of [[]BatchGetResultsResponseDataOkResultActionsApplied],
+	// [[]BatchGetResultsResponseDataErrorResultActionsApplied]
+	ActionsApplied BatchGetResultsResponseDataUnionResultActionsApplied `json:"actionsApplied"`
+	IsPartial      bool                                                 `json:"isPartial"`
 	// This field is a union of [BatchGetResultsResponseDataOkResultKeyMetadata],
 	// [BatchGetResultsResponseDataErrorResultKeyMetadata]
 	KeyMetadata BatchGetResultsResponseDataUnionResultKeyMetadata `json:"key_metadata"`
 	JSON        struct {
-		Bytes         respjson.Field
-		CacheMetadata respjson.Field
-		Highlights    respjson.Field
-		HTML          respjson.Field
-		Images        respjson.Field
-		Json          respjson.Field
-		Markdown      respjson.Field
-		Metadata      respjson.Field
-		Parsed        respjson.Field
-		Product       respjson.Field
-		Profile       respjson.Field
-		RequestID     respjson.Field
-		Screenshot    respjson.Field
-		URL           respjson.Field
-		IsPartial     respjson.Field
-		KeyMetadata   respjson.Field
-		raw           string
+		Bytes          respjson.Field
+		CacheMetadata  respjson.Field
+		Highlights     respjson.Field
+		HTML           respjson.Field
+		Images         respjson.Field
+		Json           respjson.Field
+		Markdown       respjson.Field
+		Metadata       respjson.Field
+		Parsed         respjson.Field
+		Product        respjson.Field
+		Profile        respjson.Field
+		RequestID      respjson.Field
+		Screenshot     respjson.Field
+		URL            respjson.Field
+		ActionsApplied respjson.Field
+		IsPartial      respjson.Field
+		KeyMetadata    respjson.Field
+		raw            string
 	} `json:"-"`
 }
 
@@ -2379,6 +2383,35 @@ func (r *BatchGetResultsResponseDataUnionResultScreenshot) UnmarshalJSON(data []
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// BatchGetResultsResponseDataUnionResultActionsApplied is an implicit subunion of
+// [BatchGetResultsResponseDataUnion].
+// BatchGetResultsResponseDataUnionResultActionsApplied provides convenient access
+// to the sub-properties of the union.
+//
+// For type safety it is recommended to directly use a variant of the
+// [BatchGetResultsResponseDataUnion].
+//
+// If the underlying value is not a json object, one of the following properties
+// will be valid: OfBatchGetResultsResponseDataOkResultActionsAppliedArray
+// OfBatchGetResultsResponseDataErrorResultActionsAppliedArray]
+type BatchGetResultsResponseDataUnionResultActionsApplied struct {
+	// This field will be present if the value is a
+	// [[]BatchGetResultsResponseDataOkResultActionsApplied] instead of an object.
+	OfBatchGetResultsResponseDataOkResultActionsAppliedArray []BatchGetResultsResponseDataOkResultActionsApplied `json:",inline"`
+	// This field will be present if the value is a
+	// [[]BatchGetResultsResponseDataErrorResultActionsApplied] instead of an object.
+	OfBatchGetResultsResponseDataErrorResultActionsAppliedArray []BatchGetResultsResponseDataErrorResultActionsApplied `json:",inline"`
+	JSON                                                        struct {
+		OfBatchGetResultsResponseDataOkResultActionsAppliedArray    respjson.Field
+		OfBatchGetResultsResponseDataErrorResultActionsAppliedArray respjson.Field
+		raw                                                         string
+	} `json:"-"`
+}
+
+func (r *BatchGetResultsResponseDataUnionResultActionsApplied) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // BatchGetResultsResponseDataUnionResultKeyMetadata is an implicit subunion of
 // [BatchGetResultsResponseDataUnion].
 // BatchGetResultsResponseDataUnionResultKeyMetadata provides convenient access to
@@ -2473,6 +2506,10 @@ type BatchGetResultsResponseDataOkResult struct {
 	// Final URL after redirects and browser actions. When the site blocks the request,
 	// the URL the request reached before the block.
 	URL string `json:"url" api:"required" format:"uri"`
+	// One outcome per action in `sharedParams.actions`, in request order. Present when
+	// actions ran. When any action is not `applied`, every requested output fails with
+	// `ACTION_FAILED` and the request is not billed.
+	ActionsApplied []BatchGetResultsResponseDataOkResultActionsApplied `json:"actionsApplied"`
 	// `true` when at least one requested output succeeded but others failed or are
 	// incomplete. Absent otherwise.
 	//
@@ -2482,24 +2519,25 @@ type BatchGetResultsResponseDataOkResult struct {
 	KeyMetadata BatchGetResultsResponseDataOkResultKeyMetadata `json:"key_metadata"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		Bytes         respjson.Field
-		CacheMetadata respjson.Field
-		Highlights    respjson.Field
-		HTML          respjson.Field
-		Images        respjson.Field
-		Json          respjson.Field
-		Markdown      respjson.Field
-		Metadata      respjson.Field
-		Parsed        respjson.Field
-		Product       respjson.Field
-		Profile       respjson.Field
-		RequestID     respjson.Field
-		Screenshot    respjson.Field
-		URL           respjson.Field
-		IsPartial     respjson.Field
-		KeyMetadata   respjson.Field
-		ExtraFields   map[string]respjson.Field
-		raw           string
+		Bytes          respjson.Field
+		CacheMetadata  respjson.Field
+		Highlights     respjson.Field
+		HTML           respjson.Field
+		Images         respjson.Field
+		Json           respjson.Field
+		Markdown       respjson.Field
+		Metadata       respjson.Field
+		Parsed         respjson.Field
+		Product        respjson.Field
+		Profile        respjson.Field
+		RequestID      respjson.Field
+		Screenshot     respjson.Field
+		URL            respjson.Field
+		ActionsApplied respjson.Field
+		IsPartial      respjson.Field
+		KeyMetadata    respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
 	} `json:"-"`
 }
 
@@ -3257,6 +3295,39 @@ func (r *BatchGetResultsResponseDataOkResultScreenshot) UnmarshalJSON(data []byt
 	return apijson.UnmarshalRoot(data, r)
 }
 
+type BatchGetResultsResponseDataOkResultActionsApplied struct {
+	Instruction string `json:"instruction" api:"required"`
+	// `applied`: the requested page state was visibly verified. `failed`: it was not
+	// verified. `skipped`: it was not attempted.
+	//
+	// Any of "applied", "failed", "skipped".
+	Status string `json:"status" api:"required"`
+	// Visible page evidence used to verify an applied action.
+	CompletionEvidence string  `json:"completionEvidence"`
+	DurationMs         float64 `json:"durationMs"`
+	Error              string  `json:"error"`
+	Method             string  `json:"method"`
+	TargetDescription  string  `json:"targetDescription"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Instruction        respjson.Field
+		Status             respjson.Field
+		CompletionEvidence respjson.Field
+		DurationMs         respjson.Field
+		Error              respjson.Field
+		Method             respjson.Field
+		TargetDescription  respjson.Field
+		ExtraFields        map[string]respjson.Field
+		raw                string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchGetResultsResponseDataOkResultActionsApplied) RawJSON() string { return r.JSON.raw }
+func (r *BatchGetResultsResponseDataOkResultActionsApplied) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // Credits this request used and your remaining balance.
 type BatchGetResultsResponseDataOkResultKeyMetadata struct {
 	// Credits charged for this request.
@@ -3358,6 +3429,10 @@ type BatchGetResultsResponseDataErrorResult struct {
 	// Final URL after redirects and browser actions. When the site blocks the request,
 	// the URL the request reached before the block.
 	URL string `json:"url" api:"required" format:"uri"`
+	// One outcome per action in `sharedParams.actions`, in request order. Present when
+	// actions ran. When any action is not `applied`, every requested output fails with
+	// `ACTION_FAILED` and the request is not billed.
+	ActionsApplied []BatchGetResultsResponseDataErrorResultActionsApplied `json:"actionsApplied"`
 	// `true` when at least one requested output succeeded but others failed or are
 	// incomplete. Absent otherwise.
 	//
@@ -3367,24 +3442,25 @@ type BatchGetResultsResponseDataErrorResult struct {
 	KeyMetadata BatchGetResultsResponseDataErrorResultKeyMetadata `json:"key_metadata"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		Bytes         respjson.Field
-		CacheMetadata respjson.Field
-		Highlights    respjson.Field
-		HTML          respjson.Field
-		Images        respjson.Field
-		Json          respjson.Field
-		Markdown      respjson.Field
-		Metadata      respjson.Field
-		Parsed        respjson.Field
-		Product       respjson.Field
-		Profile       respjson.Field
-		RequestID     respjson.Field
-		Screenshot    respjson.Field
-		URL           respjson.Field
-		IsPartial     respjson.Field
-		KeyMetadata   respjson.Field
-		ExtraFields   map[string]respjson.Field
-		raw           string
+		Bytes          respjson.Field
+		CacheMetadata  respjson.Field
+		Highlights     respjson.Field
+		HTML           respjson.Field
+		Images         respjson.Field
+		Json           respjson.Field
+		Markdown       respjson.Field
+		Metadata       respjson.Field
+		Parsed         respjson.Field
+		Product        respjson.Field
+		Profile        respjson.Field
+		RequestID      respjson.Field
+		Screenshot     respjson.Field
+		URL            respjson.Field
+		ActionsApplied respjson.Field
+		IsPartial      respjson.Field
+		KeyMetadata    respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
 	} `json:"-"`
 }
 
@@ -4141,6 +4217,39 @@ type BatchGetResultsResponseDataErrorResultScreenshot struct {
 // Returns the unmodified JSON received from the API
 func (r BatchGetResultsResponseDataErrorResultScreenshot) RawJSON() string { return r.JSON.raw }
 func (r *BatchGetResultsResponseDataErrorResultScreenshot) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type BatchGetResultsResponseDataErrorResultActionsApplied struct {
+	Instruction string `json:"instruction" api:"required"`
+	// `applied`: the requested page state was visibly verified. `failed`: it was not
+	// verified. `skipped`: it was not attempted.
+	//
+	// Any of "applied", "failed", "skipped".
+	Status string `json:"status" api:"required"`
+	// Visible page evidence used to verify an applied action.
+	CompletionEvidence string  `json:"completionEvidence"`
+	DurationMs         float64 `json:"durationMs"`
+	Error              string  `json:"error"`
+	Method             string  `json:"method"`
+	TargetDescription  string  `json:"targetDescription"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Instruction        respjson.Field
+		Status             respjson.Field
+		CompletionEvidence respjson.Field
+		DurationMs         respjson.Field
+		Error              respjson.Field
+		Method             respjson.Field
+		TargetDescription  respjson.Field
+		ExtraFields        map[string]respjson.Field
+		raw                string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchGetResultsResponseDataErrorResultActionsApplied) RawJSON() string { return r.JSON.raw }
+func (r *BatchGetResultsResponseDataErrorResultActionsApplied) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

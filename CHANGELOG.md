@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.50.2](https://github.com/context-dot-dev/context-go-sdk/compare/v2.50.1...v2.50.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **parse:** ocr pdf pages whose text layer is garbage and add forceOcr ([#3766](https://github.com/context-dot-dev/context-go-sdk/issues/3766)) ([67fee51](https://github.com/context-dot-dev/context-go-sdk/commit/67fee515dc36c09855d5e9e92612f6fadbeff9b0))
+
 ## [2.50.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.50.0...v2.50.1) (2026-12-08)
 
 

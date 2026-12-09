@@ -33,6 +33,7 @@ func TestParseHandleWithOptionalParams(t *testing.T) {
 		io.Reader(bytes.NewBuffer([]byte("Example data"))),
 		contextdev.ParseHandleParams{
 			Client:               contextdev.String("x"),
+			DescribeFigures:      contextdev.Bool(true),
 			Extension:            contextdev.ParseHandleParamsExtensionWarc,
 			ForceOcr:             contextdev.Bool(true),
 			IncludeImages:        contextdev.Bool(true),

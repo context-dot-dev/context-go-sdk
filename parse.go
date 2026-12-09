@@ -162,6 +162,11 @@ func (r *ParseHandleResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 type ParseHandleParams struct {
 	// Client identifier for usage attribution.
 	Client param.Opt[string] `query:"client,omitzero" json:"-"`
+	// Describe each chart, diagram, map or picture in a PDF in words, so figures are
+	// searchable. Each description follows the figure's caption as a
+	// `> **[Figure description]**` quote, and states only what the figure shows, never
+	// values read off it. Adds 1 credit per page with a described figure.
+	DescribeFigures param.Opt[bool] `query:"describeFigures,omitzero" json:"-"`
 	// OCR every PDF page in the `pdf` page range, even pages with a readable text
 	// layer, and use the OCR text for each page it reads. Implies `ocr`. Adds 1 credit
 	// per page read.

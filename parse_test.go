@@ -34,6 +34,7 @@ func TestParseHandleWithOptionalParams(t *testing.T) {
 		contextdev.ParseHandleParams{
 			Client:               contextdev.String("x"),
 			Extension:            contextdev.ParseHandleParamsExtensionWarc,
+			ForceOcr:             contextdev.Bool(true),
 			IncludeImages:        contextdev.Bool(true),
 			IncludeLinks:         contextdev.Bool(true),
 			IncludeNumberedPages: contextdev.Bool(true),

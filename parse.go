@@ -162,6 +162,10 @@ func (r *ParseHandleResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 type ParseHandleParams struct {
 	// Client identifier for usage attribution.
 	Client param.Opt[string] `query:"client,omitzero" json:"-"`
+	// OCR every PDF page in the `pdf` page range, even pages with a readable text
+	// layer, and use the OCR text for each page it reads. Implies `ocr`. Adds 1 credit
+	// per page read.
+	ForceOcr param.Opt[bool] `query:"forceOcr,omitzero" json:"-"`
 	// Include image references in the Markdown.
 	IncludeImages param.Opt[bool] `query:"includeImages,omitzero" json:"-"`
 	// Keep link URLs in the Markdown.

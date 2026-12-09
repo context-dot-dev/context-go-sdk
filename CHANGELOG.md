@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.51.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.50.2...v2.51.0) (2026-12-09)
+
+
+### Features
+
+* **parse:** describe pdf charts, diagrams and pictures with a vision model on request ([#3806](https://github.com/context-dot-dev/context-go-sdk/issues/3806)) ([39e0345](https://github.com/context-dot-dev/context-go-sdk/commit/39e03453c2761f1e0310a631dceb32349ceba0e4))
+
 ## [2.50.2](https://github.com/context-dot-dev/context-go-sdk/compare/v2.50.1...v2.50.2) (2026-12-09)
 
 

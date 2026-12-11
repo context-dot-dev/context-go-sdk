@@ -183,8 +183,13 @@ func TestWebScrapeWithOptionalParams(t *testing.T) {
 	)
 	_, err := client.Web.Scrape(context.TODO(), contextdev.WebScrapeParams{
 		URL: "https://example.com",
+		ChangesParams: contextdev.WebScrapeParamsChangesParams{
+			Diff:     contextdev.Bool(true),
+			StreamID: contextdev.String("x"),
+		},
 		Formats: contextdev.WebScrapeParamsFormats{
 			Bytes:      contextdev.Bool(true),
+			Changes:    contextdev.Bool(true),
 			Highlights: contextdev.Bool(true),
 			HTML:       contextdev.Bool(true),
 			Images:     contextdev.Bool(true),

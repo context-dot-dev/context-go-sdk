@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"time"
 
 	"github.com/context-dot-dev/context-go-sdk/v2/internal/apijson"
 	"github.com/context-dot-dev/context-go-sdk/v2/internal/apiquery"
@@ -810,6 +811,10 @@ func (r *BatchGetResponseCredits) UnmarshalJSON(data []byte) error {
 type BatchGetResponseFormats struct {
 	// Return the original HTTP response body.
 	Bytes bool `json:"bytes"`
+	// Report whether the page changed since your last scrape of this URL with the same
+	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
+	// available with ZDR.
+	Changes bool `json:"changes"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights bool `json:"highlights"`
 	// Return the rendered HTML.
@@ -835,6 +840,7 @@ type BatchGetResponseFormats struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Bytes       respjson.Field
+		Changes     respjson.Field
 		Highlights  respjson.Field
 		HTML        respjson.Field
 		Images      respjson.Field
@@ -1145,6 +1151,10 @@ func (r *BatchListResponseDataCredits) UnmarshalJSON(data []byte) error {
 type BatchListResponseDataFormats struct {
 	// Return the original HTTP response body.
 	Bytes bool `json:"bytes"`
+	// Report whether the page changed since your last scrape of this URL with the same
+	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
+	// available with ZDR.
+	Changes bool `json:"changes"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights bool `json:"highlights"`
 	// Return the rendered HTML.
@@ -1170,6 +1180,7 @@ type BatchListResponseDataFormats struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Bytes       respjson.Field
+		Changes     respjson.Field
 		Highlights  respjson.Field
 		HTML        respjson.Field
 		Images      respjson.Field
@@ -1436,6 +1447,10 @@ func (r *BatchCancelResponseCredits) UnmarshalJSON(data []byte) error {
 type BatchCancelResponseFormats struct {
 	// Return the original HTTP response body.
 	Bytes bool `json:"bytes"`
+	// Report whether the page changed since your last scrape of this URL with the same
+	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
+	// available with ZDR.
+	Changes bool `json:"changes"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights bool `json:"highlights"`
 	// Return the rendered HTML.
@@ -1461,6 +1476,7 @@ type BatchCancelResponseFormats struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Bytes       respjson.Field
+		Changes     respjson.Field
 		Highlights  respjson.Field
 		HTML        respjson.Field
 		Images      respjson.Field
@@ -1687,6 +1703,9 @@ type BatchGetResultsResponseDataUnionResult struct {
 	// This field is a union of [BatchGetResultsResponseDataOkResultCacheMetadata],
 	// [BatchGetResultsResponseDataErrorResultCacheMetadata]
 	CacheMetadata BatchGetResultsResponseDataUnionResultCacheMetadata `json:"cache_metadata"`
+	// This field is a union of [BatchGetResultsResponseDataOkResultChanges],
+	// [BatchGetResultsResponseDataErrorResultChanges]
+	Changes BatchGetResultsResponseDataUnionResultChanges `json:"changes"`
 	// This field is a union of [BatchGetResultsResponseDataOkResultHighlights],
 	// [BatchGetResultsResponseDataErrorResultHighlights]
 	Highlights BatchGetResultsResponseDataUnionResultHighlights `json:"highlights"`
@@ -1732,6 +1751,7 @@ type BatchGetResultsResponseDataUnionResult struct {
 	JSON        struct {
 		Bytes          respjson.Field
 		CacheMetadata  respjson.Field
+		Changes        respjson.Field
 		Highlights     respjson.Field
 		HTML           respjson.Field
 		Images         respjson.Field
@@ -1823,6 +1843,60 @@ type BatchGetResultsResponseDataUnionResultCacheMetadata struct {
 }
 
 func (r *BatchGetResultsResponseDataUnionResultCacheMetadata) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// BatchGetResultsResponseDataUnionResultChanges is an implicit subunion of
+// [BatchGetResultsResponseDataUnion].
+// BatchGetResultsResponseDataUnionResultChanges provides convenient access to the
+// sub-properties of the union.
+//
+// For type safety it is recommended to directly use a variant of the
+// [BatchGetResultsResponseDataUnion].
+type BatchGetResultsResponseDataUnionResultChanges struct {
+	// This field is a union of [BatchGetResultsResponseDataOkResultChangesData],
+	// [BatchGetResultsResponseDataErrorResultChangesData]
+	Data      BatchGetResultsResponseDataUnionResultChangesData `json:"data"`
+	Requested bool                                              `json:"requested"`
+	Success   bool                                              `json:"success"`
+	ErrorCode string                                            `json:"error_code"`
+	Message   string                                            `json:"message"`
+	JSON      struct {
+		Data      respjson.Field
+		Requested respjson.Field
+		Success   respjson.Field
+		ErrorCode respjson.Field
+		Message   respjson.Field
+		raw       string
+	} `json:"-"`
+}
+
+func (r *BatchGetResultsResponseDataUnionResultChanges) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// BatchGetResultsResponseDataUnionResultChangesData is an implicit subunion of
+// [BatchGetResultsResponseDataUnion].
+// BatchGetResultsResponseDataUnionResultChangesData provides convenient access to
+// the sub-properties of the union.
+//
+// For type safety it is recommended to directly use a variant of the
+// [BatchGetResultsResponseDataUnion].
+type BatchGetResultsResponseDataUnionResultChangesData struct {
+	ContentHash      string    `json:"contentHash"`
+	Diff             string    `json:"diff"`
+	PreviousScrapeAt time.Time `json:"previousScrapeAt"`
+	Status           string    `json:"status"`
+	JSON             struct {
+		ContentHash      respjson.Field
+		Diff             respjson.Field
+		PreviousScrapeAt respjson.Field
+		Status           respjson.Field
+		raw              string
+	} `json:"-"`
+}
+
+func (r *BatchGetResultsResponseDataUnionResultChangesData) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -2559,6 +2633,10 @@ type BatchGetResultsResponseDataOkResult struct {
 	Bytes BatchGetResultsResponseDataOkResultBytes `json:"bytes" api:"required"`
 	// Cache status of this response.
 	CacheMetadata BatchGetResultsResponseDataOkResultCacheMetadata `json:"cache_metadata" api:"required"`
+	// Whether the page changed since your last scrape of this URL. Compares the page
+	// Markdown, ignoring whitespace, with your last successful scrape that had
+	// `formats.changes` on and the same content options.
+	Changes BatchGetResultsResponseDataOkResultChanges `json:"changes" api:"required"`
 	// Relevant Markdown excerpts in page order. `[Heading]` adds context; `…` marks
 	// omitted text.
 	Highlights BatchGetResultsResponseDataOkResultHighlights `json:"highlights" api:"required"`
@@ -2606,6 +2684,7 @@ type BatchGetResultsResponseDataOkResult struct {
 	JSON struct {
 		Bytes          respjson.Field
 		CacheMetadata  respjson.Field
+		Changes        respjson.Field
 		Highlights     respjson.Field
 		HTML           respjson.Field
 		Images         respjson.Field
@@ -2704,6 +2783,73 @@ type BatchGetResultsResponseDataOkResultCacheMetadata struct {
 // Returns the unmodified JSON received from the API
 func (r BatchGetResultsResponseDataOkResultCacheMetadata) RawJSON() string { return r.JSON.raw }
 func (r *BatchGetResultsResponseDataOkResultCacheMetadata) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Whether the page changed since your last scrape of this URL. Compares the page
+// Markdown, ignoring whitespace, with your last successful scrape that had
+// `formats.changes` on and the same content options.
+type BatchGetResultsResponseDataOkResultChanges struct {
+	// How the page compares with your last scrape of it.
+	Data BatchGetResultsResponseDataOkResultChangesData `json:"data" api:"required"`
+	// Whether you requested this output in `formats`.
+	Requested bool `json:"requested" api:"required"`
+	// `true` when the output succeeded, `false` when it failed, `null` when it was not
+	// requested.
+	Success bool `json:"success" api:"required"`
+	// Machine-readable error code. Present only when `success` is `false`.
+	ErrorCode string `json:"error_code"`
+	// Human-readable explanation of the error and how to resolve it.
+	Message string `json:"message"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Data        respjson.Field
+		Requested   respjson.Field
+		Success     respjson.Field
+		ErrorCode   respjson.Field
+		Message     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchGetResultsResponseDataOkResultChanges) RawJSON() string { return r.JSON.raw }
+func (r *BatchGetResultsResponseDataOkResultChanges) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// How the page compares with your last scrape of it.
+type BatchGetResultsResponseDataOkResultChangesData struct {
+	// Fingerprint of the page content. Two scrapes with the same value returned the
+	// same content.
+	ContentHash string `json:"contentHash" api:"required"`
+	// Lines added (`+`) and removed (`-`) since your last scrape. `null` unless
+	// `changesParams.diff` is set, `status` is `changed`, and the change is small
+	// enough to diff: at most 400 changed lines on a page of up to 200,000 characters.
+	Diff string `json:"diff" api:"required"`
+	// When you last scraped this page. `null` when `status` is `new`.
+	PreviousScrapeAt time.Time `json:"previousScrapeAt" api:"required" format:"date-time"`
+	// `new` when you have not scraped this page with these content options before,
+	// `changed` when its content differs from your last scrape, `unchanged` when it is
+	// the same.
+	//
+	// Any of "new", "changed", "unchanged".
+	Status string `json:"status" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentHash      respjson.Field
+		Diff             respjson.Field
+		PreviousScrapeAt respjson.Field
+		Status           respjson.Field
+		ExtraFields      map[string]respjson.Field
+		raw              string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchGetResultsResponseDataOkResultChangesData) RawJSON() string { return r.JSON.raw }
+func (r *BatchGetResultsResponseDataOkResultChangesData) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -3556,6 +3702,10 @@ type BatchGetResultsResponseDataErrorResult struct {
 	Bytes BatchGetResultsResponseDataErrorResultBytes `json:"bytes" api:"required"`
 	// Cache status of this response.
 	CacheMetadata BatchGetResultsResponseDataErrorResultCacheMetadata `json:"cache_metadata" api:"required"`
+	// Whether the page changed since your last scrape of this URL. Compares the page
+	// Markdown, ignoring whitespace, with your last successful scrape that had
+	// `formats.changes` on and the same content options.
+	Changes BatchGetResultsResponseDataErrorResultChanges `json:"changes" api:"required"`
 	// Relevant Markdown excerpts in page order. `[Heading]` adds context; `…` marks
 	// omitted text.
 	Highlights BatchGetResultsResponseDataErrorResultHighlights `json:"highlights" api:"required"`
@@ -3603,6 +3753,7 @@ type BatchGetResultsResponseDataErrorResult struct {
 	JSON struct {
 		Bytes          respjson.Field
 		CacheMetadata  respjson.Field
+		Changes        respjson.Field
 		Highlights     respjson.Field
 		HTML           respjson.Field
 		Images         respjson.Field
@@ -3701,6 +3852,73 @@ type BatchGetResultsResponseDataErrorResultCacheMetadata struct {
 // Returns the unmodified JSON received from the API
 func (r BatchGetResultsResponseDataErrorResultCacheMetadata) RawJSON() string { return r.JSON.raw }
 func (r *BatchGetResultsResponseDataErrorResultCacheMetadata) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Whether the page changed since your last scrape of this URL. Compares the page
+// Markdown, ignoring whitespace, with your last successful scrape that had
+// `formats.changes` on and the same content options.
+type BatchGetResultsResponseDataErrorResultChanges struct {
+	// How the page compares with your last scrape of it.
+	Data BatchGetResultsResponseDataErrorResultChangesData `json:"data" api:"required"`
+	// Whether you requested this output in `formats`.
+	Requested bool `json:"requested" api:"required"`
+	// `true` when the output succeeded, `false` when it failed, `null` when it was not
+	// requested.
+	Success bool `json:"success" api:"required"`
+	// Machine-readable error code. Present only when `success` is `false`.
+	ErrorCode string `json:"error_code"`
+	// Human-readable explanation of the error and how to resolve it.
+	Message string `json:"message"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Data        respjson.Field
+		Requested   respjson.Field
+		Success     respjson.Field
+		ErrorCode   respjson.Field
+		Message     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchGetResultsResponseDataErrorResultChanges) RawJSON() string { return r.JSON.raw }
+func (r *BatchGetResultsResponseDataErrorResultChanges) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// How the page compares with your last scrape of it.
+type BatchGetResultsResponseDataErrorResultChangesData struct {
+	// Fingerprint of the page content. Two scrapes with the same value returned the
+	// same content.
+	ContentHash string `json:"contentHash" api:"required"`
+	// Lines added (`+`) and removed (`-`) since your last scrape. `null` unless
+	// `changesParams.diff` is set, `status` is `changed`, and the change is small
+	// enough to diff: at most 400 changed lines on a page of up to 200,000 characters.
+	Diff string `json:"diff" api:"required"`
+	// When you last scraped this page. `null` when `status` is `new`.
+	PreviousScrapeAt time.Time `json:"previousScrapeAt" api:"required" format:"date-time"`
+	// `new` when you have not scraped this page with these content options before,
+	// `changed` when its content differs from your last scrape, `unchanged` when it is
+	// the same.
+	//
+	// Any of "new", "changed", "unchanged".
+	Status string `json:"status" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentHash      respjson.Field
+		Diff             respjson.Field
+		PreviousScrapeAt respjson.Field
+		Status           respjson.Field
+		ExtraFields      map[string]respjson.Field
+		raw              string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchGetResultsResponseDataErrorResultChangesData) RawJSON() string { return r.JSON.raw }
+func (r *BatchGetResultsResponseDataErrorResultChangesData) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -4637,6 +4855,10 @@ func (r *BatchSubmitResponseCredits) UnmarshalJSON(data []byte) error {
 type BatchSubmitResponseFormats struct {
 	// Return the original HTTP response body.
 	Bytes bool `json:"bytes"`
+	// Report whether the page changed since your last scrape of this URL with the same
+	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
+	// available with ZDR.
+	Changes bool `json:"changes"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights bool `json:"highlights"`
 	// Return the rendered HTML.
@@ -4662,6 +4884,7 @@ type BatchSubmitResponseFormats struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Bytes       respjson.Field
+		Changes     respjson.Field
 		Highlights  respjson.Field
 		HTML        respjson.Field
 		Images      respjson.Field
@@ -4927,6 +5150,8 @@ type BatchSubmitParamsInputScrapeDataScrapeAnything struct {
 	// Maximum age of a cached result, in milliseconds. `0` always fetches fresh.
 	// Defaults to 3 days (259200000 ms). Maximum: 1 year (31536000000 ms).
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
+	// Options for the `changes` output. Requires `formats.changes: true`.
+	ChangesParams BatchSubmitParamsInputScrapeDataScrapeAnythingChangesParams `json:"changesParams,omitzero"`
 	// Query for the `highlights` output. Required when `formats.highlights` is `true`,
 	// and allowed only then.
 	HighlightsParams BatchSubmitParamsInputScrapeDataScrapeAnythingHighlightsParams `json:"highlightsParams,omitzero"`
@@ -4981,6 +5206,10 @@ func init() {
 type BatchSubmitParamsInputScrapeDataScrapeAnythingFormats struct {
 	// Return the original HTTP response body.
 	Bytes param.Opt[bool] `json:"bytes,omitzero"`
+	// Report whether the page changed since your last scrape of this URL with the same
+	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
+	// available with ZDR.
+	Changes param.Opt[bool] `json:"changes,omitzero"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights param.Opt[bool] `json:"highlights,omitzero"`
 	// Return the rendered HTML.
@@ -5033,6 +5262,25 @@ func (r BatchSubmitParamsInputScrapeDataScrapeAnythingURL) MarshalJSON() (data [
 	return param.MarshalObject(r, (*shadow)(&r))
 }
 func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingURL) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Options for the `changes` output. Requires `formats.changes: true`.
+type BatchSubmitParamsInputScrapeDataScrapeAnythingChangesParams struct {
+	// Also return the lines added and removed since your last scrape, as
+	// `changes.data.diff`.
+	Diff param.Opt[bool] `json:"diff,omitzero"`
+	// Keeps a separate change history for this URL. A scrape is compared only with
+	// your last scrape that used the same `streamId`.
+	StreamID param.Opt[string] `json:"streamId,omitzero"`
+	paramObj
+}
+
+func (r BatchSubmitParamsInputScrapeDataScrapeAnythingChangesParams) MarshalJSON() (data []byte, err error) {
+	type shadow BatchSubmitParamsInputScrapeDataScrapeAnythingChangesParams
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingChangesParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -6330,6 +6578,8 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnything struct {
 	// Maximum age of a cached result, in milliseconds. `0` always fetches fresh.
 	// Defaults to 3 days (259200000 ms). Maximum: 1 year (31536000000 ms).
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
+	// Options for the `changes` output. Requires `formats.changes: true`.
+	ChangesParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingChangesParams `json:"changesParams,omitzero"`
 	// Query for the `highlights` output. Required when `formats.highlights` is `true`,
 	// and allowed only then.
 	HighlightsParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingHighlightsParams `json:"highlightsParams,omitzero"`
@@ -6384,6 +6634,10 @@ func init() {
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingFormats struct {
 	// Return the original HTTP response body.
 	Bytes param.Opt[bool] `json:"bytes,omitzero"`
+	// Report whether the page changed since your last scrape of this URL with the same
+	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
+	// available with ZDR.
+	Changes param.Opt[bool] `json:"changes,omitzero"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights param.Opt[bool] `json:"highlights,omitzero"`
 	// Return the rendered HTML.
@@ -6936,6 +7190,25 @@ func (r BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceSitemapContr
 	return param.MarshalObject(r, (*shadow)(&r))
 }
 func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceSitemapControlsScrapeProduct) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Options for the `changes` output. Requires `formats.changes: true`.
+type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingChangesParams struct {
+	// Also return the lines added and removed since your last scrape, as
+	// `changes.data.diff`.
+	Diff param.Opt[bool] `json:"diff,omitzero"`
+	// Keeps a separate change history for this URL. A scrape is compared only with
+	// your last scrape that used the same `streamId`.
+	StreamID param.Opt[string] `json:"streamId,omitzero"`
+	paramObj
+}
+
+func (r BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingChangesParams) MarshalJSON() (data []byte, err error) {
+	type shadow BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingChangesParams
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingChangesParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

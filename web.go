@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"time"
 
 	"github.com/context-dot-dev/context-go-sdk/v2/internal/apijson"
 	"github.com/context-dot-dev/context-go-sdk/v2/internal/apiquery"
@@ -79,8 +80,9 @@ func (r *WebService) MapURLs(ctx context.Context, query WebMapURLsParams, opts .
 
 // Turn any URL into Markdown, HTML, a screenshot, images, raw bytes, parsed
 // fields, product data, highlights, or schema-matched JSON in one request. Choose
-// the outputs in `formats`; each one succeeds or fails on its own. Handles PDF,
-// Word, Excel, PowerPoint, and 40 other file formats.
+// the outputs in `formats`; each one succeeds or fails on its own. Add
+// `formats.changes` to learn whether a page changed since your last scrape.
+// Handles PDF, Word, Excel, PowerPoint, and 40 other file formats.
 //
 // Basic Markdown and HTML scrapes also work without an API key, with rate limits.
 // Other outputs and options need an API key.
@@ -1115,6 +1117,10 @@ type WebScrapeResponse struct {
 	Bytes WebScrapeResponseBytes `json:"bytes" api:"required"`
 	// Cache status of this response.
 	CacheMetadata WebScrapeResponseCacheMetadata `json:"cache_metadata" api:"required"`
+	// Whether the page changed since your last scrape of this URL. Compares the page
+	// Markdown, ignoring whitespace, with your last successful scrape that had
+	// `formats.changes` on and the same content options.
+	Changes WebScrapeResponseChanges `json:"changes" api:"required"`
 	// Relevant Markdown excerpts in page order. `[Heading]` adds context; `…` marks
 	// omitted text.
 	Highlights WebScrapeResponseHighlights `json:"highlights" api:"required"`
@@ -1162,6 +1168,7 @@ type WebScrapeResponse struct {
 	JSON struct {
 		Bytes          respjson.Field
 		CacheMetadata  respjson.Field
+		Changes        respjson.Field
 		Highlights     respjson.Field
 		HTML           respjson.Field
 		Images         respjson.Field
@@ -1260,6 +1267,73 @@ type WebScrapeResponseCacheMetadata struct {
 // Returns the unmodified JSON received from the API
 func (r WebScrapeResponseCacheMetadata) RawJSON() string { return r.JSON.raw }
 func (r *WebScrapeResponseCacheMetadata) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Whether the page changed since your last scrape of this URL. Compares the page
+// Markdown, ignoring whitespace, with your last successful scrape that had
+// `formats.changes` on and the same content options.
+type WebScrapeResponseChanges struct {
+	// How the page compares with your last scrape of it.
+	Data WebScrapeResponseChangesData `json:"data" api:"required"`
+	// Whether you requested this output in `formats`.
+	Requested bool `json:"requested" api:"required"`
+	// `true` when the output succeeded, `false` when it failed, `null` when it was not
+	// requested.
+	Success bool `json:"success" api:"required"`
+	// Machine-readable error code. Present only when `success` is `false`.
+	ErrorCode string `json:"error_code"`
+	// Human-readable explanation of the error and how to resolve it.
+	Message string `json:"message"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Data        respjson.Field
+		Requested   respjson.Field
+		Success     respjson.Field
+		ErrorCode   respjson.Field
+		Message     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r WebScrapeResponseChanges) RawJSON() string { return r.JSON.raw }
+func (r *WebScrapeResponseChanges) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// How the page compares with your last scrape of it.
+type WebScrapeResponseChangesData struct {
+	// Fingerprint of the page content. Two scrapes with the same value returned the
+	// same content.
+	ContentHash string `json:"contentHash" api:"required"`
+	// Lines added (`+`) and removed (`-`) since your last scrape. `null` unless
+	// `changesParams.diff` is set, `status` is `changed`, and the change is small
+	// enough to diff: at most 400 changed lines on a page of up to 200,000 characters.
+	Diff string `json:"diff" api:"required"`
+	// When you last scraped this page. `null` when `status` is `new`.
+	PreviousScrapeAt time.Time `json:"previousScrapeAt" api:"required" format:"date-time"`
+	// `new` when you have not scraped this page with these content options before,
+	// `changed` when its content differs from your last scrape, `unchanged` when it is
+	// the same.
+	//
+	// Any of "new", "changed", "unchanged".
+	Status string `json:"status" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentHash      respjson.Field
+		Diff             respjson.Field
+		PreviousScrapeAt respjson.Field
+		Status           respjson.Field
+		ExtraFields      map[string]respjson.Field
+		raw              string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r WebScrapeResponseChangesData) RawJSON() string { return r.JSON.raw }
+func (r *WebScrapeResponseChangesData) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -3079,6 +3153,8 @@ type WebScrapeParams struct {
 	// Maximum age of a cached result, in milliseconds. `0` always fetches fresh.
 	// Defaults to 3 days (259200000 ms). Maximum: 1 year (31536000000 ms).
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
+	// Options for the `changes` output. Requires `formats.changes: true`.
+	ChangesParams WebScrapeParamsChangesParams `json:"changesParams,omitzero"`
 	// Outputs to return. Set at least one to `true`. Defaults to Markdown only
 	// (`{ "markdown": true }`) when omitted.
 	Formats WebScrapeParamsFormats `json:"formats,omitzero"`
@@ -3129,11 +3205,34 @@ func (r *WebScrapeParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Options for the `changes` output. Requires `formats.changes: true`.
+type WebScrapeParamsChangesParams struct {
+	// Also return the lines added and removed since your last scrape, as
+	// `changes.data.diff`.
+	Diff param.Opt[bool] `json:"diff,omitzero"`
+	// Keeps a separate change history for this URL. A scrape is compared only with
+	// your last scrape that used the same `streamId`.
+	StreamID param.Opt[string] `json:"streamId,omitzero"`
+	paramObj
+}
+
+func (r WebScrapeParamsChangesParams) MarshalJSON() (data []byte, err error) {
+	type shadow WebScrapeParamsChangesParams
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *WebScrapeParamsChangesParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // Outputs to return. Set at least one to `true`. Defaults to Markdown only
 // (`{ "markdown": true }`) when omitted.
 type WebScrapeParamsFormats struct {
 	// Return the original HTTP response body.
 	Bytes param.Opt[bool] `json:"bytes,omitzero"`
+	// Report whether the page changed since your last scrape of this URL with the same
+	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
+	// available with ZDR.
+	Changes param.Opt[bool] `json:"changes,omitzero"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights param.Opt[bool] `json:"highlights,omitzero"`
 	// Return the rendered HTML.

@@ -164,6 +164,7 @@ func TestBatchSubmitWithOptionalParams(t *testing.T) {
 					OfScrapeAnything: &contextdev.BatchSubmitParamsInputScrapeDataScrapeAnything{
 						Formats: contextdev.BatchSubmitParamsInputScrapeDataScrapeAnythingFormats{
 							Bytes:      contextdev.Bool(true),
+							Changes:    contextdev.Bool(true),
 							Highlights: contextdev.Bool(true),
 							HTML:       contextdev.Bool(true),
 							Images:     contextdev.Bool(true),
@@ -187,6 +188,10 @@ func TestBatchSubmitWithOptionalParams(t *testing.T) {
 								"foo": "bar",
 							},
 						}},
+						ChangesParams: contextdev.BatchSubmitParamsInputScrapeDataScrapeAnythingChangesParams{
+							Diff:     contextdev.Bool(true),
+							StreamID: contextdev.String("x"),
+						},
 						HighlightsParams: contextdev.BatchSubmitParamsInputScrapeDataScrapeAnythingHighlightsParams{
 							Query:         "x",
 							MaxCharacters: contextdev.Int(100),

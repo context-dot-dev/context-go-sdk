@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.53.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.52.0...v2.53.0) (2026-12-11)
+
+
+### Features
+
+* **scrape:** return background network responses matching URL patterns ([#3859](https://github.com/context-dot-dev/context-go-sdk/issues/3859)) ([a4096b0](https://github.com/context-dot-dev/context-go-sdk/commit/a4096b0c78a647cb3be89dfdf04ee8304ef72a2a))
+
 ## [2.52.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.51.0...v2.52.0) (2026-12-11)
 
 

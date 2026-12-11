@@ -190,6 +190,7 @@ func TestWebScrapeWithOptionalParams(t *testing.T) {
 			Images:     contextdev.Bool(true),
 			Json:       contextdev.Bool(true),
 			Markdown:   contextdev.Bool(true),
+			Network:    contextdev.Bool(true),
 			Parse:      contextdev.Bool(true),
 			Product:    contextdev.Bool(true),
 			Screenshot: contextdev.Bool(true),
@@ -218,6 +219,9 @@ func TestWebScrapeWithOptionalParams(t *testing.T) {
 			SourcePreference: []string{"html-conversion"},
 		},
 		MaxAgeMs: contextdev.Int(0),
+		NetworkParams: contextdev.WebScrapeParamsNetworkParams{
+			URLs: []string{"https://*/api/events/*/prices*"},
+		},
 		ParseParams: contextdev.WebScrapeParamsParseParamsUnion{
 			OfCustomParser: &contextdev.WebScrapeParamsParseParamsCustomParser{
 				Rules: map[string]contextdev.WebScrapeParamsParseParamsCustomParserRuleUnion{

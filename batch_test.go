@@ -169,6 +169,7 @@ func TestBatchSubmitWithOptionalParams(t *testing.T) {
 							Images:     contextdev.Bool(true),
 							Json:       contextdev.Bool(true),
 							Markdown:   contextdev.Bool(true),
+							Network:    contextdev.Bool(true),
 							Parse:      contextdev.Bool(true),
 							Product:    contextdev.Bool(true),
 							Screenshot: contextdev.Bool(true),
@@ -210,6 +211,9 @@ func TestBatchSubmitWithOptionalParams(t *testing.T) {
 							SourcePreference: []string{"html-conversion"},
 						},
 						MaxAgeMs: contextdev.Int(0),
+						NetworkParams: contextdev.BatchSubmitParamsInputScrapeDataScrapeAnythingNetworkParams{
+							URLs: []string{"https://*/api/events/*/prices*"},
+						},
 						ParseParams: contextdev.BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsUnion{
 							OfCustomParser: &contextdev.BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsCustomParser{
 								Rules: map[string]contextdev.BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsCustomParserRuleUnion{

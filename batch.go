@@ -821,6 +821,11 @@ type BatchGetResponseFormats struct {
 	Json bool `json:"json"`
 	// Return the page content, or a video transcript, as Markdown.
 	Markdown bool `json:"markdown"`
+	// Return the responses from URLs matching `networkParams.urls` that finished
+	// loading before the page was captured, such as the JSON behind prices. Raise
+	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
+	// the cache.
+	Network bool `json:"network"`
 	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
 	Parse bool `json:"parse"`
 	// Return product details such as name, price, and availability.
@@ -835,6 +840,7 @@ type BatchGetResponseFormats struct {
 		Images      respjson.Field
 		Json        respjson.Field
 		Markdown    respjson.Field
+		Network     respjson.Field
 		Parse       respjson.Field
 		Product     respjson.Field
 		Screenshot  respjson.Field
@@ -1150,6 +1156,11 @@ type BatchListResponseDataFormats struct {
 	Json bool `json:"json"`
 	// Return the page content, or a video transcript, as Markdown.
 	Markdown bool `json:"markdown"`
+	// Return the responses from URLs matching `networkParams.urls` that finished
+	// loading before the page was captured, such as the JSON behind prices. Raise
+	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
+	// the cache.
+	Network bool `json:"network"`
 	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
 	Parse bool `json:"parse"`
 	// Return product details such as name, price, and availability.
@@ -1164,6 +1175,7 @@ type BatchListResponseDataFormats struct {
 		Images      respjson.Field
 		Json        respjson.Field
 		Markdown    respjson.Field
+		Network     respjson.Field
 		Parse       respjson.Field
 		Product     respjson.Field
 		Screenshot  respjson.Field
@@ -1435,6 +1447,11 @@ type BatchCancelResponseFormats struct {
 	Json bool `json:"json"`
 	// Return the page content, or a video transcript, as Markdown.
 	Markdown bool `json:"markdown"`
+	// Return the responses from URLs matching `networkParams.urls` that finished
+	// loading before the page was captured, such as the JSON behind prices. Raise
+	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
+	// the cache.
+	Network bool `json:"network"`
 	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
 	Parse bool `json:"parse"`
 	// Return product details such as name, price, and availability.
@@ -1449,6 +1466,7 @@ type BatchCancelResponseFormats struct {
 		Images      respjson.Field
 		Json        respjson.Field
 		Markdown    respjson.Field
+		Network     respjson.Field
 		Parse       respjson.Field
 		Product     respjson.Field
 		Screenshot  respjson.Field
@@ -1687,6 +1705,9 @@ type BatchGetResultsResponseDataUnionResult struct {
 	// This field is a union of [BatchGetResultsResponseDataOkResultMetadata],
 	// [BatchGetResultsResponseDataErrorResultMetadata]
 	Metadata BatchGetResultsResponseDataUnionResultMetadata `json:"metadata"`
+	// This field is a union of [BatchGetResultsResponseDataOkResultNetwork],
+	// [BatchGetResultsResponseDataErrorResultNetwork]
+	Network BatchGetResultsResponseDataUnionResultNetwork `json:"network"`
 	// This field is a union of [BatchGetResultsResponseDataOkResultParsed],
 	// [BatchGetResultsResponseDataErrorResultParsed]
 	Parsed BatchGetResultsResponseDataUnionResultParsed `json:"parsed"`
@@ -1717,6 +1738,7 @@ type BatchGetResultsResponseDataUnionResult struct {
 		Json           respjson.Field
 		Markdown       respjson.Field
 		Metadata       respjson.Field
+		Network        respjson.Field
 		Parsed         respjson.Field
 		Product        respjson.Field
 		Profile        respjson.Field
@@ -2175,6 +2197,64 @@ func (r *BatchGetResultsResponseDataUnionResultMetadataTwitter) UnmarshalJSON(da
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// BatchGetResultsResponseDataUnionResultNetwork is an implicit subunion of
+// [BatchGetResultsResponseDataUnion].
+// BatchGetResultsResponseDataUnionResultNetwork provides convenient access to the
+// sub-properties of the union.
+//
+// For type safety it is recommended to directly use a variant of the
+// [BatchGetResultsResponseDataUnion].
+type BatchGetResultsResponseDataUnionResultNetwork struct {
+	// This field is a union of [[]BatchGetResultsResponseDataOkResultNetworkData],
+	// [[]BatchGetResultsResponseDataErrorResultNetworkData]
+	Data      BatchGetResultsResponseDataUnionResultNetworkData `json:"data"`
+	Requested bool                                              `json:"requested"`
+	Success   bool                                              `json:"success"`
+	ErrorCode string                                            `json:"error_code"`
+	Message   string                                            `json:"message"`
+	JSON      struct {
+		Data      respjson.Field
+		Requested respjson.Field
+		Success   respjson.Field
+		ErrorCode respjson.Field
+		Message   respjson.Field
+		raw       string
+	} `json:"-"`
+}
+
+func (r *BatchGetResultsResponseDataUnionResultNetwork) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// BatchGetResultsResponseDataUnionResultNetworkData is an implicit subunion of
+// [BatchGetResultsResponseDataUnion].
+// BatchGetResultsResponseDataUnionResultNetworkData provides convenient access to
+// the sub-properties of the union.
+//
+// For type safety it is recommended to directly use a variant of the
+// [BatchGetResultsResponseDataUnion].
+//
+// If the underlying value is not a json object, one of the following properties
+// will be valid: OfBatchGetResultsResponseDataOkResultNetworkData
+// OfBatchGetResultsResponseDataErrorResultNetworkData]
+type BatchGetResultsResponseDataUnionResultNetworkData struct {
+	// This field will be present if the value is a
+	// [[]BatchGetResultsResponseDataOkResultNetworkData] instead of an object.
+	OfBatchGetResultsResponseDataOkResultNetworkData []BatchGetResultsResponseDataOkResultNetworkData `json:",inline"`
+	// This field will be present if the value is a
+	// [[]BatchGetResultsResponseDataErrorResultNetworkData] instead of an object.
+	OfBatchGetResultsResponseDataErrorResultNetworkData []BatchGetResultsResponseDataErrorResultNetworkData `json:",inline"`
+	JSON                                                struct {
+		OfBatchGetResultsResponseDataOkResultNetworkData    respjson.Field
+		OfBatchGetResultsResponseDataErrorResultNetworkData respjson.Field
+		raw                                                 string
+	} `json:"-"`
+}
+
+func (r *BatchGetResultsResponseDataUnionResultNetworkData) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // BatchGetResultsResponseDataUnionResultParsed is an implicit subunion of
 // [BatchGetResultsResponseDataUnion]. BatchGetResultsResponseDataUnionResultParsed
 // provides convenient access to the sub-properties of the union.
@@ -2492,6 +2572,9 @@ type BatchGetResultsResponseDataOkResult struct {
 	Markdown BatchGetResultsResponseDataOkResultMarkdown `json:"markdown" api:"required"`
 	// Page metadata. Fields are omitted when not found.
 	Metadata BatchGetResultsResponseDataOkResultMetadata `json:"metadata" api:"required"`
+	// Responses the page loaded from URLs matching `networkParams.urls`, in arrival
+	// order. Up to 20 responses of up to 2 MiB each. `[]` when none matched.
+	Network BatchGetResultsResponseDataOkResultNetwork `json:"network" api:"required"`
 	// Fields extracted by `parseParams`. Custom rules return each field after content
 	// filters, with `null` when nothing matches (`[]` for `list` rules). Prebuilt
 	// parsers return the record or lists described under `parseParams.parser`.
@@ -2529,6 +2612,7 @@ type BatchGetResultsResponseDataOkResult struct {
 		Json           respjson.Field
 		Markdown       respjson.Field
 		Metadata       respjson.Field
+		Network        respjson.Field
 		Parsed         respjson.Field
 		Product        respjson.Field
 		Profile        respjson.Field
@@ -3053,6 +3137,68 @@ func (r *BatchGetResultsResponseDataOkResultMetadataTwitterUnion) UnmarshalJSON(
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Responses the page loaded from URLs matching `networkParams.urls`, in arrival
+// order. Up to 20 responses of up to 2 MiB each. `[]` when none matched.
+type BatchGetResultsResponseDataOkResultNetwork struct {
+	Data []BatchGetResultsResponseDataOkResultNetworkData `json:"data" api:"required"`
+	// Whether you requested this output in `formats`.
+	Requested bool `json:"requested" api:"required"`
+	// `true` when the output succeeded, `false` when it failed, `null` when it was not
+	// requested.
+	Success bool `json:"success" api:"required"`
+	// Machine-readable error code. Present only when `success` is `false`.
+	ErrorCode string `json:"error_code"`
+	// Human-readable explanation of the error and how to resolve it.
+	Message string `json:"message"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Data        respjson.Field
+		Requested   respjson.Field
+		Success     respjson.Field
+		ErrorCode   respjson.Field
+		Message     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchGetResultsResponseDataOkResultNetwork) RawJSON() string { return r.JSON.raw }
+func (r *BatchGetResultsResponseDataOkResultNetwork) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type BatchGetResultsResponseDataOkResultNetworkData struct {
+	// Response body after HTTP decompression, as text or base64 per `encoding`.
+	Body string `json:"body" api:"required"`
+	// `utf8` for text, JSON, XML, and HTML bodies; `base64` for others.
+	//
+	// Any of "utf8", "base64".
+	Encoding string `json:"encoding" api:"required"`
+	// HTTP status code.
+	Status int64 `json:"status" api:"required"`
+	// URL of the request.
+	URL string `json:"url" api:"required"`
+	// `Content-Type` of the response. Absent when the response has none.
+	ContentType string `json:"contentType"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Body        respjson.Field
+		Encoding    respjson.Field
+		Status      respjson.Field
+		URL         respjson.Field
+		ContentType respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchGetResultsResponseDataOkResultNetworkData) RawJSON() string { return r.JSON.raw }
+func (r *BatchGetResultsResponseDataOkResultNetworkData) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // Fields extracted by `parseParams`. Custom rules return each field after content
 // filters, with `null` when nothing matches (`[]` for `list` rules). Prebuilt
 // parsers return the record or lists described under `parseParams.parser`.
@@ -3423,6 +3569,9 @@ type BatchGetResultsResponseDataErrorResult struct {
 	Markdown BatchGetResultsResponseDataErrorResultMarkdown `json:"markdown" api:"required"`
 	// Page metadata. Fields are omitted when not found.
 	Metadata BatchGetResultsResponseDataErrorResultMetadata `json:"metadata" api:"required"`
+	// Responses the page loaded from URLs matching `networkParams.urls`, in arrival
+	// order. Up to 20 responses of up to 2 MiB each. `[]` when none matched.
+	Network BatchGetResultsResponseDataErrorResultNetwork `json:"network" api:"required"`
 	// Fields extracted by `parseParams`. Custom rules return each field after content
 	// filters, with `null` when nothing matches (`[]` for `list` rules). Prebuilt
 	// parsers return the record or lists described under `parseParams.parser`.
@@ -3460,6 +3609,7 @@ type BatchGetResultsResponseDataErrorResult struct {
 		Json           respjson.Field
 		Markdown       respjson.Field
 		Metadata       respjson.Field
+		Network        respjson.Field
 		Parsed         respjson.Field
 		Product        respjson.Field
 		Profile        respjson.Field
@@ -3986,6 +4136,68 @@ func (r *BatchGetResultsResponseDataErrorResultMetadataTwitterUnion) UnmarshalJS
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Responses the page loaded from URLs matching `networkParams.urls`, in arrival
+// order. Up to 20 responses of up to 2 MiB each. `[]` when none matched.
+type BatchGetResultsResponseDataErrorResultNetwork struct {
+	Data []BatchGetResultsResponseDataErrorResultNetworkData `json:"data" api:"required"`
+	// Whether you requested this output in `formats`.
+	Requested bool `json:"requested" api:"required"`
+	// `true` when the output succeeded, `false` when it failed, `null` when it was not
+	// requested.
+	Success bool `json:"success" api:"required"`
+	// Machine-readable error code. Present only when `success` is `false`.
+	ErrorCode string `json:"error_code"`
+	// Human-readable explanation of the error and how to resolve it.
+	Message string `json:"message"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Data        respjson.Field
+		Requested   respjson.Field
+		Success     respjson.Field
+		ErrorCode   respjson.Field
+		Message     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchGetResultsResponseDataErrorResultNetwork) RawJSON() string { return r.JSON.raw }
+func (r *BatchGetResultsResponseDataErrorResultNetwork) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type BatchGetResultsResponseDataErrorResultNetworkData struct {
+	// Response body after HTTP decompression, as text or base64 per `encoding`.
+	Body string `json:"body" api:"required"`
+	// `utf8` for text, JSON, XML, and HTML bodies; `base64` for others.
+	//
+	// Any of "utf8", "base64".
+	Encoding string `json:"encoding" api:"required"`
+	// HTTP status code.
+	Status int64 `json:"status" api:"required"`
+	// URL of the request.
+	URL string `json:"url" api:"required"`
+	// `Content-Type` of the response. Absent when the response has none.
+	ContentType string `json:"contentType"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Body        respjson.Field
+		Encoding    respjson.Field
+		Status      respjson.Field
+		URL         respjson.Field
+		ContentType respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchGetResultsResponseDataErrorResultNetworkData) RawJSON() string { return r.JSON.raw }
+func (r *BatchGetResultsResponseDataErrorResultNetworkData) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // Fields extracted by `parseParams`. Custom rules return each field after content
 // filters, with `null` when nothing matches (`[]` for `list` rules). Prebuilt
 // parsers return the record or lists described under `parseParams.parser`.
@@ -4436,6 +4648,11 @@ type BatchSubmitResponseFormats struct {
 	Json bool `json:"json"`
 	// Return the page content, or a video transcript, as Markdown.
 	Markdown bool `json:"markdown"`
+	// Return the responses from URLs matching `networkParams.urls` that finished
+	// loading before the page was captured, such as the JSON behind prices. Raise
+	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
+	// the cache.
+	Network bool `json:"network"`
 	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
 	Parse bool `json:"parse"`
 	// Return product details such as name, price, and availability.
@@ -4450,6 +4667,7 @@ type BatchSubmitResponseFormats struct {
 		Images      respjson.Field
 		Json        respjson.Field
 		Markdown    respjson.Field
+		Network     respjson.Field
 		Parse       respjson.Field
 		Product     respjson.Field
 		Screenshot  respjson.Field
@@ -4719,6 +4937,9 @@ type BatchSubmitParamsInputScrapeDataScrapeAnything struct {
 	JsonParams BatchSubmitParamsInputScrapeDataScrapeAnythingJsonParams `json:"jsonParams,omitzero"`
 	// Options for the `markdown` output. Requires `formats.markdown: true`.
 	MarkdownParams BatchSubmitParamsInputScrapeDataScrapeAnythingMarkdownParams `json:"markdownParams,omitzero"`
+	// URL patterns for the `network` output. Required when `formats.network` is
+	// `true`, and allowed only then.
+	NetworkParams BatchSubmitParamsInputScrapeDataScrapeAnythingNetworkParams `json:"networkParams,omitzero"`
 	// Custom rules or a prebuilt parser for the `parsed` output. Required when
 	// `formats.parse` is `true`, and allowed only then.
 	ParseParams BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsUnion `json:"parseParams,omitzero"`
@@ -4771,6 +4992,11 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingFormats struct {
 	Json param.Opt[bool] `json:"json,omitzero"`
 	// Return the page content, or a video transcript, as Markdown.
 	Markdown param.Opt[bool] `json:"markdown,omitzero"`
+	// Return the responses from URLs matching `networkParams.urls` that finished
+	// loading before the page was captured, such as the JSON behind prices. Raise
+	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
+	// the cache.
+	Network param.Opt[bool] `json:"network,omitzero"`
 	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
 	Parse param.Opt[bool] `json:"parse,omitzero"`
 	// Return product details such as name, price, and availability.
@@ -4911,6 +5137,24 @@ func init() {
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputScrapeDataScrapeAnythingMarkdownParams](
 		"inlineImages", "placeholder", "preserve",
 	)
+}
+
+// URL patterns for the `network` output. Required when `formats.network` is
+// `true`, and allowed only then.
+//
+// The property URLs is required.
+type BatchSubmitParamsInputScrapeDataScrapeAnythingNetworkParams struct {
+	// Full-URL patterns where `*` matches any characters.
+	URLs []string `json:"urls,omitzero" api:"required"`
+	paramObj
+}
+
+func (r BatchSubmitParamsInputScrapeDataScrapeAnythingNetworkParams) MarshalJSON() (data []byte, err error) {
+	type shadow BatchSubmitParamsInputScrapeDataScrapeAnythingNetworkParams
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingNetworkParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
 }
 
 // Only one field can be non-zero.
@@ -6096,6 +6340,9 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnything struct {
 	JsonParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingJsonParams `json:"jsonParams,omitzero"`
 	// Options for the `markdown` output. Requires `formats.markdown: true`.
 	MarkdownParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingMarkdownParams `json:"markdownParams,omitzero"`
+	// URL patterns for the `network` output. Required when `formats.network` is
+	// `true`, and allowed only then.
+	NetworkParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingNetworkParams `json:"networkParams,omitzero"`
 	// Custom rules or a prebuilt parser for the `parsed` output. Required when
 	// `formats.parse` is `true`, and allowed only then.
 	ParseParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsUnion `json:"parseParams,omitzero"`
@@ -6148,6 +6395,11 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingFormats struct {
 	Json param.Opt[bool] `json:"json,omitzero"`
 	// Return the page content, or a video transcript, as Markdown.
 	Markdown param.Opt[bool] `json:"markdown,omitzero"`
+	// Return the responses from URLs matching `networkParams.urls` that finished
+	// loading before the page was captured, such as the JSON behind prices. Raise
+	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
+	// the cache.
+	Network param.Opt[bool] `json:"network,omitzero"`
 	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
 	Parse param.Opt[bool] `json:"parse,omitzero"`
 	// Return product details such as name, price, and availability.
@@ -6788,6 +7040,24 @@ func init() {
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingMarkdownParams](
 		"inlineImages", "placeholder", "preserve",
 	)
+}
+
+// URL patterns for the `network` output. Required when `formats.network` is
+// `true`, and allowed only then.
+//
+// The property URLs is required.
+type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingNetworkParams struct {
+	// Full-URL patterns where `*` matches any characters.
+	URLs []string `json:"urls,omitzero" api:"required"`
+	paramObj
+}
+
+func (r BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingNetworkParams) MarshalJSON() (data []byte, err error) {
+	type shadow BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingNetworkParams
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingNetworkParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
 }
 
 // Only one field can be non-zero.

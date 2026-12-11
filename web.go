@@ -1128,6 +1128,9 @@ type WebScrapeResponse struct {
 	Markdown WebScrapeResponseMarkdown `json:"markdown" api:"required"`
 	// Page metadata. Fields are omitted when not found.
 	Metadata WebScrapeResponseMetadata `json:"metadata" api:"required"`
+	// Responses the page loaded from URLs matching `networkParams.urls`, in arrival
+	// order. Up to 20 responses of up to 2 MiB each. `[]` when none matched.
+	Network WebScrapeResponseNetwork `json:"network" api:"required"`
 	// Fields extracted by `parseParams`. Custom rules return each field after content
 	// filters, with `null` when nothing matches (`[]` for `list` rules). Prebuilt
 	// parsers return the record or lists described under `parseParams.parser`.
@@ -1165,6 +1168,7 @@ type WebScrapeResponse struct {
 		Json           respjson.Field
 		Markdown       respjson.Field
 		Metadata       respjson.Field
+		Network        respjson.Field
 		Parsed         respjson.Field
 		Product        respjson.Field
 		Profile        respjson.Field
@@ -1682,6 +1686,68 @@ func (u WebScrapeResponseMetadataTwitterUnion) AsStringArray() (v []string) {
 func (u WebScrapeResponseMetadataTwitterUnion) RawJSON() string { return u.JSON.raw }
 
 func (r *WebScrapeResponseMetadataTwitterUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Responses the page loaded from URLs matching `networkParams.urls`, in arrival
+// order. Up to 20 responses of up to 2 MiB each. `[]` when none matched.
+type WebScrapeResponseNetwork struct {
+	Data []WebScrapeResponseNetworkData `json:"data" api:"required"`
+	// Whether you requested this output in `formats`.
+	Requested bool `json:"requested" api:"required"`
+	// `true` when the output succeeded, `false` when it failed, `null` when it was not
+	// requested.
+	Success bool `json:"success" api:"required"`
+	// Machine-readable error code. Present only when `success` is `false`.
+	ErrorCode string `json:"error_code"`
+	// Human-readable explanation of the error and how to resolve it.
+	Message string `json:"message"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Data        respjson.Field
+		Requested   respjson.Field
+		Success     respjson.Field
+		ErrorCode   respjson.Field
+		Message     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r WebScrapeResponseNetwork) RawJSON() string { return r.JSON.raw }
+func (r *WebScrapeResponseNetwork) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type WebScrapeResponseNetworkData struct {
+	// Response body after HTTP decompression, as text or base64 per `encoding`.
+	Body string `json:"body" api:"required"`
+	// `utf8` for text, JSON, XML, and HTML bodies; `base64` for others.
+	//
+	// Any of "utf8", "base64".
+	Encoding string `json:"encoding" api:"required"`
+	// HTTP status code.
+	Status int64 `json:"status" api:"required"`
+	// URL of the request.
+	URL string `json:"url" api:"required"`
+	// `Content-Type` of the response. Absent when the response has none.
+	ContentType string `json:"contentType"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Body        respjson.Field
+		Encoding    respjson.Field
+		Status      respjson.Field
+		URL         respjson.Field
+		ContentType respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r WebScrapeResponseNetworkData) RawJSON() string { return r.JSON.raw }
+func (r *WebScrapeResponseNetworkData) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -3026,6 +3092,9 @@ type WebScrapeParams struct {
 	JsonParams WebScrapeParamsJsonParams `json:"jsonParams,omitzero"`
 	// Options for the `markdown` output. Requires `formats.markdown: true`.
 	MarkdownParams WebScrapeParamsMarkdownParams `json:"markdownParams,omitzero"`
+	// URL patterns for the `network` output. Required when `formats.network` is
+	// `true`, and allowed only then.
+	NetworkParams WebScrapeParamsNetworkParams `json:"networkParams,omitzero"`
 	// Custom rules or a prebuilt parser for the `parsed` output. Required when
 	// `formats.parse` is `true`, and allowed only then.
 	ParseParams WebScrapeParamsParseParamsUnion `json:"parseParams,omitzero"`
@@ -3076,6 +3145,11 @@ type WebScrapeParamsFormats struct {
 	Json param.Opt[bool] `json:"json,omitzero"`
 	// Return the page content, or a video transcript, as Markdown.
 	Markdown param.Opt[bool] `json:"markdown,omitzero"`
+	// Return the responses from URLs matching `networkParams.urls` that finished
+	// loading before the page was captured, such as the JSON behind prices. Raise
+	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
+	// the cache.
+	Network param.Opt[bool] `json:"network,omitzero"`
 	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
 	Parse param.Opt[bool] `json:"parse,omitzero"`
 	// Return product details such as name, price, and availability.
@@ -3194,6 +3268,24 @@ func init() {
 	apijson.RegisterFieldValidator[WebScrapeParamsMarkdownParams](
 		"inlineImages", "placeholder", "preserve",
 	)
+}
+
+// URL patterns for the `network` output. Required when `formats.network` is
+// `true`, and allowed only then.
+//
+// The property URLs is required.
+type WebScrapeParamsNetworkParams struct {
+	// Full-URL patterns where `*` matches any characters.
+	URLs []string `json:"urls,omitzero" api:"required"`
+	paramObj
+}
+
+func (r WebScrapeParamsNetworkParams) MarshalJSON() (data []byte, err error) {
+	type shadow WebScrapeParamsNetworkParams
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *WebScrapeParamsNetworkParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
 }
 
 // Only one field can be non-zero.

@@ -1435,6 +1435,13 @@ type WebScrapeResponseMarkdown struct {
 	ErrorCode string `json:"error_code"`
 	// Human-readable explanation of the error and how to resolve it.
 	Message string `json:"message"`
+	// Where the Markdown came from: `markdown-direct` when the site published it,
+	// `html-conversion` when we converted the page HTML. A page that switches source
+	// changes its Markdown without its content changing. Omitted when neither applies,
+	// such as for PDFs and other files.
+	//
+	// Any of "markdown-direct", "html-conversion".
+	Source string `json:"source"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Data        respjson.Field
@@ -1442,6 +1449,7 @@ type WebScrapeResponseMarkdown struct {
 		Success     respjson.Field
 		ErrorCode   respjson.Field
 		Message     respjson.Field
+		Source      respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`

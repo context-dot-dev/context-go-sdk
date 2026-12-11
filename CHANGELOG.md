@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.52.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.51.0...v2.52.0) (2026-12-11)
+
+
+### Features
+
+* **scrape:** report whether markdown was published by the site or converted from html ([#3819](https://github.com/context-dot-dev/context-go-sdk/issues/3819)) ([ff7d2de](https://github.com/context-dot-dev/context-go-sdk/commit/ff7d2dec245007b28978d0007c963cb9fd3b2cd8))
+
 ## [2.51.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.50.2...v2.51.0) (2026-12-09)
 
 

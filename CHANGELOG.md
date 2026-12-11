@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.54.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.53.0...v2.54.0) (2026-12-11)
+
+
+### Features
+
+* **scrape:** report whether a page changed since the last scrape ([#3867](https://github.com/context-dot-dev/context-go-sdk/issues/3867)) ([e06578f](https://github.com/context-dot-dev/context-go-sdk/commit/e06578fc2b9417a493313235b6da85a6c4ffe2d4))
+
 ## [2.53.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.52.0...v2.53.0) (2026-12-11)
 
 

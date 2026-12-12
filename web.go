@@ -1305,6 +1305,8 @@ func (r *WebScrapeResponseChanges) UnmarshalJSON(data []byte) error {
 
 // How the page compares with your last scrape of it.
 type WebScrapeResponseChangesData struct {
+	// Each check on its own, whichever ones `changesParams.compareBy` used.
+	Checks WebScrapeResponseChangesDataChecks `json:"checks" api:"required"`
 	// Fingerprint of the page content. Two scrapes with the same value returned the
 	// same content.
 	ContentHash string `json:"contentHash" api:"required"`
@@ -1315,13 +1317,14 @@ type WebScrapeResponseChangesData struct {
 	// When you last scraped this page. `null` when `status` is `new`.
 	PreviousScrapeAt time.Time `json:"previousScrapeAt" api:"required" format:"date-time"`
 	// `new` when you have not scraped this page with these content options before,
-	// `changed` when its content differs from your last scrape, `unchanged` when it is
-	// the same.
+	// `changed` when any check in `changesParams.compareBy` changed since your last
+	// scrape, `unchanged` otherwise.
 	//
 	// Any of "new", "changed", "unchanged".
 	Status string `json:"status" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		Checks           respjson.Field
 		ContentHash      respjson.Field
 		Diff             respjson.Field
 		PreviousScrapeAt respjson.Field
@@ -1334,6 +1337,33 @@ type WebScrapeResponseChangesData struct {
 // Returns the unmodified JSON received from the API
 func (r WebScrapeResponseChangesData) RawJSON() string { return r.JSON.raw }
 func (r *WebScrapeResponseChangesData) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Each check on its own, whichever ones `changesParams.compareBy` used.
+type WebScrapeResponseChangesDataChecks struct {
+	// Whether the page content changed since your last scrape. `null` when `status` is
+	// `new`.
+	//
+	// Any of "changed", "unchanged".
+	Content string `json:"content" api:"required"`
+	// Whether the page's `ETag` header changed since your last scrape. `null` when
+	// this scrape or the last one had no `ETag`.
+	//
+	// Any of "changed", "unchanged".
+	Etag string `json:"etag" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Content     respjson.Field
+		Etag        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r WebScrapeResponseChangesDataChecks) RawJSON() string { return r.JSON.raw }
+func (r *WebScrapeResponseChangesDataChecks) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -3213,6 +3243,12 @@ type WebScrapeParamsChangesParams struct {
 	// Keeps a separate change history for this URL. A scrape is compared only with
 	// your last scrape that used the same `streamId`.
 	StreamID param.Opt[string] `json:"streamId,omitzero"`
+	// Checks that decide `changes.data.status`: `content` compares the page content,
+	// `etag` compares its `ETag` header. The page is `changed` when any listed check
+	// changed. An `etag` check falls back to `content` when the page has no `ETag`.
+	//
+	// Any of "content", "etag".
+	CompareBy []string `json:"compareBy,omitzero"`
 	paramObj
 }
 

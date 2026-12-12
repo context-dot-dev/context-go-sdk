@@ -189,8 +189,9 @@ func TestBatchSubmitWithOptionalParams(t *testing.T) {
 							},
 						}},
 						ChangesParams: contextdev.BatchSubmitParamsInputScrapeDataScrapeAnythingChangesParams{
-							Diff:     contextdev.Bool(true),
-							StreamID: contextdev.String("x"),
+							CompareBy: []string{"content"},
+							Diff:      contextdev.Bool(true),
+							StreamID:  contextdev.String("x"),
 						},
 						HighlightsParams: contextdev.BatchSubmitParamsInputScrapeDataScrapeAnythingHighlightsParams{
 							Query:         "x",

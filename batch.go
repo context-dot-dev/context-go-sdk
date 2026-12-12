@@ -1883,11 +1883,15 @@ func (r *BatchGetResultsResponseDataUnionResultChanges) UnmarshalJSON(data []byt
 // For type safety it is recommended to directly use a variant of the
 // [BatchGetResultsResponseDataUnion].
 type BatchGetResultsResponseDataUnionResultChangesData struct {
-	ContentHash      string    `json:"contentHash"`
-	Diff             string    `json:"diff"`
-	PreviousScrapeAt time.Time `json:"previousScrapeAt"`
-	Status           string    `json:"status"`
+	// This field is a union of [BatchGetResultsResponseDataOkResultChangesDataChecks],
+	// [BatchGetResultsResponseDataErrorResultChangesDataChecks]
+	Checks           BatchGetResultsResponseDataUnionResultChangesDataChecks `json:"checks"`
+	ContentHash      string                                                  `json:"contentHash"`
+	Diff             string                                                  `json:"diff"`
+	PreviousScrapeAt time.Time                                               `json:"previousScrapeAt"`
+	Status           string                                                  `json:"status"`
 	JSON             struct {
+		Checks           respjson.Field
 		ContentHash      respjson.Field
 		Diff             respjson.Field
 		PreviousScrapeAt respjson.Field
@@ -1897,6 +1901,27 @@ type BatchGetResultsResponseDataUnionResultChangesData struct {
 }
 
 func (r *BatchGetResultsResponseDataUnionResultChangesData) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// BatchGetResultsResponseDataUnionResultChangesDataChecks is an implicit subunion
+// of [BatchGetResultsResponseDataUnion].
+// BatchGetResultsResponseDataUnionResultChangesDataChecks provides convenient
+// access to the sub-properties of the union.
+//
+// For type safety it is recommended to directly use a variant of the
+// [BatchGetResultsResponseDataUnion].
+type BatchGetResultsResponseDataUnionResultChangesDataChecks struct {
+	Content string `json:"content"`
+	Etag    string `json:"etag"`
+	JSON    struct {
+		Content respjson.Field
+		Etag    respjson.Field
+		raw     string
+	} `json:"-"`
+}
+
+func (r *BatchGetResultsResponseDataUnionResultChangesDataChecks) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -2821,6 +2846,8 @@ func (r *BatchGetResultsResponseDataOkResultChanges) UnmarshalJSON(data []byte) 
 
 // How the page compares with your last scrape of it.
 type BatchGetResultsResponseDataOkResultChangesData struct {
+	// Each check on its own, whichever ones `changesParams.compareBy` used.
+	Checks BatchGetResultsResponseDataOkResultChangesDataChecks `json:"checks" api:"required"`
 	// Fingerprint of the page content. Two scrapes with the same value returned the
 	// same content.
 	ContentHash string `json:"contentHash" api:"required"`
@@ -2831,13 +2858,14 @@ type BatchGetResultsResponseDataOkResultChangesData struct {
 	// When you last scraped this page. `null` when `status` is `new`.
 	PreviousScrapeAt time.Time `json:"previousScrapeAt" api:"required" format:"date-time"`
 	// `new` when you have not scraped this page with these content options before,
-	// `changed` when its content differs from your last scrape, `unchanged` when it is
-	// the same.
+	// `changed` when any check in `changesParams.compareBy` changed since your last
+	// scrape, `unchanged` otherwise.
 	//
 	// Any of "new", "changed", "unchanged".
 	Status string `json:"status" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		Checks           respjson.Field
 		ContentHash      respjson.Field
 		Diff             respjson.Field
 		PreviousScrapeAt respjson.Field
@@ -2850,6 +2878,33 @@ type BatchGetResultsResponseDataOkResultChangesData struct {
 // Returns the unmodified JSON received from the API
 func (r BatchGetResultsResponseDataOkResultChangesData) RawJSON() string { return r.JSON.raw }
 func (r *BatchGetResultsResponseDataOkResultChangesData) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Each check on its own, whichever ones `changesParams.compareBy` used.
+type BatchGetResultsResponseDataOkResultChangesDataChecks struct {
+	// Whether the page content changed since your last scrape. `null` when `status` is
+	// `new`.
+	//
+	// Any of "changed", "unchanged".
+	Content string `json:"content" api:"required"`
+	// Whether the page's `ETag` header changed since your last scrape. `null` when
+	// this scrape or the last one had no `ETag`.
+	//
+	// Any of "changed", "unchanged".
+	Etag string `json:"etag" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Content     respjson.Field
+		Etag        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchGetResultsResponseDataOkResultChangesDataChecks) RawJSON() string { return r.JSON.raw }
+func (r *BatchGetResultsResponseDataOkResultChangesDataChecks) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -3890,6 +3945,8 @@ func (r *BatchGetResultsResponseDataErrorResultChanges) UnmarshalJSON(data []byt
 
 // How the page compares with your last scrape of it.
 type BatchGetResultsResponseDataErrorResultChangesData struct {
+	// Each check on its own, whichever ones `changesParams.compareBy` used.
+	Checks BatchGetResultsResponseDataErrorResultChangesDataChecks `json:"checks" api:"required"`
 	// Fingerprint of the page content. Two scrapes with the same value returned the
 	// same content.
 	ContentHash string `json:"contentHash" api:"required"`
@@ -3900,13 +3957,14 @@ type BatchGetResultsResponseDataErrorResultChangesData struct {
 	// When you last scraped this page. `null` when `status` is `new`.
 	PreviousScrapeAt time.Time `json:"previousScrapeAt" api:"required" format:"date-time"`
 	// `new` when you have not scraped this page with these content options before,
-	// `changed` when its content differs from your last scrape, `unchanged` when it is
-	// the same.
+	// `changed` when any check in `changesParams.compareBy` changed since your last
+	// scrape, `unchanged` otherwise.
 	//
 	// Any of "new", "changed", "unchanged".
 	Status string `json:"status" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		Checks           respjson.Field
 		ContentHash      respjson.Field
 		Diff             respjson.Field
 		PreviousScrapeAt respjson.Field
@@ -3919,6 +3977,33 @@ type BatchGetResultsResponseDataErrorResultChangesData struct {
 // Returns the unmodified JSON received from the API
 func (r BatchGetResultsResponseDataErrorResultChangesData) RawJSON() string { return r.JSON.raw }
 func (r *BatchGetResultsResponseDataErrorResultChangesData) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Each check on its own, whichever ones `changesParams.compareBy` used.
+type BatchGetResultsResponseDataErrorResultChangesDataChecks struct {
+	// Whether the page content changed since your last scrape. `null` when `status` is
+	// `new`.
+	//
+	// Any of "changed", "unchanged".
+	Content string `json:"content" api:"required"`
+	// Whether the page's `ETag` header changed since your last scrape. `null` when
+	// this scrape or the last one had no `ETag`.
+	//
+	// Any of "changed", "unchanged".
+	Etag string `json:"etag" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Content     respjson.Field
+		Etag        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchGetResultsResponseDataErrorResultChangesDataChecks) RawJSON() string { return r.JSON.raw }
+func (r *BatchGetResultsResponseDataErrorResultChangesDataChecks) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -5273,6 +5358,12 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingChangesParams struct {
 	// Keeps a separate change history for this URL. A scrape is compared only with
 	// your last scrape that used the same `streamId`.
 	StreamID param.Opt[string] `json:"streamId,omitzero"`
+	// Checks that decide `changes.data.status`: `content` compares the page content,
+	// `etag` compares its `ETag` header. The page is `changed` when any listed check
+	// changed. An `etag` check falls back to `content` when the page has no `ETag`.
+	//
+	// Any of "content", "etag".
+	CompareBy []string `json:"compareBy,omitzero"`
 	paramObj
 }
 
@@ -7201,6 +7292,12 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingChangesParams struct 
 	// Keeps a separate change history for this URL. A scrape is compared only with
 	// your last scrape that used the same `streamId`.
 	StreamID param.Opt[string] `json:"streamId,omitzero"`
+	// Checks that decide `changes.data.status`: `content` compares the page content,
+	// `etag` compares its `ETag` header. The page is `changed` when any listed check
+	// changed. An `etag` check falls back to `content` when the page has no `ETag`.
+	//
+	// Any of "content", "etag".
+	CompareBy []string `json:"compareBy,omitzero"`
 	paramObj
 }
 

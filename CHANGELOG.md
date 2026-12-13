@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.55.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.55.0...v2.55.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **news:** reject probable epoch-second date filters ([#3912](https://github.com/context-dot-dev/context-go-sdk/issues/3912)) ([0003e1d](https://github.com/context-dot-dev/context-go-sdk/commit/0003e1dce9e58a7dd3aa6f1a7f3d01f5fe3bfee1))
+
+
+### Documentation
+
+* **web-search:** clarify highlights use the search query ([#3925](https://github.com/context-dot-dev/context-go-sdk/issues/3925)) ([5379b76](https://github.com/context-dot-dev/context-go-sdk/commit/5379b76f4bada24ea7f64415313d0ffea49b4da1))
+
 ## [2.55.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.54.0...v2.55.0) (2026-12-12)
 
 

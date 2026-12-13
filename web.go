@@ -4667,8 +4667,9 @@ type WebSearchParams struct {
 	DescriptionMaxCharacters param.Opt[int64] `json:"descriptionMaxCharacters,omitzero"`
 	// Number of results to return.
 	NumResults param.Opt[int64] `json:"numResults,omitzero"`
-	// Return passages from each result page that are relevant to the query. Pages are
-	// read with the `markdownOptions` settings.
+	// Return passages from each result page relevant to the top-level `query`; this
+	// object only configures the output. Pages are read with the `markdownOptions`
+	// settings.
 	HighlightsOptions WebSearchParamsHighlightsOptions `json:"highlightsOptions,omitzero"`
 	// Scrape each result page to Markdown. Set `enabled` to `true` to turn it on.
 	MarkdownOptions WebSearchParamsMarkdownOptions `json:"markdownOptions,omitzero"`
@@ -4987,8 +4988,9 @@ const (
 	WebSearchParamsFreshnessLastYear    WebSearchParamsFreshness = "last_year"
 )
 
-// Return passages from each result page that are relevant to the query. Pages are
-// read with the `markdownOptions` settings.
+// Return passages from each result page relevant to the top-level `query`; this
+// object only configures the output. Pages are read with the `markdownOptions`
+// settings.
 type WebSearchParamsHighlightsOptions struct {
 	// Return relevant passages for each result. Adds 1 credit per 10 results.
 	Enabled param.Opt[bool] `json:"enabled,omitzero"`

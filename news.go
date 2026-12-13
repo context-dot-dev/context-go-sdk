@@ -237,7 +237,8 @@ type NewsSearchParams struct {
 	// Maximum number of articles to return per page.
 	Limit param.Opt[int64] `json:"limit,omitzero"`
 	// Filters for the results. Use at most one of `sourceDomain`, `sourceCountry`,
-	// `articleLanguage`, or `articleType`, optionally combined with `date`.
+	// `articleLanguage`, or `articleType`, optionally combined with `date` (epoch
+	// milliseconds).
 	FilterBy NewsSearchParamsFilterBy `json:"filterBy,omitzero"`
 	// Access policy IDs to apply; each URL must pass all of them. Requires access
 	// policies enabled for your organization; otherwise returns
@@ -459,7 +460,8 @@ func (r *NewsSearchParamsSearchByEntityEntityIsin) UnmarshalJSON(data []byte) er
 }
 
 // Filters for the results. Use at most one of `sourceDomain`, `sourceCountry`,
-// `articleLanguage`, or `articleType`, optionally combined with `date`.
+// `articleLanguage`, or `articleType`, optionally combined with `date` (epoch
+// milliseconds).
 type NewsSearchParamsFilterBy struct {
 	// Only return articles in these languages, as ISO 639 codes such as `en`.
 	//

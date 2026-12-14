@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.56.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.55.1...v2.56.0) (2026-12-14)
+
+
+### Features
+
+* **web-urls:** serve a site's URL list from a shared cache with maxAgeMs ([#3965](https://github.com/context-dot-dev/context-go-sdk/issues/3965)) ([e2d7e7d](https://github.com/context-dot-dev/context-go-sdk/commit/e2d7e7de88c9717376782252aa4e1c75b700eef6))
+
 ## [2.55.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.55.0...v2.55.1) (2026-12-13)
 
 

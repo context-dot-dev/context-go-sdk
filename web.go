@@ -1027,6 +1027,8 @@ func (r *WebExtractStyleguideResponseStyleguideTypographyP) UnmarshalJSON(data [
 }
 
 type WebMapURLsResponse struct {
+	// Cache status of this response.
+	CacheMetadata WebMapURLsResponseCacheMetadata `json:"cache_metadata" api:"required"`
 	// Normalized domain that was mapped.
 	Domain string `json:"domain" api:"required"`
 	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
@@ -1045,20 +1047,45 @@ type WebMapURLsResponse struct {
 	Partial bool `json:"partial"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		Domain      respjson.Field
-		RequestID   respjson.Field
-		Success     respjson.Field
-		URLs        respjson.Field
-		KeyMetadata respjson.Field
-		Partial     respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		CacheMetadata respjson.Field
+		Domain        respjson.Field
+		RequestID     respjson.Field
+		Success       respjson.Field
+		URLs          respjson.Field
+		KeyMetadata   respjson.Field
+		Partial       respjson.Field
+		ExtraFields   map[string]respjson.Field
+		raw           string
 	} `json:"-"`
 }
 
 // Returns the unmodified JSON received from the API
 func (r WebMapURLsResponse) RawJSON() string { return r.JSON.raw }
 func (r *WebMapURLsResponse) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Cache status of this response.
+type WebMapURLsResponseCacheMetadata struct {
+	// Age of the cached data, in milliseconds. `0` for `miss` and `zdr`.
+	AgeMs int64 `json:"age_ms" api:"required"`
+	// `hit` when served from cache, `miss` when fetched fresh, `zdr` when zero data
+	// retention bypassed the cache.
+	//
+	// Any of "hit", "miss", "zdr".
+	Status string `json:"status" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		AgeMs       respjson.Field
+		Status      respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r WebMapURLsResponseCacheMetadata) RawJSON() string { return r.JSON.raw }
+func (r *WebMapURLsResponseCacheMetadata) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -3079,6 +3106,9 @@ const (
 type WebMapURLsParams struct {
 	// Domain to map, such as `stripe.com`.
 	Domain string `query:"domain" api:"required" json:"-"`
+	// Maximum cache age in milliseconds. Defaults to 2 days (172800000 ms). Maximum: 1
+	// year (31536000000 ms). `0` fetches fresh.
+	MaxAgeMs param.Opt[int64] `query:"maxAgeMs,omitzero" json:"-"`
 	// Leave out URLs matching this regex, even when they match `urlRegex`.
 	ExcludeURLRegex param.Opt[string] `query:"excludeUrlRegex,omitzero" json:"-"`
 	// Include URLs on subdomains.
@@ -3094,7 +3124,8 @@ type WebMapURLsParams struct {
 	URLRegex param.Opt[string] `query:"urlRegex,omitzero" json:"-"`
 	// Your own HTTP proxy. The site is fetched only through it and skips the cache.
 	CustomProxy WebMapURLsParamsCustomProxy `query:"customProxy,omitzero" json:"-"`
-	// HTTP headers to send to the target site. Requests with headers skip the cache.
+	// HTTP headers to send to the target site. Headers that carry credentials, such as
+	// `Cookie` or `Authorization`, skip the cache.
 	Headers map[string]string `query:"headers,omitzero" json:"-"`
 	// Comma-separated access policy IDs to apply; each URL must pass all of them.
 	// Requires access policies enabled for your organization; otherwise returns

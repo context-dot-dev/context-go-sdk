@@ -147,6 +147,7 @@ func TestWebMapURLsWithOptionalParams(t *testing.T) {
 			"foo": "J!",
 		},
 		IncludeSubdomains: contextdev.Bool(true),
+		MaxAgeMs:          contextdev.Int(0),
 		MaxLinks:          contextdev.Int(1),
 		Policies:          []string{"string"},
 		Search:            contextdev.String("help center and troubleshooting articles"),

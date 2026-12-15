@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.57.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.56.1...v2.57.0) (2026-12-15)
+
+
+### Features
+
+* **search:** add POST /search for web, news, scholar, people and companies ([#4024](https://github.com/context-dot-dev/context-go-sdk/issues/4024)) ([200b189](https://github.com/context-dot-dev/context-go-sdk/commit/200b1899edb9248cc0efe8ea265265f9d5eba793))
+
 ## [2.56.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.56.0...v2.56.1) (2026-12-15)
 
 

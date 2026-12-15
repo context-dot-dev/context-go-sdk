@@ -64,11 +64,11 @@ type ParseHandleResponse struct {
 	Success bool `json:"success" api:"required"`
 	// File type the input was parsed as.
 	//
-	// Any of "warc", "html", "xml", "json", "jsonl", "text", "csv", "tsv", "markdown",
-	// "yaml", "python", "java", "javascript", "php", "shell", "ruby", "typescript",
-	// "rtf", "srt", "css", "scss", "less", "stylus", "sass", "svg", "pdf", "docx",
-	// "doc", "xlsx", "xls", "pptx", "ppt", "jpg", "png", "gif", "bmp", "tiff", "webp",
-	// "ppm", "pbm", "pgm", "pnm".
+	// Any of "warc", "text", "markdown", "html", "xml", "csv", "tsv", "yaml",
+	// "python", "java", "javascript", "json", "jsonl", "php", "shell", "ruby",
+	// "typescript", "rtf", "srt", "css", "scss", "less", "stylus", "sass", "svg",
+	// "pdf", "docx", "doc", "xlsx", "xls", "pptx", "ppt", "jpg", "png", "gif", "bmp",
+	// "tiff", "webp", "ppm", "pbm", "pgm", "pnm".
 	Type ParseHandleResponseType `json:"type" api:"required"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata ParseHandleResponseKeyMetadata `json:"key_metadata"`
@@ -95,18 +95,18 @@ type ParseHandleResponseType string
 
 const (
 	ParseHandleResponseTypeWarc       ParseHandleResponseType = "warc"
+	ParseHandleResponseTypeText       ParseHandleResponseType = "text"
+	ParseHandleResponseTypeMarkdown   ParseHandleResponseType = "markdown"
 	ParseHandleResponseTypeHTML       ParseHandleResponseType = "html"
 	ParseHandleResponseTypeXml        ParseHandleResponseType = "xml"
-	ParseHandleResponseTypeJson       ParseHandleResponseType = "json"
-	ParseHandleResponseTypeJSONL      ParseHandleResponseType = "jsonl"
-	ParseHandleResponseTypeText       ParseHandleResponseType = "text"
 	ParseHandleResponseTypeCsv        ParseHandleResponseType = "csv"
 	ParseHandleResponseTypeTsv        ParseHandleResponseType = "tsv"
-	ParseHandleResponseTypeMarkdown   ParseHandleResponseType = "markdown"
 	ParseHandleResponseTypeYaml       ParseHandleResponseType = "yaml"
 	ParseHandleResponseTypePython     ParseHandleResponseType = "python"
 	ParseHandleResponseTypeJava       ParseHandleResponseType = "java"
 	ParseHandleResponseTypeJavascript ParseHandleResponseType = "javascript"
+	ParseHandleResponseTypeJson       ParseHandleResponseType = "json"
+	ParseHandleResponseTypeJSONL      ParseHandleResponseType = "jsonl"
 	ParseHandleResponseTypePhp        ParseHandleResponseType = "php"
 	ParseHandleResponseTypeShell      ParseHandleResponseType = "shell"
 	ParseHandleResponseTypeRuby       ParseHandleResponseType = "ruby"

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.56.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.56.0...v2.56.1) (2026-12-15)
+
+
+### Refactors
+
+* **parse:** declare each parse format once and derive the extension, MIME and response-type tables from it ([#4007](https://github.com/context-dot-dev/context-go-sdk/issues/4007)) ([d0d954b](https://github.com/context-dot-dev/context-go-sdk/commit/d0d954b0d4917b25ed579afbc19866a4189585ef))
+
 ## [2.56.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.55.1...v2.56.0) (2026-12-14)
 
 

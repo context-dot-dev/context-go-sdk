@@ -108,6 +108,8 @@ func (r *WebService) Screenshot(ctx context.Context, query WebScreenshotParams, 
 //
 // Basic searches also work without an API key, with rate limits. Markdown and
 // highlights need an API key.
+//
+// Deprecated: Use client.search() instead.
 func (r *WebService) Search(ctx context.Context, body WebSearchParams, opts ...option.RequestOption) (res *WebSearchResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "web/search"

@@ -164,3 +164,25 @@ func (r *Client) Patch(ctx context.Context, path string, params any, res any, op
 func (r *Client) Delete(ctx context.Context, path string, params any, res any, opts ...option.RequestOption) error {
 	return r.Execute(ctx, http.MethodDelete, path, params, res, opts...)
 }
+
+// One endpoint for the web, news, research papers, people, and companies. Pick
+// where to search with `index.id`, add that index's filters, and get ranked links
+// back. Each result can include company, person, and paper records. A `self`
+// record describes the result. A `mention` describes a person, company, or paper
+// it references.
+//
+// Each 10 results cost 1 credit on `web`, `news`, and `scholar`, 10 on `people`
+// (50 in `ultra` mode), and 2 on `companies` (10 in `ultra` mode). Highlights add
+// 1 credit per 10 results.
+//
+// Page with `cursor` and `next_cursor` on every index but `web`, which returns up
+// to 100 results in one page.
+//
+// Basic `web` searches, up to 10 results without highlights, also work without an
+// API key, with rate limits. The other indexes and highlights need an API key.
+func (r *Client) Search(ctx context.Context, body SearchParams, opts ...option.RequestOption) (res *SearchResponse, err error) {
+	opts = slices.Concat(r.options, opts)
+	path := "search"
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
+	return res, err
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.58.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.57.0...v2.58.0) (2026-12-16)
+
+
+### Features
+
+* **brand:** add POST /brand returning a brand with its styleguide ([#4038](https://github.com/context-dot-dev/context-go-sdk/issues/4038)) ([dbe9bae](https://github.com/context-dot-dev/context-go-sdk/commit/dbe9bae3bff92f9dfdce6cec923f72f86865f7f6))
+
 ## [2.57.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.56.1...v2.57.0) (2026-12-15)
 
 

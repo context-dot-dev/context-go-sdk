@@ -57,7 +57,7 @@ func TestLogListWithOptionalParams(t *testing.T) {
 		KeyID:      contextdev.String("x"),
 		Limit:      contextdev.Int(1),
 		Page:       contextdev.Int(1),
-		Path:       contextdev.String("/brand/retrieve"),
+		Path:       contextdev.String("/brand"),
 		Search:     contextdev.String("acme.com"),
 		StatusCode: contextdev.Int(500),
 		Tags:       contextdev.String("nightly-import,team-alpha"),

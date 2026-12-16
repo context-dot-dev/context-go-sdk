@@ -35,8 +35,8 @@ func NewUtilityService(opts ...option.RequestOption) (r UtilityService) {
 	return
 }
 
-// Start fetching a domain's brand or styleguide data in the background so a later
-// lookup returns faster. Accepts a domain or a work email.
+// Start fetching a domain's brand data in the background so a later lookup returns
+// faster. Accepts a domain or a work email.
 func (r *UtilityService) Prefetch(ctx context.Context, body UtilityPrefetchParams, opts ...option.RequestOption) (res *UtilityPrefetchResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "utility/prefetch"
@@ -111,7 +111,8 @@ const (
 type UtilityPrefetchParams struct {
 	// Domain or work email to prefetch. Provide exactly one.
 	Identifier UtilityPrefetchParamsIdentifierUnion `json:"identifier,omitzero" api:"required"`
-	// Data to prefetch.
+	// Data to prefetch. `brand` prepares everything `POST /brand` returns;
+	// `styleguide` prepares only the styleguide.
 	//
 	// Any of "brand", "styleguide".
 	Type UtilityPrefetchParamsType `json:"type,omitzero" api:"required"`
@@ -186,7 +187,8 @@ func (r *UtilityPrefetchParamsIdentifierByEmail) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Data to prefetch.
+// Data to prefetch. `brand` prepares everything `POST /brand` returns;
+// `styleguide` prepares only the styleguide.
 type UtilityPrefetchParamsType string
 
 const (

@@ -61,6 +61,8 @@ func (r *WebService) ExtractCompetitors(ctx context.Context, query WebExtractCom
 // Extract a website's design system: colors, typography, spacing, shadows, button
 // and card styles, and downloadable font files. Every component style includes
 // ready-to-use CSS.
+//
+// Deprecated: Use client.brand.lookup() instead.
 func (r *WebService) ExtractStyleguide(ctx context.Context, query WebExtractStyleguideParams, opts ...option.RequestOption) (res *WebExtractStyleguideResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "web/styleguide"

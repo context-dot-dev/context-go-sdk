@@ -16,7 +16,7 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/packages/respjson"
 )
 
-// Extract structured data, competitors, styleguides, and fonts from any website.
+// Extract structured data, competitors, and fonts from any website.
 //
 // IndustryService contains methods and other services that help with interacting
 // with the context.dev API.

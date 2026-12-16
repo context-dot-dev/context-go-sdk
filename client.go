@@ -21,10 +21,10 @@ type Client struct {
 	// Convert uploaded files, such as PDFs and Office documents, into Markdown.
 	Parse ParseService
 	Web   WebService
-	// Retrieve a brand's logos, colors, company details, and social links, or find
-	// brands by name or domain.
+	// Get a brand's logos, colors, styleguide, company details, and social links, or
+	// find brands by name or domain.
 	Brand BrandService
-	// Extract structured data, competitors, styleguides, and fonts from any website.
+	// Extract structured data, competitors, and fonts from any website.
 	Industry IndustryService
 	// Prefetch brand and styleguide data so later lookups return sooner.
 	Utility UtilityService

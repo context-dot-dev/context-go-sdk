@@ -474,9 +474,9 @@ type NewsSearchParamsFilterBy struct {
 	// Only return articles from publishers in these countries, as ISO 3166-1 alpha-2
 	// codes such as `us`.
 	//
-	// Any of "ae", "ar", "au", "ca", "cg", "ch", "cl", "cz", "de", "fi", "fr", "gb",
-	// "hk", "il", "in", "jp", "kr", "mx", "ng", "nl", "pk", "qa", "sa", "se", "sg",
-	// "us", "za".
+	// Any of "ae", "ar", "au", "bg", "br", "ca", "cg", "ch", "cl", "cn", "cz", "de",
+	// "fi", "fr", "gb", "hk", "ie", "il", "in", "it", "jp", "kr", "mx", "ng", "nl",
+	// "pk", "qa", "sa", "se", "sg", "tr", "ua", "us", "za".
 	SourceCountry []string `json:"sourceCountry,omitzero"`
 	// Only return articles from these publisher domains, such as `reuters.com`.
 	SourceDomain []string `json:"sourceDomain,omitzero"`

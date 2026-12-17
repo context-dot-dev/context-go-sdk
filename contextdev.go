@@ -43,10 +43,8 @@ func (r *SearchResponse) UnmarshalJSON(data []byte) error {
 type SearchResponseResult struct {
 	// Short summary of the result.
 	Description string `json:"description" api:"required"`
-	// Records describing the result (`self`) or referenced by it (`mention`). Multiple
-	// records can share a type. Omitted details were not provided, `null` means
-	// unknown, and an empty list means no known entries. Skip types you do not
-	// recognize.
+	// Company, person, and paper details: for the result itself (`self`) or anything
+	// it references (`mention`). `null` means unknown. Skip types you don't recognize.
 	Entities []SearchResponseResultEntityUnion `json:"entities" api:"required"`
 	// Publish date, in ISO 8601. `null` when unknown.
 	PublishedAt time.Time `json:"published_at" api:"required" format:"date-time"`
@@ -229,19 +227,19 @@ func (r *SearchResponseResultEntityUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// A company with its name and any available business details.
+// A company, with any business details available.
 type SearchResponseResultEntityCompany struct {
 	// Company name or, if unavailable, its domain.
 	Name string `json:"name" api:"required"`
-	// `self` describes the result itself. A `mention` is a record referenced by the
-	// result.
+	// `self` describes the result itself. `mention` is something the result
+	// references.
 	//
 	// Any of "self", "mention".
 	Relation string `json:"relation" api:"required"`
 	// Always `company`.
 	Type constant.Company `json:"type" default:"company"`
-	// Stable identifier for the record. Always present for `self`. An unresolved
-	// mention has no ID.
+	// Stable ID of the record. Always present for `self`; missing for mentions that
+	// couldn't be matched.
 	ID string `json:"id"`
 	// What the company does.
 	Description string `json:"description" api:"nullable"`
@@ -322,12 +320,11 @@ func (r *SearchResponseResultEntityCompanyEmployees) UnmarshalJSON(data []byte) 
 
 // Funding history.
 type SearchResponseResultEntityCompanyFunding struct {
-	// Count including rounds of unknown type. Can exceed the length of `rounds`.
+	// Number of rounds, including those of unknown type.
 	RoundCount int64 `json:"round_count" api:"required"`
-	// Rounds of known type. Only a uniquely matched latest round can include an
-	// amount.
+	// Rounds of known type. Only the latest round can include an amount.
 	Rounds []SearchResponseResultEntityCompanyFundingRound `json:"rounds" api:"required"`
-	// Most recent round with a known type. `null` when no such round is known.
+	// Most recent round of known type. `null` when unknown.
 	LatestRound SearchResponseResultEntityCompanyFundingLatestRound `json:"latest_round" api:"nullable"`
 	// Current funding stage, such as `series_b`. `null` when unknown.
 	Stage string `json:"stage" api:"nullable"`
@@ -356,7 +353,7 @@ type SearchResponseResultEntityCompanyFundingRound struct {
 	Date string `json:"date" api:"required"`
 	// Round type, such as `seed` or `series_b`.
 	Type string `json:"type" api:"required"`
-	// Round size in US dollars. `null` when unavailable in search, even if disclosed.
+	// Round size in US dollars. `null` when not available.
 	AmountUsd int64 `json:"amount_usd" api:"nullable"`
 	// Whether the round is the `initial` financing or an `extension`. `null` when
 	// unknown.
@@ -380,13 +377,13 @@ func (r *SearchResponseResultEntityCompanyFundingRound) UnmarshalJSON(data []byt
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Most recent round with a known type. `null` when no such round is known.
+// Most recent round of known type. `null` when unknown.
 type SearchResponseResultEntityCompanyFundingLatestRound struct {
 	// Announcement date, as `YYYY-MM-DD`.
 	Date string `json:"date" api:"required"`
 	// Round type, such as `seed` or `series_b`.
 	Type string `json:"type" api:"required"`
-	// Round size in US dollars. `null` when unavailable in search, even if disclosed.
+	// Round size in US dollars. `null` when not available.
 	AmountUsd int64 `json:"amount_usd" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -494,19 +491,19 @@ func (r *SearchResponseResultEntityCompanySocials) UnmarshalJSON(data []byte) er
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// A person with their name and any available professional details.
+// A person, with any professional details available.
 type SearchResponseResultEntityPerson struct {
 	// Full name.
 	Name string `json:"name" api:"required"`
-	// `self` describes the result itself. A `mention` is a record referenced by the
-	// result.
+	// `self` describes the result itself. `mention` is something the result
+	// references.
 	//
 	// Any of "self", "mention".
 	Relation string `json:"relation" api:"required"`
 	// Always `person`.
 	Type constant.Person `json:"type" default:"person"`
-	// Stable identifier for the record. Always present for `self`. An unresolved
-	// mention has no ID.
+	// Stable ID of the record. Always present for `self`; missing for mentions that
+	// couldn't be matched.
 	ID string `json:"id"`
 	// What the person does.
 	Description string `json:"description" api:"nullable"`
@@ -516,8 +513,8 @@ type SearchResponseResultEntityPerson struct {
 	Location SearchResponseResultEntityPersonLocation `json:"location"`
 	// How well the person matches the query. Returned only in `ultra` mode.
 	Match SearchResponseResultEntityPersonMatch `json:"match"`
-	// Public professional profile URLs. Send one to `POST /people/enrich` as
-	// `social_urls` for the full profile.
+	// Public profile URLs. Send one to `POST /people/enrich` as `social_urls` for the
+	// full profile.
 	Profiles []string `json:"profiles"`
 	// The person's current role.
 	Role SearchResponseResultEntityPersonRole `json:"role"`
@@ -646,11 +643,10 @@ func (r *SearchResponseResultEntityPersonRoleCompany) UnmarshalJSON(data []byte)
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// A paper with its title and any available metadata. The full text URL and format
-// are included together when available.
+// A research paper, with any details available.
 type SearchResponseResultEntityPaper struct {
-	// `self` describes the result itself. A `mention` is a record referenced by the
-	// result.
+	// `self` describes the result itself. `mention` is something the result
+	// references.
 	//
 	// Any of "self", "mention".
 	Relation string `json:"relation" api:"required"`
@@ -658,8 +654,8 @@ type SearchResponseResultEntityPaper struct {
 	Title string `json:"title" api:"required"`
 	// Always `paper`.
 	Type constant.Paper `json:"type" default:"paper"`
-	// Stable identifier for the record. Always present for `self`. An unresolved
-	// mention has no ID.
+	// Stable ID of the record. Always present for `self`; missing for mentions that
+	// couldn't be matched.
 	ID string `json:"id"`
 	// Format of the full text at `full_text_url`. `jats` is JATS XML.
 	//
@@ -669,7 +665,7 @@ type SearchResponseResultEntityPaper struct {
 	FullTextURL string `json:"full_text_url" format:"uri"`
 	// When the paper was published. `null` when unknown.
 	PublishedAt time.Time `json:"published_at" api:"nullable" format:"date-time"`
-	// Passage that matches the query, or the opening passage when the query is only a
+	// Passage that matches your query, or the opening passage when you send only a
 	// paper ID.
 	Snippet string `json:"snippet"`
 	// URL of the paper's landing page.
@@ -718,24 +714,24 @@ func (r *SearchResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 }
 
 type SearchParams struct {
-	// What to search for, in plain language.
+	// What to search for, in plain language. Up to 500 characters, or 5000 in `ultra`
+	// mode.
 	Query string `json:"query" api:"required"`
-	// Send the previous page's `next_cursor` with the same `query`, `index`, and
-	// `limit` to fetch the next page.
+	// `next_cursor` from the previous page. Keep the same `query`, `index`, and
+	// `limit`. Not available on `web`, which returns every result in one page.
 	Cursor param.Opt[string] `json:"cursor,omitzero"`
 	// Results per page.
 	Limit param.Opt[int64] `json:"limit,omitzero"`
-	// Where to search. `id` picks the index; the other fields are that index's
-	// filters. Defaults to `{ "id": "web" }`.
+	// What to search: `web`, `news`, `scholar`, `people`, or `companies`, each with
+	// its own filters. Defaults to `web`.
 	Index SearchParamsIndexUnion `json:"index,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline. The request fails with 408 when it passes.
+	// Time limit for the request. It fails with 408 when time runs out.
 	TimeoutOpts SearchParamsTimeoutOpts `json:"timeoutOpts,omitzero"`
 	// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
 	// your organization has ZDR.
@@ -793,8 +789,8 @@ type SearchParamsIndexWeb struct {
 	Date SearchParamsIndexWebDate `json:"date,omitzero"`
 	// Leave out results from these domains, such as `pinterest.com`.
 	ExcludeDomains []string `json:"excludeDomains,omitzero"`
-	// Also return the passages of each result that best match your query. Send `{}`
-	// for the defaults.
+	// Also return the passages that best match your query. Send `{}` for the defaults.
+	// Adds 1 credit per 10 results.
 	Highlights SearchParamsIndexWebHighlights `json:"highlights,omitzero"`
 	// Only return results from these domains, such as `arxiv.org`.
 	IncludeDomains []string `json:"includeDomains,omitzero"`
@@ -807,7 +803,7 @@ type SearchParamsIndexWeb struct {
 	// "pl", "ps", "pt", "ro", "ru", "sk", "sl", "so", "sq", "sr", "sv", "sw", "ta",
 	// "te", "th", "tl", "tr", "uk", "ur", "uz", "vi", "yo", "zh".
 	Languages []string `json:"languages,omitzero"`
-	// The open web: pages, articles, papers, and docs. Queries up to 500 characters.
+	// The entire internet: pages, articles, papers, and docs. 1 credit per 10 results.
 	//
 	// This field can be elided, and will marshal its zero value as "web".
 	ID constant.Web `json:"id" default:"web"`
@@ -824,11 +820,11 @@ func (r *SearchParamsIndexWeb) UnmarshalJSON(data []byte) error {
 
 // Publish date range. Pages with no known publish date are left out.
 type SearchParamsIndexWebDate struct {
-	// Earliest publish date, inclusive, as an ISO 8601 date or date-time such as
-	// `2026-11-01`.
+	// Earliest publish date, such as `2026-11-01`. Accepts an ISO 8601 date or
+	// date-time.
 	From time.Time `json:"from,omitzero" format:"date-time"`
-	// Latest publish date, inclusive, as an ISO 8601 date or date-time. A date alone
-	// includes that whole day (UTC).
+	// Latest publish date, such as `2026-11-30`. A date alone includes that whole day
+	// (UTC).
 	To time.Time `json:"to,omitzero" format:"date-time"`
 	paramObj
 }
@@ -841,8 +837,8 @@ func (r *SearchParamsIndexWebDate) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Also return the passages of each result that best match your query. Send `{}`
-// for the defaults.
+// Also return the passages that best match your query. Send `{}` for the defaults.
+// Adds 1 credit per 10 results.
 type SearchParamsIndexWebHighlights struct {
 	// Maximum combined length of the passages per result, in characters.
 	MaxCharacters param.Opt[int64] `json:"maxCharacters,omitzero"`
@@ -857,8 +853,8 @@ func (r *SearchParamsIndexWebHighlights) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Use at most one of `includeDomains`, `countries`, `languages`, or `types`,
-// optionally with `date`.
+// Filter by one of `includeDomains`, `countries`, `languages`, or `types`, plus an
+// optional `date`.
 //
 // The property ID is required.
 type SearchParamsIndexNews struct {
@@ -871,8 +867,8 @@ type SearchParamsIndexNews struct {
 	Countries []string `json:"countries,omitzero"`
 	// Publish date range.
 	Date SearchParamsIndexNewsDate `json:"date,omitzero"`
-	// Also return the passages of each result that best match your query. Send `{}`
-	// for the defaults.
+	// Also return the passages that best match your query. Send `{}` for the defaults.
+	// Adds 1 credit per 10 results.
 	Highlights SearchParamsIndexNewsHighlights `json:"highlights,omitzero"`
 	// Only return articles from these publisher domains (up to 3), such as
 	// `reuters.com`.
@@ -890,7 +886,7 @@ type SearchParamsIndexNews struct {
 	//
 	// Any of "editorial", "press_release", "regulatory_filing", "advisory".
 	Types []string `json:"types,omitzero"`
-	// News articles from publishers worldwide. Queries up to 500 characters.
+	// News articles from publishers worldwide. 1 credit per 10 results.
 	//
 	// This field can be elided, and will marshal its zero value as "news".
 	ID constant.News `json:"id" default:"news"`
@@ -907,11 +903,11 @@ func (r *SearchParamsIndexNews) UnmarshalJSON(data []byte) error {
 
 // Publish date range.
 type SearchParamsIndexNewsDate struct {
-	// Earliest publish date, inclusive, as an ISO 8601 date or date-time such as
-	// `2026-11-01`.
+	// Earliest publish date, such as `2026-11-01`. Accepts an ISO 8601 date or
+	// date-time.
 	From time.Time `json:"from,omitzero" format:"date-time"`
-	// Latest publish date, inclusive, as an ISO 8601 date or date-time. A date alone
-	// includes that whole day (UTC).
+	// Latest publish date, such as `2026-11-30`. A date alone includes that whole day
+	// (UTC).
 	To time.Time `json:"to,omitzero" format:"date-time"`
 	paramObj
 }
@@ -924,8 +920,8 @@ func (r *SearchParamsIndexNewsDate) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Also return the passages of each result that best match your query. Send `{}`
-// for the defaults.
+// Also return the passages that best match your query. Send `{}` for the defaults.
+// Adds 1 credit per 10 results.
 type SearchParamsIndexNewsHighlights struct {
 	// Maximum combined length of the passages per result, in characters.
 	MaxCharacters param.Opt[int64] `json:"maxCharacters,omitzero"`
@@ -944,12 +940,12 @@ func (r *SearchParamsIndexNewsHighlights) UnmarshalJSON(data []byte) error {
 type SearchParamsIndexScholar struct {
 	// Publication date range. Undated papers are left out.
 	Date SearchParamsIndexScholarDate `json:"date,omitzero"`
-	// `relevance` puts the closest matches first; `date_desc` puts the newest papers
-	// first, with undated papers last. Both orders apply to the top 250 matches.
+	// `relevance` puts the closest matches first. `date_desc` puts the newest first
+	// and undated papers last. Both cover the top 250 matches.
 	//
 	// Any of "relevance", "date_desc".
 	Sort string `json:"sort,omitzero"`
-	// Research papers. Queries up to 500 characters.
+	// Full-text research papers from arXiv and Europe PMC. 1 credit per 10 results.
 	//
 	// This field can be elided, and will marshal its zero value as "scholar".
 	ID constant.Scholar `json:"id" default:"scholar"`
@@ -972,11 +968,11 @@ func init() {
 
 // Publication date range. Undated papers are left out.
 type SearchParamsIndexScholarDate struct {
-	// Earliest publish date, inclusive, as an ISO 8601 date or date-time such as
-	// `2026-11-01`.
+	// Earliest publish date, such as `2026-11-01`. Accepts an ISO 8601 date or
+	// date-time.
 	From time.Time `json:"from,omitzero" format:"date-time"`
-	// Latest publish date, inclusive, as an ISO 8601 date or date-time. A date alone
-	// includes that whole day (UTC).
+	// Latest publish date, such as `2026-11-30`. A date alone includes that whole day
+	// (UTC).
 	To time.Time `json:"to,omitzero" format:"date-time"`
 	paramObj
 }
@@ -991,14 +987,14 @@ func (r *SearchParamsIndexScholarDate) UnmarshalJSON(data []byte) error {
 
 // The property ID is required.
 type SearchParamsIndexPeople struct {
-	// `fast` matches on role, location, and background in seconds, with queries up to
-	// 500 characters. `ultra` checks every person against each part of your query,
-	// adds a `match` score, and takes queries up to 5000 characters; it can take up to
-	// 30 seconds.
+	// `fast` matches role, location, and background in seconds. `ultra` checks every
+	// person against each part of your query and adds a `match` score; it can take up
+	// to 30 seconds.
 	//
 	// Any of "fast", "ultra".
 	Mode string `json:"mode,omitzero"`
-	// Professional profiles, matched on role, company, and background.
+	// 1 billion professional profiles. 10 credits per 10 results, or 50 in `ultra`
+	// mode.
 	//
 	// This field can be elided, and will marshal its zero value as "people".
 	ID constant.People `json:"id" default:"people"`
@@ -1021,13 +1017,12 @@ func init() {
 
 // The property ID is required.
 type SearchParamsIndexCompanies struct {
-	// `fast` returns in about 2 seconds, with queries up to 500 characters. `ultra`
-	// checks every company against each part of your query and takes queries up to
-	// 5000 characters; it can take up to 20 seconds.
+	// `fast` returns in about 2 seconds. `ultra` checks every company against each
+	// part of your query; it can take up to 20 seconds.
 	//
 	// Any of "fast", "ultra".
 	Mode string `json:"mode,omitzero"`
-	// Company profiles with industry, size, and location.
+	// 100 million company profiles. 2 credits per 10 results, or 10 in `ultra` mode.
 	//
 	// This field can be elided, and will marshal its zero value as "companies".
 	ID constant.Companies `json:"id" default:"companies"`
@@ -1048,11 +1043,11 @@ func init() {
 	)
 }
 
-// Request deadline. The request fails with 408 when it passes.
+// Time limit for the request. It fails with 408 when time runs out.
 //
 // The property Milliseconds is required.
 type SearchParamsTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
 	// Only `fail` is supported: the request returns 408 at the deadline.
 	//

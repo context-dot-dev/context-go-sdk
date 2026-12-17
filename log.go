@@ -19,8 +19,7 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/packages/respjson"
 )
 
-// Inspect your organization's API requests, including retained inputs and
-// responses.
+// See what your organization sent, what came back, and what it cost.
 //
 // LogService contains methods and other services that help with interacting with
 // the context.dev API.
@@ -41,8 +40,11 @@ func NewLogService(opts ...option.RequestOption) (r LogService) {
 	return
 }
 
-// Retrieve a request's metadata, retained input, and response. A request that just
-// finished can return 404 `NOT_FOUND` for a few seconds, so retry shortly.
+// Open any request to see what you sent, what came back, how long it took, and
+// what it cost.
+//
+// New requests take a few seconds to appear. If you get a 404 `NOT_FOUND` right
+// after a request, retry shortly.
 func (r *LogService) Get(ctx context.Context, requestID string, opts ...option.RequestOption) (res *LogGetResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if requestID == "" {
@@ -54,8 +56,8 @@ func (r *LogService) Get(ctx context.Context, requestID string, opts ...option.R
 	return res, err
 }
 
-// List your organization's API requests, newest first. Filter by time, endpoint,
-// API key, status, error code, tags, or text. Includes batch settlements and
+// See your organization's API requests in one searchable feed, newest first.
+// Filter by endpoint, key, status, error, tag, or text. Includes batches and
 // monitor runs.
 func (r *LogService) List(ctx context.Context, query LogListParams, opts ...option.RequestOption) (res *LogListResponse, err error) {
 	opts = slices.Concat(r.options, opts)
@@ -304,12 +306,11 @@ type LogListParams struct {
 	Page param.Opt[int64] `query:"page,omitzero" json:"-"`
 	// Filter by endpoint path, with or without the `/v1` prefix.
 	Path param.Opt[string] `query:"path,omitzero" json:"-"`
-	// Case-insensitive text to find in the request query or body, such as a domain.
+	// Text to find in the request query or body, such as a domain. Not case-sensitive.
 	Search param.Opt[string] `query:"search,omitzero" json:"-"`
 	// Filter by exact HTTP status code.
 	StatusCode param.Opt[int64] `query:"status_code,omitzero" json:"-"`
-	// Comma-separated tags. Returns log entries that have any of them. Up to 20 tags
-	// of 1 to 50 characters each.
+	// Comma-separated tags. Returns requests that have any of them. Up to 20.
 	Tags param.Opt[string] `query:"tags,omitzero" json:"-"`
 	// Return requests at or before this time. Defaults to now.
 	To param.Opt[time.Time] `query:"to,omitzero" format:"date-time" json:"-"`

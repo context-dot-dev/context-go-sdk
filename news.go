@@ -16,7 +16,7 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/shared/constant"
 )
 
-// Search live and historical news by company or with a natural-language query.
+// Search live and historical news from publishers worldwide.
 //
 // NewsService contains methods and other services that help with interacting with
 // the context.dev API.
@@ -37,10 +37,8 @@ func NewNewsService(opts ...option.RequestOption) (r NewsService) {
 	return
 }
 
-// Find news about a company by name, domain, ticker, or ISIN, or search all news
-// with a natural-language query. Each article includes its publisher, type of
-// coverage, and, for company searches, whether the company is the main subject.
-// Narrow results by publisher, country, language, article type, or publish date.
+// Search live and historical news from publishers worldwide. Track a company by
+// name, domain, ticker, or ISIN, or ask for any topic in plain language.
 func (r *NewsService) Search(ctx context.Context, body NewsSearchParams, opts ...option.RequestOption) (res *NewsSearchResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "news/search"
@@ -82,20 +80,20 @@ func (r *NewsSearchResponse) UnmarshalJSON(data []byte) error {
 }
 
 type NewsSearchResponseData struct {
-	// Unique ID of the article. It stays the same across requests, so you can use it
-	// to deduplicate.
+	// Unique ID of the article. Stays the same across requests, so you can deduplicate
+	// with it.
 	ID string `json:"id" api:"required"`
 	// Authors named in the byline. Empty when there is no byline.
 	Authors []string `json:"authors" api:"required"`
-	// Summary or excerpt of the article. For natural-language searches, it includes
-	// the matching passages, up to 2,000 characters.
+	// Summary or excerpt of the article. Plain-language searches include the matching
+	// passages, up to 2,000 characters.
 	Description string `json:"description" api:"required"`
 	// URL of the article's lead image. `null` when there is none.
 	ImageURL string `json:"image_url" api:"required"`
 	// Language of the article, as an ISO 639-1 code such as `en`. `null` when unknown.
 	Language string `json:"language" api:"required"`
 	// How the article relates to the company you searched for. `null` for
-	// natural-language searches.
+	// plain-language searches.
 	Match NewsSearchResponseDataMatch `json:"match" api:"required"`
 	// When the article was published. `null` when the publisher does not give a
 	// reliable date.
@@ -103,12 +101,12 @@ type NewsSearchResponseData struct {
 	// Publication that published the article.
 	Source NewsSearchResponseDataSource `json:"source" api:"required"`
 	// ID shared by articles that cover the same story on the same day. Use it to group
-	// syndicated copies of one announcement across outlets.
+	// syndicated copies.
 	StoryID string `json:"story_id" api:"required"`
 	// Headline of the article.
 	Title string `json:"title" api:"required"`
-	// Type of coverage. Use it to separate independent reporting (`editorial`) from
-	// company-issued content (`press_release`, `regulatory_filing`, `advisory`).
+	// Type of coverage. `editorial` is independent reporting; `press_release`,
+	// `regulatory_filing`, and `advisory` are issued by companies.
 	//
 	// Any of "editorial", "press_release", "regulatory_filing", "advisory".
 	Type string `json:"type" api:"required"`
@@ -140,12 +138,12 @@ func (r *NewsSearchResponseData) UnmarshalJSON(data []byte) error {
 }
 
 // How the article relates to the company you searched for. `null` for
-// natural-language searches.
+// plain-language searches.
 type NewsSearchResponseDataMatch struct {
 	// Confidence in the match, from 0 to 1. `null` when no score is available.
 	Confidence float64 `json:"confidence" api:"required"`
-	// `primary` when the article is mainly about the company; `secondary` when the
-	// company is mentioned but is not the main subject.
+	// `primary` when the article is mainly about the company, `secondary` when it only
+	// mentions it.
 	//
 	// Any of "primary", "secondary".
 	Level string `json:"level" api:"required"`
@@ -166,8 +164,8 @@ func (r *NewsSearchResponseDataMatch) UnmarshalJSON(data []byte) error {
 
 // Publication that published the article.
 type NewsSearchResponseDataSource struct {
-	// Whether the article came directly from the publisher's own feed rather than
-	// through an aggregator.
+	// Whether the article came straight from the publisher's own feed instead of an
+	// aggregator.
 	Direct bool `json:"direct" api:"required"`
 	// Website domain of the publication, such as `reuters.com`.
 	Domain string `json:"domain" api:"required"`
@@ -229,26 +227,23 @@ func (r *NewsSearchResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 }
 
 type NewsSearchParams struct {
-	// What to search for: news about a specific company, or a natural-language query
-	// across all news.
+	// Search for news about one company, or search all news in plain language.
 	SearchBy NewsSearchParamsSearchByUnion `json:"searchBy,omitzero" api:"required"`
 	// Cursor from the previous page's `next_cursor`. Omit for the first page.
 	Cursor param.Opt[string] `json:"cursor,omitzero"`
 	// Maximum number of articles to return per page.
 	Limit param.Opt[int64] `json:"limit,omitzero"`
-	// Filters for the results. Use at most one of `sourceDomain`, `sourceCountry`,
-	// `articleLanguage`, or `articleType`, optionally combined with `date` (epoch
-	// milliseconds).
+	// Narrow results by one of `sourceDomain`, `sourceCountry`, `articleLanguage`, or
+	// `articleType`, plus an optional `date`.
 	FilterBy NewsSearchParamsFilterBy `json:"filterBy,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// How to order results. Company searches default to `newest`; natural-language
+	// How to order results. Company searches default to `newest`; plain-language
 	// searches always use `relevance`.
 	SortBy NewsSearchParamsSortBy `json:"sortBy,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
 	paramObj
 }
@@ -285,15 +280,15 @@ func init() {
 	)
 }
 
-// Search all news with a plain-language query. Returns up to 100 matches, ordered
-// by relevance.
+// Search all news in plain language. Returns up to 100 matches, most relevant
+// first.
 //
 // The properties Query, Type are required.
 type NewsSearchParamsSearchByNaturalLanguage struct {
 	// What to search for, in plain language, such as
 	// `chip export restrictions to China`.
 	Query string `json:"query" api:"required"`
-	// Set to `natural_language` to search all news with a plain-language query.
+	// Set to `natural_language` to search all news in plain language.
 	//
 	// This field can be elided, and will marshal its zero value as "natural_language".
 	Type constant.NaturalLanguage `json:"type" default:"natural_language"`
@@ -312,7 +307,7 @@ func (r *NewsSearchParamsSearchByNaturalLanguage) UnmarshalJSON(data []byte) err
 //
 // The properties Entity, Type are required.
 type NewsSearchParamsSearchByEntity struct {
-	// The company to search news for, identified by name, domain, ticker, or ISIN.
+	// Company to search for, by name, domain, ticker, or ISIN.
 	Entity NewsSearchParamsSearchByEntityEntityUnion `json:"entity,omitzero" api:"required"`
 	// Set to `entity` to find news about a specific company.
 	//
@@ -405,8 +400,7 @@ func (r *NewsSearchParamsSearchByEntityEntityDomain) UnmarshalJSON(data []byte) 
 type NewsSearchParamsSearchByEntityEntityTicker struct {
 	// Stock ticker symbol, such as `AAPL`.
 	Ticker string `json:"ticker" api:"required"`
-	// Exchange the ticker trades on. Use it when the same ticker is listed on more
-	// than one exchange.
+	// Exchange the ticker trades on. Use it when a ticker is listed on more than one.
 	//
 	// Any of "AMEX", "AMS", "AQS", "ASX", "ATH", "BER", "BME", "BRU", "BSE", "BUD",
 	// "BUE", "BVC", "CBOE", "CNQ", "CPH", "DFM", "DOH", "DUB", "DUS", "DXE", "EGX",
@@ -459,9 +453,8 @@ func (r *NewsSearchParamsSearchByEntityEntityIsin) UnmarshalJSON(data []byte) er
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Filters for the results. Use at most one of `sourceDomain`, `sourceCountry`,
-// `articleLanguage`, or `articleType`, optionally combined with `date` (epoch
-// milliseconds).
+// Narrow results by one of `sourceDomain`, `sourceCountry`, `articleLanguage`, or
+// `articleType`, plus an optional `date`.
 type NewsSearchParamsFilterBy struct {
 	// Only return articles in these languages, as ISO 639 codes such as `en`.
 	//
@@ -515,7 +508,7 @@ func (r *NewsSearchParamsFilterByDate) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// How to order results. Company searches default to `newest`; natural-language
+// How to order results. Company searches default to `newest`; plain-language
 // searches always use `relevance`.
 //
 // The property Type is required.

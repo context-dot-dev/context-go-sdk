@@ -14,7 +14,7 @@ import (
 // the [NewBrowserService] method instead.
 type BrowserService struct {
 	options []option.RequestOption
-	// List the authenticated browser profiles your organization created.
+	// See the saved sign-ins your organization can scrape with.
 	Profiles BrowserProfileService
 }
 

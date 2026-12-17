@@ -17,8 +17,8 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/shared/constant"
 )
 
-// Get a brand's logos, colors, styleguide, company details, and social links, or
-// find brands by name or domain.
+// Get a company's logos, colors, fonts, website styles, and social links from a
+// single identifier.
 //
 // BrandService contains methods and other services that help with interacting with
 // the context.dev API.
@@ -39,10 +39,8 @@ func NewBrandService(opts ...option.RequestOption) (r BrandService) {
 	return
 }
 
-// Look up a brand by domain, company name, work email, stock ticker, page URL, or
-// card transaction descriptor. Returns logos, colors, backdrops, description,
-// industries, address, stock listing, and social links. A `by_direct_url` lookup
-// reads only that page.
+// Turn a domain, name, email, ticker, URL, or card transaction into a brand:
+// logos, colors, backdrops, social links, and company details.
 //
 // Deprecated: Use client.brand.lookup() instead.
 func (r *BrandService) Get(ctx context.Context, body BrandGetParams, opts ...option.RequestOption) (res *BrandGetResponse, err error) {
@@ -52,11 +50,8 @@ func (r *BrandService) Get(ctx context.Context, body BrandGetParams, opts ...opt
 	return res, err
 }
 
-// Look up a brand by domain, company name, work email, stock ticker, page URL, or
-// card transaction descriptor. Returns logos, colors, fonts, backdrops,
-// description, industries, address, stock listing, and social links, plus the
-// website's styleguide: typography, spacing, shadows, and button and card styles.
-// A `by_direct_url` lookup reads only that page.
+// Turn a domain, name, email, ticker, URL, or card transaction into a complete
+// brand: logos, colors, fonts, website styles, social links, and company details.
 func (r *BrandService) Lookup(ctx context.Context, body BrandLookupParams, opts ...option.RequestOption) (res *BrandLookupResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "brand"
@@ -64,10 +59,10 @@ func (r *BrandService) Lookup(ctx context.Context, body BrandLookupParams, opts 
 	return res, err
 }
 
-// Autocomplete brand names and domains as a user types, with up to 10 brands
-// ranked by popularity and a ready-to-use logo URL for each. Filter by country and
-// primary language. Pass a returned `domain` to `POST /brand` for the full brand
-// profile.
+// Add brand autocomplete to any search box. Get up to 10 brands as your user
+// types, ranked by popularity, each with a ready-to-use logo.
+//
+// Pass a result's `domain` to `POST /brand` for the complete brand.
 func (r *BrandService) Search(ctx context.Context, query BrandSearchParams, opts ...option.RequestOption) (res *BrandSearchResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "brand/search"
@@ -80,8 +75,7 @@ type LogoAsset struct {
 	Colors []LogoAssetColor `json:"colors" api:"required"`
 	// Height, in pixels.
 	Height int64 `json:"height" api:"required"`
-	// Background the image suits. `has_opaque_background` suits both, because the
-	// image has its own.
+	// Background the image suits. `has_opaque_background` works on both.
 	//
 	// Any of "light", "dark", "has_opaque_background".
 	Mode LogoAssetMode `json:"mode" api:"required"`
@@ -132,8 +126,7 @@ func (r *LogoAssetColor) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Background the image suits. `has_opaque_background` suits both, because the
-// image has its own.
+// Background the image suits. `has_opaque_background` works on both.
 type LogoAssetMode string
 
 const (
@@ -164,8 +157,7 @@ type BrandGetResponse struct {
 	Status string `json:"status" api:"required"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata BrandGetResponseKeyMetadata `json:"key_metadata"`
-	// `true` when the `timeoutOpts` deadline ended processing early. The response
-	// holds the data completed so far; unfinished fields are omitted.
+	// `true` when time ran out, so only the fields that finished are included.
 	Partial bool `json:"partial"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -775,13 +767,12 @@ func (r *BrandGetResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 }
 
 type BrandLookupResponse struct {
-	// The brand's identity, visual assets, website styles, and company details. Every
-	// field is always present: unknown values are `null` and empty lists are `[]`.
+	// The brand's identity, visuals, website styles, and company details. Unknown
+	// values are `null`; empty lists are `[]`.
 	Brand BrandLookupResponseBrand `json:"brand" api:"required"`
 	// Cache status of this response.
 	CacheMetadata BrandLookupResponseCacheMetadata `json:"cache_metadata" api:"required"`
-	// `true` when the `timeoutOpts` deadline ended processing early. Unfinished fields
-	// are `null` or empty.
+	// `true` when time ran out. Unfinished fields are `null` or empty.
 	Partial bool `json:"partial" api:"required"`
 	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
 	// support.
@@ -806,8 +797,8 @@ func (r *BrandLookupResponse) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// The brand's identity, visual assets, website styles, and company details. Every
-// field is always present: unknown values are `null` and empty lists are `[]`.
+// The brand's identity, visuals, website styles, and company details. Unknown
+// values are `null`; empty lists are `[]`.
 type BrandLookupResponseBrand struct {
 	// Physical address of the brand.
 	Address BrandLookupResponseBrandAddress `json:"address" api:"required"`
@@ -852,8 +843,8 @@ type BrandLookupResponseBrand struct {
 	Socials BrandLookupResponseBrandSocials `json:"socials" api:"required"`
 	// Stock listing. `null` when the company is not publicly traded.
 	Stock BrandLookupResponseBrandStock `json:"stock" api:"required"`
-	// Styles measured on the website. A style the website does not use is `null`, and
-	// so is the whole styleguide when the website could not be read.
+	// Styles measured on the live website. `null` when the website couldn't be read,
+	// or for any style it doesn't use.
 	Styleguide BrandLookupResponseBrandStyleguide `json:"styleguide" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -1078,8 +1069,8 @@ type BrandLookupResponseBrandFont struct {
 	Faces []BrandLookupResponseBrandFontFace `json:"faces" api:"required"`
 	// Font family name, as it appears in `font_family`.
 	Family string `json:"family" api:"required"`
-	// `google` for Google Fonts, `custom` for any other font file. `null` when the
-	// font has no file, such as a system font.
+	// `google` for Google Fonts, `custom` for other font files. `null` when there is
+	// no file, such as for a system font.
 	//
 	// Any of "google", "custom".
 	Source string `json:"source" api:"required"`
@@ -1527,8 +1518,8 @@ func (r *BrandLookupResponseBrandStock) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Styles measured on the website. A style the website does not use is `null`, and
-// so is the whole styleguide when the website could not be read.
+// Styles measured on the live website. `null` when the website couldn't be read,
+// or for any style it doesn't use.
 type BrandLookupResponseBrandStyleguide struct {
 	// Component styles.
 	Components BrandLookupResponseBrandStyleguideComponents `json:"components" api:"required"`
@@ -2064,8 +2055,8 @@ type BrandSearchResponse struct {
 	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
 	// support.
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
-	// Up to 10 matching brands: name matches first, then domain matches, each group
-	// ordered by popularity. Empty when nothing matches.
+	// Up to 10 matching brands: name matches first, then domain matches, most popular
+	// first. Empty when nothing matches.
 	Results []BrandSearchResponseResult `json:"results" api:"required"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata BrandSearchResponseKeyMetadata `json:"key_metadata"`
@@ -2088,8 +2079,8 @@ func (r *BrandSearchResponse) UnmarshalJSON(data []byte) error {
 type BrandSearchResponseResult struct {
 	// Domain of the brand.
 	Domain string `json:"domain" api:"required"`
-	// Logo Link URL that serves the brand's logo with your organization's client ID.
-	// Use it directly as an image source.
+	// Ready-to-use logo URL, tied to your organization. Use it directly as an image
+	// source.
 	Logo string `json:"logo" api:"required"`
 	// Name of the brand. Empty string when unknown.
 	Name string `json:"name" api:"required"`
@@ -2199,9 +2190,8 @@ type BrandGetParams struct {
 	// This field is a request body variant, only one variant field can be set. Look up
 	// a publicly traded company by stock ticker.
 	OfByTicker *BrandGetParamsBodyByTicker `json:",inline"`
-	// This field is a request body variant, only one variant field can be set. Extract
-	// brand data from a single page. Only that URL is read, and no data from other
-	// sources is added.
+	// This field is a request body variant, only one variant field can be set. Read
+	// brand data from a single page, with nothing added from other sources.
 	OfByDirectURL *BrandGetParamsBodyByDirectURL `json:",inline"`
 	// This field is a request body variant, only one variant field can be set.
 	// Identify the merchant behind a card or bank transaction descriptor.
@@ -2229,10 +2219,9 @@ type BrandGetParamsBodyByDomain struct {
 	// Domain of the brand, such as `stripe.com`.
 	Domain string `json:"domain" api:"required"`
 	// Maximum age of cached brand data, in milliseconds. `0` always fetches fresh.
-	// Defaults to 90 days (7776000000 ms). Values above 1 year (31536000000 ms) are
-	// capped at 1 year.
+	// Defaults to 90 days, capped at 1 year.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
-	// Skip slower enrichment steps for a faster, less detailed response.
+	// Skip slower enrichment for a faster, less detailed response.
 	MaxSpeed param.Opt[bool] `json:"maxSpeed,omitzero"`
 	// Translate the brand's `title`, `description`, and `slogan` into this language.
 	//
@@ -2255,18 +2244,17 @@ type BrandGetParamsBodyByDomain struct {
 	// "uyghur", "uzbek", "vietnamese", "welsh", "wolof", "xhosa", "yiddish", "yoruba",
 	// "zulu".
 	ForceLanguage string `json:"force_language,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts BrandGetParamsBodyByDomainTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// `enabled` turns off request logs and traces and keeps request and response
-	// content out of usage logs. Brand data and hosted assets may still be stored.
-	// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+	// `enabled` keeps this request out of logs and traces, and its content out of
+	// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+	// organization, or returns 403 `ZDR_NOT_ENABLED`.
 	//
 	// Any of "enabled", "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -2294,14 +2282,14 @@ func init() {
 	)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type BrandGetParamsBodyByDomainTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -2329,10 +2317,9 @@ type BrandGetParamsBodyByName struct {
 	// Company name, such as `Apple Inc`.
 	Name string `json:"name" api:"required"`
 	// Maximum age of cached brand data, in milliseconds. `0` always fetches fresh.
-	// Defaults to 90 days (7776000000 ms). Values above 1 year (31536000000 ms) are
-	// capped at 1 year.
+	// Defaults to 90 days, capped at 1 year.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
-	// Skip slower enrichment steps for a faster, less detailed response.
+	// Skip slower enrichment for a faster, less detailed response.
 	MaxSpeed param.Opt[bool] `json:"maxSpeed,omitzero"`
 	// Translate the brand's `title`, `description`, and `slogan` into this language.
 	//
@@ -2377,18 +2364,17 @@ type BrandGetParamsBodyByName struct {
 	// "tv", "ug", "ua", "ae", "gb", "us", "um", "uy", "uz", "vu", "ve", "vn", "vg",
 	// "vi", "wf", "eh", "ye", "zm", "zw".
 	Country string `json:"country,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts BrandGetParamsBodyByNameTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// `enabled` turns off request logs and traces and keeps request and response
-	// content out of usage logs. Brand data and hosted assets may still be stored.
-	// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+	// `enabled` keeps this request out of logs and traces, and its content out of
+	// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+	// organization, or returns 403 `ZDR_NOT_ENABLED`.
 	//
 	// Any of "enabled", "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -2419,14 +2405,14 @@ func init() {
 	)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type BrandGetParamsBodyByNameTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -2456,10 +2442,9 @@ type BrandGetParamsBodyByEmail struct {
 	// domain.
 	Email string `json:"email" api:"required" format:"email"`
 	// Maximum age of cached brand data, in milliseconds. `0` always fetches fresh.
-	// Defaults to 90 days (7776000000 ms). Values above 1 year (31536000000 ms) are
-	// capped at 1 year.
+	// Defaults to 90 days, capped at 1 year.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
-	// Skip slower enrichment steps for a faster, less detailed response.
+	// Skip slower enrichment for a faster, less detailed response.
 	MaxSpeed param.Opt[bool] `json:"maxSpeed,omitzero"`
 	// Translate the brand's `title`, `description`, and `slogan` into this language.
 	//
@@ -2482,18 +2467,17 @@ type BrandGetParamsBodyByEmail struct {
 	// "uyghur", "uzbek", "vietnamese", "welsh", "wolof", "xhosa", "yiddish", "yoruba",
 	// "zulu".
 	ForceLanguage string `json:"force_language,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts BrandGetParamsBodyByEmailTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// `enabled` turns off request logs and traces and keeps request and response
-	// content out of usage logs. Brand data and hosted assets may still be stored.
-	// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+	// `enabled` keeps this request out of logs and traces, and its content out of
+	// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+	// organization, or returns 403 `ZDR_NOT_ENABLED`.
 	//
 	// Any of "enabled", "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -2521,14 +2505,14 @@ func init() {
 	)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type BrandGetParamsBodyByEmailTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -2556,10 +2540,9 @@ type BrandGetParamsBodyByTicker struct {
 	// Stock ticker symbol, such as `AAPL`.
 	Ticker string `json:"ticker" api:"required"`
 	// Maximum age of cached brand data, in milliseconds. `0` always fetches fresh.
-	// Defaults to 90 days (7776000000 ms). Values above 1 year (31536000000 ms) are
-	// capped at 1 year.
+	// Defaults to 90 days, capped at 1 year.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
-	// Skip slower enrichment steps for a faster, less detailed response.
+	// Skip slower enrichment for a faster, less detailed response.
 	MaxSpeed param.Opt[bool] `json:"maxSpeed,omitzero"`
 	// Translate the brand's `title`, `description`, and `slogan` into this language.
 	//
@@ -2582,12 +2565,11 @@ type BrandGetParamsBodyByTicker struct {
 	// "uyghur", "uzbek", "vietnamese", "welsh", "wolof", "xhosa", "yiddish", "yoruba",
 	// "zulu".
 	ForceLanguage string `json:"force_language,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
 	// Stock exchange code, such as `NASDAQ` or `LSE`.
 	//
@@ -2599,11 +2581,11 @@ type BrandGetParamsBodyByTicker struct {
 	// "SAU", "SES", "SET", "SGO", "SHH", "SHZ", "SIX", "STO", "STU", "TAI", "TAL",
 	// "TLV", "TSX", "TSXV", "TWO", "VIE", "WSE", "XETRA".
 	TickerExchange string `json:"ticker_exchange,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts BrandGetParamsBodyByTickerTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// `enabled` turns off request logs and traces and keeps request and response
-	// content out of usage logs. Brand data and hosted assets may still be stored.
-	// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+	// `enabled` keeps this request out of logs and traces, and its content out of
+	// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+	// organization, or returns 403 `ZDR_NOT_ENABLED`.
 	//
 	// Any of "enabled", "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -2634,14 +2616,14 @@ func init() {
 	)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type BrandGetParamsBodyByTickerTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -2662,26 +2644,24 @@ func init() {
 	)
 }
 
-// Extract brand data from a single page. Only that URL is read, and no data from
-// other sources is added.
+// Read brand data from a single page, with nothing added from other sources.
 //
 // The properties DirectURL, Type are required.
 type BrandGetParamsBodyByDirectURL struct {
 	// Full `http` or `https` URL of the page to read, such as
-	// `https://stripe.com/enterprise`. Only this page is fetched.
+	// `https://stripe.com/enterprise`.
 	DirectURL string `json:"direct_url" api:"required" format:"uri"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts BrandGetParamsBodyByDirectURLTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// `enabled` turns off request logs and traces and keeps request and response
-	// content out of usage logs. Brand data and hosted assets may still be stored.
-	// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+	// `enabled` keeps this request out of logs and traces, and its content out of
+	// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+	// organization, or returns 403 `ZDR_NOT_ENABLED`.
 	//
 	// Any of "enabled", "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -2706,14 +2686,14 @@ func init() {
 	)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type BrandGetParamsBodyByDirectURLTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -2742,10 +2722,9 @@ type BrandGetParamsBodyByTransaction struct {
 	TransactionInfo string `json:"transaction_info" api:"required"`
 	// City where the transaction took place. Brands in this city are preferred.
 	City param.Opt[string] `json:"city,omitzero"`
-	// Run extra verification so the returned brand matches the transaction with high
-	// confidence.
+	// Run extra checks so you only get a brand that matches with high confidence.
 	HighConfidenceOnly param.Opt[bool] `json:"high_confidence_only,omitzero"`
-	// Skip slower enrichment steps for a faster, less detailed response.
+	// Skip slower enrichment for a faster, less detailed response.
 	MaxSpeed param.Opt[bool] `json:"maxSpeed,omitzero"`
 	// Translate the brand's `title`, `description`, and `slogan` into this language.
 	//
@@ -2795,18 +2774,17 @@ type BrandGetParamsBodyByTransaction struct {
 	Mcc BrandGetParamsBodyByTransactionMccUnion `json:"mcc,omitzero"`
 	// Merchant phone number from the transaction. Helps confirm the match.
 	Phone BrandGetParamsBodyByTransactionPhoneUnion `json:"phone,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts BrandGetParamsBodyByTransactionTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// `enabled` turns off request logs and traces and keeps request and response
-	// content out of usage logs. Brand data and hosted assets may still be stored.
-	// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+	// `enabled` keeps this request out of logs and traces, and its content out of
+	// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+	// organization, or returns 403 `ZDR_NOT_ENABLED`.
 	//
 	// Any of "enabled", "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -2870,14 +2848,14 @@ func (u *BrandGetParamsBodyByTransactionPhoneUnion) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, u)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type BrandGetParamsBodyByTransactionTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -2917,9 +2895,8 @@ type BrandLookupParams struct {
 	// This field is a request body variant, only one variant field can be set. Look up
 	// a publicly traded company by stock ticker.
 	OfByTicker *BrandLookupParamsBodyByTicker `json:",inline"`
-	// This field is a request body variant, only one variant field can be set. Extract
-	// brand data from a single page. Only that URL is read, and no data from other
-	// sources is added.
+	// This field is a request body variant, only one variant field can be set. Read
+	// brand data from a single page, with nothing added from other sources.
 	OfByDirectURL *BrandLookupParamsBodyByDirectURL `json:",inline"`
 	// This field is a request body variant, only one variant field can be set.
 	// Identify the merchant behind a card or bank transaction descriptor.
@@ -2947,10 +2924,9 @@ type BrandLookupParamsBodyByDomain struct {
 	// Domain of the brand, such as `stripe.com`.
 	Domain string `json:"domain" api:"required"`
 	// Maximum age of cached brand data, in milliseconds. `0` always fetches fresh.
-	// Defaults to 90 days (7776000000 ms). Values above 1 year (31536000000 ms) are
-	// capped at 1 year.
+	// Defaults to 90 days, capped at 1 year.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
-	// Skip slower enrichment steps for a faster, less detailed response.
+	// Skip slower enrichment for a faster, less detailed response.
 	MaxSpeed param.Opt[bool] `json:"maxSpeed,omitzero"`
 	// Translate the brand's `title`, `description`, and `slogan` into this language.
 	//
@@ -2973,18 +2949,17 @@ type BrandLookupParamsBodyByDomain struct {
 	// "uyghur", "uzbek", "vietnamese", "welsh", "wolof", "xhosa", "yiddish", "yoruba",
 	// "zulu".
 	ForceLanguage string `json:"force_language,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts BrandLookupParamsBodyByDomainTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// `enabled` turns off request logs and traces and keeps request and response
-	// content out of usage logs. Brand data and hosted assets may still be stored.
-	// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+	// `enabled` keeps this request out of logs and traces, and its content out of
+	// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+	// organization, or returns 403 `ZDR_NOT_ENABLED`.
 	//
 	// Any of "enabled", "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -3012,14 +2987,14 @@ func init() {
 	)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type BrandLookupParamsBodyByDomainTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -3047,10 +3022,9 @@ type BrandLookupParamsBodyByName struct {
 	// Company name, such as `Apple Inc`.
 	Name string `json:"name" api:"required"`
 	// Maximum age of cached brand data, in milliseconds. `0` always fetches fresh.
-	// Defaults to 90 days (7776000000 ms). Values above 1 year (31536000000 ms) are
-	// capped at 1 year.
+	// Defaults to 90 days, capped at 1 year.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
-	// Skip slower enrichment steps for a faster, less detailed response.
+	// Skip slower enrichment for a faster, less detailed response.
 	MaxSpeed param.Opt[bool] `json:"maxSpeed,omitzero"`
 	// Translate the brand's `title`, `description`, and `slogan` into this language.
 	//
@@ -3095,18 +3069,17 @@ type BrandLookupParamsBodyByName struct {
 	// "tv", "ug", "ua", "ae", "gb", "us", "um", "uy", "uz", "vu", "ve", "vn", "vg",
 	// "vi", "wf", "eh", "ye", "zm", "zw".
 	Country string `json:"country,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts BrandLookupParamsBodyByNameTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// `enabled` turns off request logs and traces and keeps request and response
-	// content out of usage logs. Brand data and hosted assets may still be stored.
-	// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+	// `enabled` keeps this request out of logs and traces, and its content out of
+	// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+	// organization, or returns 403 `ZDR_NOT_ENABLED`.
 	//
 	// Any of "enabled", "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -3137,14 +3110,14 @@ func init() {
 	)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type BrandLookupParamsBodyByNameTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -3174,10 +3147,9 @@ type BrandLookupParamsBodyByEmail struct {
 	// domain.
 	Email string `json:"email" api:"required" format:"email"`
 	// Maximum age of cached brand data, in milliseconds. `0` always fetches fresh.
-	// Defaults to 90 days (7776000000 ms). Values above 1 year (31536000000 ms) are
-	// capped at 1 year.
+	// Defaults to 90 days, capped at 1 year.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
-	// Skip slower enrichment steps for a faster, less detailed response.
+	// Skip slower enrichment for a faster, less detailed response.
 	MaxSpeed param.Opt[bool] `json:"maxSpeed,omitzero"`
 	// Translate the brand's `title`, `description`, and `slogan` into this language.
 	//
@@ -3200,18 +3172,17 @@ type BrandLookupParamsBodyByEmail struct {
 	// "uyghur", "uzbek", "vietnamese", "welsh", "wolof", "xhosa", "yiddish", "yoruba",
 	// "zulu".
 	ForceLanguage string `json:"force_language,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts BrandLookupParamsBodyByEmailTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// `enabled` turns off request logs and traces and keeps request and response
-	// content out of usage logs. Brand data and hosted assets may still be stored.
-	// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+	// `enabled` keeps this request out of logs and traces, and its content out of
+	// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+	// organization, or returns 403 `ZDR_NOT_ENABLED`.
 	//
 	// Any of "enabled", "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -3239,14 +3210,14 @@ func init() {
 	)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type BrandLookupParamsBodyByEmailTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -3274,10 +3245,9 @@ type BrandLookupParamsBodyByTicker struct {
 	// Stock ticker symbol, such as `AAPL`.
 	Ticker string `json:"ticker" api:"required"`
 	// Maximum age of cached brand data, in milliseconds. `0` always fetches fresh.
-	// Defaults to 90 days (7776000000 ms). Values above 1 year (31536000000 ms) are
-	// capped at 1 year.
+	// Defaults to 90 days, capped at 1 year.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
-	// Skip slower enrichment steps for a faster, less detailed response.
+	// Skip slower enrichment for a faster, less detailed response.
 	MaxSpeed param.Opt[bool] `json:"maxSpeed,omitzero"`
 	// Translate the brand's `title`, `description`, and `slogan` into this language.
 	//
@@ -3300,12 +3270,11 @@ type BrandLookupParamsBodyByTicker struct {
 	// "uyghur", "uzbek", "vietnamese", "welsh", "wolof", "xhosa", "yiddish", "yoruba",
 	// "zulu".
 	ForceLanguage string `json:"force_language,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
 	// Stock exchange code, such as `NASDAQ` or `LSE`.
 	//
@@ -3317,11 +3286,11 @@ type BrandLookupParamsBodyByTicker struct {
 	// "SAU", "SES", "SET", "SGO", "SHH", "SHZ", "SIX", "STO", "STU", "TAI", "TAL",
 	// "TLV", "TSX", "TSXV", "TWO", "VIE", "WSE", "XETRA".
 	TickerExchange string `json:"ticker_exchange,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts BrandLookupParamsBodyByTickerTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// `enabled` turns off request logs and traces and keeps request and response
-	// content out of usage logs. Brand data and hosted assets may still be stored.
-	// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+	// `enabled` keeps this request out of logs and traces, and its content out of
+	// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+	// organization, or returns 403 `ZDR_NOT_ENABLED`.
 	//
 	// Any of "enabled", "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -3352,14 +3321,14 @@ func init() {
 	)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type BrandLookupParamsBodyByTickerTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -3380,26 +3349,24 @@ func init() {
 	)
 }
 
-// Extract brand data from a single page. Only that URL is read, and no data from
-// other sources is added.
+// Read brand data from a single page, with nothing added from other sources.
 //
 // The properties DirectURL, Type are required.
 type BrandLookupParamsBodyByDirectURL struct {
 	// Full `http` or `https` URL of the page to read, such as
-	// `https://stripe.com/enterprise`. Only this page is fetched.
+	// `https://stripe.com/enterprise`.
 	DirectURL string `json:"direct_url" api:"required" format:"uri"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts BrandLookupParamsBodyByDirectURLTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// `enabled` turns off request logs and traces and keeps request and response
-	// content out of usage logs. Brand data and hosted assets may still be stored.
-	// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+	// `enabled` keeps this request out of logs and traces, and its content out of
+	// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+	// organization, or returns 403 `ZDR_NOT_ENABLED`.
 	//
 	// Any of "enabled", "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -3424,14 +3391,14 @@ func init() {
 	)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type BrandLookupParamsBodyByDirectURLTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -3460,10 +3427,9 @@ type BrandLookupParamsBodyByTransaction struct {
 	TransactionInfo string `json:"transaction_info" api:"required"`
 	// City where the transaction took place. Brands in this city are preferred.
 	City param.Opt[string] `json:"city,omitzero"`
-	// Run extra verification so the returned brand matches the transaction with high
-	// confidence.
+	// Run extra checks so you only get a brand that matches with high confidence.
 	HighConfidenceOnly param.Opt[bool] `json:"high_confidence_only,omitzero"`
-	// Skip slower enrichment steps for a faster, less detailed response.
+	// Skip slower enrichment for a faster, less detailed response.
 	MaxSpeed param.Opt[bool] `json:"maxSpeed,omitzero"`
 	// Translate the brand's `title`, `description`, and `slogan` into this language.
 	//
@@ -3513,18 +3479,17 @@ type BrandLookupParamsBodyByTransaction struct {
 	Mcc BrandLookupParamsBodyByTransactionMccUnion `json:"mcc,omitzero"`
 	// Merchant phone number from the transaction. Helps confirm the match.
 	Phone BrandLookupParamsBodyByTransactionPhoneUnion `json:"phone,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts BrandLookupParamsBodyByTransactionTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// `enabled` turns off request logs and traces and keeps request and response
-	// content out of usage logs. Brand data and hosted assets may still be stored.
-	// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+	// `enabled` keeps this request out of logs and traces, and its content out of
+	// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+	// organization, or returns 403 `ZDR_NOT_ENABLED`.
 	//
 	// Any of "enabled", "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -3588,14 +3553,14 @@ func (u *BrandLookupParamsBodyByTransactionPhoneUnion) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, u)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type BrandLookupParamsBodyByTransactionTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -3617,13 +3582,12 @@ func init() {
 }
 
 type BrandSearchParams struct {
-	// Search term, matched against the fields in `queryBy`, such as `nike`,
-	// `nike.com`, or `nik`.
+	// Text the user has typed so far, such as `stri`, `stripe`, or `stripe.com`.
 	Query string `query:"query" api:"required" json:"-"`
-	// Match the search term as a prefix, so `nik` matches Nike while the user is still
-	// typing. Set to `false` to match whole words only.
+	// Match as the user types, so `stri` finds Stripe. Set to `false` to match whole
+	// words only.
 	Autocomplete param.Opt[bool] `query:"autocomplete,omitzero" json:"-"`
-	// Maximum number of typos to tolerate when matching. `0` requires exact spelling.
+	// How many typos to allow. `0` requires exact spelling.
 	TypoTolerance param.Opt[int64] `query:"typoTolerance,omitzero" json:"-"`
 	// Only return brands in this country, as an uppercase ISO 3166-1 alpha-2 code such
 	// as `US` or `GB`.
@@ -3670,13 +3634,12 @@ type BrandSearchParams struct {
 	// "uyghur", "uzbek", "vietnamese", "welsh", "wolof", "xhosa", "yiddish", "yoruba",
 	// "zulu".
 	Language BrandSearchParamsLanguage `query:"language,omitzero" json:"-"`
-	// Fields to match the search term against: `name`, `domain`, or both. Send a
-	// comma-separated list or repeat the parameter.
+	// Fields to search: `name`, `domain`, or both, as a comma-separated list.
 	//
 	// Any of "name", "domain".
 	QueryBy []string `query:"queryBy,omitzero" json:"-"`
-	// Comma-separated labels for this request, such as `production,team-alpha`. Filter
-	// usage and request logs by them.
+	// Comma-separated labels, such as `production,team-alpha`. Filter usage and logs
+	// by them.
 	Tags []string `query:"tags,omitzero" json:"-"`
 	paramObj
 }

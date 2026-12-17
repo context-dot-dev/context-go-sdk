@@ -19,7 +19,8 @@ import (
 // the [NewWebhookService] method instead.
 type WebhookService struct {
 	options []option.RequestOption
-	// Inspect and retry batch and monitor webhook deliveries.
+	// See every webhook delivery for your batches and monitors, and resend the ones
+	// you missed.
 	Deliveries WebhookDeliveryService
 }
 
@@ -35,8 +36,8 @@ func NewWebhookService(opts ...option.RequestOption) (r WebhookService) {
 
 // Automatic retry settings. Pass `{}` for the default schedule.
 type RetryConfig struct {
-	// Delay before each automatic retry, in seconds, totaling at most 72 hours. Pass
-	// `[]` to disable automatic retries.
+	// Delay before each automatic retry, in seconds, up to 72 hours in total. `[]`
+	// turns automatic retries off.
 	DelaysSeconds []int64 `json:"delays_seconds"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -63,8 +64,8 @@ func (r RetryConfig) ToParam() RetryConfigParam {
 
 // Automatic retry settings. Pass `{}` for the default schedule.
 type RetryConfigParam struct {
-	// Delay before each automatic retry, in seconds, totaling at most 72 hours. Pass
-	// `[]` to disable automatic retries.
+	// Delay before each automatic retry, in seconds, up to 72 hours in total. `[]`
+	// turns automatic retries off.
 	DelaysSeconds []int64 `json:"delays_seconds,omitzero"`
 	paramObj
 }

@@ -14,7 +14,8 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/packages/respjson"
 )
 
-// Report bugs, wrong results, and docs mismatches to the Context.dev team.
+// Report bugs, wrong results, and docs mismatches straight to the Context.dev
+// team.
 //
 // FeedbackService contains methods and other services that help with interacting
 // with the context.dev API.
@@ -35,9 +36,10 @@ func NewFeedbackService(opts ...option.RequestOption) (r FeedbackService) {
 	return
 }
 
-// Report a bug, docs mismatch, or wrong result to the Context.dev team. Send
-// `request_id`, `url`, or both. Any API key can submit, and a repeat report for
-// the same `request_id` returns the original feedback.
+// Found a bug, a wrong result, or a docs mismatch? Report it straight to the
+// Context.dev team from your code or agent.
+//
+// Send `request_id`, `url`, or both. Any API key can submit.
 func (r *FeedbackService) Submit(ctx context.Context, body FeedbackSubmitParams, opts ...option.RequestOption) (res *FeedbackSubmitResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "feedback"
@@ -46,8 +48,8 @@ func (r *FeedbackService) Submit(ctx context.Context, body FeedbackSubmitParams,
 }
 
 type FeedbackSubmitResponse struct {
-	// `true` when feedback for this `request_id` was already recorded. `feedback_id`
-	// is then the original ID.
+	// `true` when you already reported this `request_id`. `feedback_id` is then the
+	// original ID.
 	AlreadySubmitted bool `json:"already_submitted" api:"required"`
 	// Unique ID of the feedback.
 	FeedbackID string `json:"feedback_id" api:"required"`
@@ -96,7 +98,7 @@ func (r *FeedbackSubmitResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 
 type FeedbackSubmitParams struct {
 	// Kind of issue. Use `quality_degradation` for wrong or incomplete results and
-	// `bad_brand` for wrong or outdated brand data, such as a logo or colors.
+	// `bad_brand` for wrong or outdated brand data.
 	//
 	// Any of "bug", "docs_mismatch", "friction", "feature_gap", "quality_degradation",
 	// "bad_brand", "other".
@@ -104,14 +106,14 @@ type FeedbackSubmitParams struct {
 	// What went wrong and what you expected instead. Leave out API keys and personal
 	// data.
 	Note string `json:"note" api:"required"`
-	// ID of the API call the feedback is about, from its `request_id` or
-	// `X-Request-Id` header. Send this, `url`, or both.
+	// ID of the API call you're reporting, from its `request_id` or `X-Request-Id`
+	// header. Send this, `url`, or both.
 	RequestID param.Opt[string] `json:"request_id,omitzero" format:"uuid"`
-	// URL the feedback is about, such as one page of a crawl or a docs page. Send
-	// this, `request_id`, or both.
+	// URL you're reporting, such as a crawled page or a docs page. Send this,
+	// `request_id`, or both.
 	URL param.Opt[string] `json:"url,omitzero" format:"uri"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
 	paramObj
 }
@@ -125,7 +127,7 @@ func (r *FeedbackSubmitParams) UnmarshalJSON(data []byte) error {
 }
 
 // Kind of issue. Use `quality_degradation` for wrong or incomplete results and
-// `bad_brand` for wrong or outdated brand data, such as a logo or colors.
+// `bad_brand` for wrong or outdated brand data.
 type FeedbackSubmitParamsCategory string
 
 const (

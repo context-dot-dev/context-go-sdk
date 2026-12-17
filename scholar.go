@@ -15,7 +15,7 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/packages/respjson"
 )
 
-// Search full-text academic papers from arXiv and Europe PMC.
+// Search the full text of research papers from arXiv and Europe PMC.
 //
 // ScholarService contains methods and other services that help with interacting
 // with the context.dev API.
@@ -36,9 +36,8 @@ func NewScholarService(opts ...option.RequestOption) (r ScholarService) {
 	return
 }
 
-// Search the full text of papers from arXiv and Europe PMC by topic or question.
-// Each result includes the matching passage and a direct link to the full text.
-// Page through up to 250 matches, ranked by relevance or newest first.
+// Search the full text of research papers from arXiv and Europe PMC. Get the
+// passage that matches your question and a direct link to the full paper.
 func (r *ScholarService) Search(ctx context.Context, body ScholarSearchParams, opts ...option.RequestOption) (res *ScholarSearchResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "scholar/search"
@@ -90,7 +89,7 @@ type ScholarSearchResponseData struct {
 	FullTextURL string `json:"full_text_url" api:"required" format:"uri"`
 	// When the paper was published. `null` when unknown.
 	PublishedAt time.Time `json:"published_at" api:"required" format:"date-time"`
-	// Passage that matches the query, or the opening passage when the query is only a
+	// Passage that matches your query, or the opening passage when you send only a
 	// paper ID.
 	Snippet string `json:"snippet" api:"required"`
 	// Title of the paper.
@@ -157,9 +156,9 @@ func (r *ScholarSearchResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 }
 
 type ScholarSearchParams struct {
-	// Topic or question to search for. Append one `arxiv:`, `pmcid:`, `pmid:`, or
-	// `doi:` ID to search within that paper, such as `protein folding pmid:34265844`,
-	// or send the ID on its own.
+	// Topic or question to search for. Add an `arxiv:`, `pmcid:`, `pmid:`, or `doi:`
+	// ID to search inside one paper, such as `protein folding pmid:34265844`, or send
+	// just the ID.
 	Query string `json:"query" api:"required"`
 	// Cursor from the previous page's `next_cursor`. Omit for the first page.
 	Cursor param.Opt[string] `json:"cursor,omitzero"`
@@ -167,13 +166,13 @@ type ScholarSearchParams struct {
 	Limit param.Opt[int64] `json:"limit,omitzero"`
 	// Filter by publication date.
 	FilterBy ScholarSearchParamsFilterBy `json:"filterBy,omitzero"`
-	// `relevance` puts the closest matches first; `date_desc` puts the newest papers
-	// first, with undated papers last. Both orders apply to the top 250 matches.
+	// `relevance` puts the closest matches first. `date_desc` puts the newest first
+	// and undated papers last. Both cover the top 250 matches.
 	//
 	// Any of "relevance", "date_desc".
 	Sort ScholarSearchParamsSort `json:"sort,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
 	paramObj
 }
@@ -218,8 +217,8 @@ func (r *ScholarSearchParamsFilterByDate) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// `relevance` puts the closest matches first; `date_desc` puts the newest papers
-// first, with undated papers last. Both orders apply to the top 250 matches.
+// `relevance` puts the closest matches first. `date_desc` puts the newest first
+// and undated papers last. Both cover the top 250 matches.
 type ScholarSearchParamsSort string
 
 const (

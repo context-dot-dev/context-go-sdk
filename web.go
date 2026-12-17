@@ -38,10 +38,8 @@ func NewWebService(opts ...option.RequestOption) (r WebService) {
 	return
 }
 
-// Research a task across the live web and Context.dev's company and people data,
-// and get the answer in the JSON shape you provide, with the URLs it used. `fast`
-// (10 credits) suits short lookups; `ultra` (100 credits, the default) reads more
-// sources for deeper research.
+// Ask anything and get a researched answer in the exact JSON shape you want, with
+// sources. Draws on the live web, 1 billion people, and 100 million companies.
 func (r *WebService) Answers(ctx context.Context, body WebAnswersParams, opts ...option.RequestOption) (res *WebAnswersResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "web/answers"
@@ -49,8 +47,8 @@ func (r *WebService) Answers(ctx context.Context, body WebAnswersParams, opts ..
 	return res, err
 }
 
-// Find a company's direct competitors from its website and web search results.
-// Each competitor comes with a confidence level and the search results behind it.
+// Find a company's direct competitors in one call, each with a confidence level
+// and the search results behind it.
 func (r *WebService) ExtractCompetitors(ctx context.Context, query WebExtractCompetitorsParams, opts ...option.RequestOption) (res *WebExtractCompetitorsResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "web/competitors"
@@ -58,9 +56,8 @@ func (r *WebService) ExtractCompetitors(ctx context.Context, query WebExtractCom
 	return res, err
 }
 
-// Extract a website's design system: colors, typography, spacing, shadows, button
-// and card styles, and downloadable font files. Every component style includes
-// ready-to-use CSS.
+// Turn any website into a design system: colors, typography, spacing, shadows,
+// buttons, cards, and font files, with ready-to-use CSS.
 //
 // Deprecated: Use client.brand.lookup() instead.
 func (r *WebService) ExtractStyleguide(ctx context.Context, query WebExtractStyleguideParams, opts ...option.RequestOption) (res *WebExtractStyleguideResponse, err error) {
@@ -70,9 +67,10 @@ func (r *WebService) ExtractStyleguide(ctx context.Context, query WebExtractStyl
 	return res, err
 }
 
-// Map up to 100,000 URLs on a domain, with titles, descriptions, keywords, and
-// language when available. Filter with regex patterns, or rank by topic with
-// `search` for 1 extra credit. Newly discovered URLs can lack metadata.
+// Map up to 100,000 URLs on a site in one call, with titles, descriptions,
+// keywords, and language. Filter by regex or rank by topic.
+//
+// Newly discovered URLs can lack metadata.
 func (r *WebService) MapURLs(ctx context.Context, query WebMapURLsParams, opts ...option.RequestOption) (res *WebMapURLsResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "web/urls"
@@ -80,14 +78,10 @@ func (r *WebService) MapURLs(ctx context.Context, query WebMapURLsParams, opts .
 	return res, err
 }
 
-// Turn any URL into Markdown, HTML, a screenshot, images, raw bytes, parsed
-// fields, product data, highlights, or schema-matched JSON in one request. Choose
-// the outputs in `formats`; each one succeeds or fails on its own. Add
-// `formats.changes` to learn whether a page changed since your last scrape.
-// Handles PDF, Word, Excel, PowerPoint, and 40 other file formats.
+// Get HTML, Markdown, screenshots, images, bytes, and structured fields in one
+// request. PDFs, DOCX, Excel, and 40+ other file types supported.
 //
-// Basic Markdown and HTML scrapes also work without an API key, with rate limits.
-// Other outputs and options need an API key.
+// Basic HTML and Markdown scrapes work without an API key, with rate limits.
 func (r *WebService) Scrape(ctx context.Context, body WebScrapeParams, opts ...option.RequestOption) (res *WebScrapeResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "web/scrape"
@@ -95,8 +89,8 @@ func (r *WebService) Scrape(ctx context.Context, body WebScrapeParams, opts ...o
 	return res, err
 }
 
-// Capture a screenshot of a website's home page, a page type such as pricing, or
-// an exact URL. Returns the visible viewport, a scroll slice, or the full page.
+// Screenshot any website: its home page, a page type such as pricing, or an exact
+// URL. Capture the viewport, a slice, or the full page.
 func (r *WebService) Screenshot(ctx context.Context, query WebScreenshotParams, opts ...option.RequestOption) (res *WebScreenshotResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "web/screenshot"
@@ -104,11 +98,11 @@ func (r *WebService) Screenshot(ctx context.Context, query WebScreenshotParams, 
 	return res, err
 }
 
-// Search the web and get ranked results, with optional page Markdown or
-// query-relevant passages for each one. Supports search operators and filters for
-// domain, freshness, country, and language.
+// Search the entire internet and get ranked results, with full-page Markdown or
+// just the passages that match your query. Filter by domain, freshness, country,
+// and language.
 //
-// Basic searches also work without an API key, with rate limits. Markdown and
+// Basic searches work without an API key, with rate limits. Markdown and
 // highlights need an API key.
 //
 // Deprecated: Use client.search() instead.
@@ -119,9 +113,8 @@ func (r *WebService) Search(ctx context.Context, body WebSearchParams, opts ...o
 	return res, err
 }
 
-// Crawl up to 500 pages from a start URL and get each page back as Markdown with
-// metadata. Control scope with depth limits, regex patterns, and subdomain rules.
-// For larger crawls, use a batch.
+// Give it one URL and get up to 500 pages back as clean Markdown. Control the
+// crawl by depth, path, and subdomain. Need more? Batches crawl up to 100,000.
 func (r *WebService) WebCrawlMd(ctx context.Context, body WebWebCrawlMdParams, opts ...option.RequestOption) (res *WebWebCrawlMdResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "web/crawl"
@@ -135,13 +128,13 @@ type WebAnswersResponse struct {
 	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
 	// support.
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
-	// URLs of the pages and company or profile records read for the answer, followed
-	// by URLs cited in `json_content`.
+	// URLs of the pages and company or person records read for the answer, then URLs
+	// cited in it.
 	Sources []string `json:"sources" api:"required"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata WebAnswersResponseKeyMetadata `json:"key_metadata"`
-	// `true` when the answer is incomplete because the deadline ended research or a
-	// requested list item has no researched values.
+	// `true` when the answer is incomplete: time ran out, or a list item has no
+	// researched values.
 	Partial bool `json:"partial"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -198,8 +191,8 @@ type WebExtractCompetitorsResponse struct {
 	Target WebExtractCompetitorsResponseTarget `json:"target" api:"required"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata WebExtractCompetitorsResponseKeyMetadata `json:"key_metadata"`
-	// `true` when the deadline passed with `timeoutOpts.behavior` set to
-	// `return-partial`. Only results finished in time are included.
+	// `true` when time ran out with `return-partial`, so only the results that
+	// finished are included.
 	Partial bool `json:"partial"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -1046,8 +1039,8 @@ type WebMapURLsResponse struct {
 	URLs []WebMapURLsResponseURL `json:"urls" api:"required"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata WebMapURLsResponseKeyMetadata `json:"key_metadata"`
-	// `true` when the deadline passed with `timeoutOpts.behavior` set to
-	// `return-partial`. Only results finished in time are included.
+	// `true` when time ran out with `return-partial`, so only the results that
+	// finished are included.
 	Partial bool `json:"partial"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -1144,16 +1137,15 @@ func (r *WebMapURLsResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 }
 
 type WebScrapeResponse struct {
-	// The original HTTP response body, unchanged by waits, actions, and filters.
+	// The original response body, untouched by waits, actions, and filters.
 	Bytes WebScrapeResponseBytes `json:"bytes" api:"required"`
 	// Cache status of this response.
 	CacheMetadata WebScrapeResponseCacheMetadata `json:"cache_metadata" api:"required"`
-	// Whether the page changed since your last scrape of this URL. Compares the page
-	// Markdown, ignoring whitespace, with your last successful scrape that had
-	// `formats.changes` on and the same content options.
+	// Whether the page's content changed since your last scrape with the same content
+	// options.
 	Changes WebScrapeResponseChanges `json:"changes" api:"required"`
-	// Relevant Markdown excerpts in page order. `[Heading]` adds context; `…` marks
-	// omitted text.
+	// Excerpts that best match your query, in page order. `[Heading]` adds context;
+	// `…` marks skipped text.
 	Highlights WebScrapeResponseHighlights `json:"highlights" api:"required"`
 	// Rendered HTML of the page, after content filters.
 	HTML WebScrapeResponseHTML `json:"html" api:"required"`
@@ -1166,7 +1158,7 @@ type WebScrapeResponse struct {
 	// Page metadata. Fields are omitted when not found.
 	Metadata WebScrapeResponseMetadata `json:"metadata" api:"required"`
 	// Responses the page loaded from URLs matching `networkParams.urls`, in arrival
-	// order. Up to 20 responses of up to 2 MiB each. `[]` when none matched.
+	// order. Up to 20, 2 MiB each.
 	Network WebScrapeResponseNetwork `json:"network" api:"required"`
 	// Fields extracted by `parseParams`. Custom rules return each field after content
 	// filters, with `null` when nothing matches (`[]` for `list` rules). Prebuilt
@@ -1181,15 +1173,14 @@ type WebScrapeResponse struct {
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
 	// Screenshot as a base64 image data URL.
 	Screenshot WebScrapeResponseScreenshot `json:"screenshot" api:"required"`
-	// Final URL after redirects and browser actions. When the site blocks the request,
-	// the URL the request reached before the block.
+	// Final URL after redirects and browser actions, or the last one reached when the
+	// site blocks the request.
 	URL string `json:"url" api:"required" format:"uri"`
-	// One outcome per action in `sharedParams.actions`, in request order. Present when
-	// actions ran. When any action is not `applied`, every requested output fails with
-	// `ACTION_FAILED` and the request is not billed.
+	// One outcome per browser action, in order. If any action isn't `applied`, every
+	// output fails with `ACTION_FAILED` and the request is free.
 	ActionsApplied []WebScrapeResponseActionsApplied `json:"actionsApplied"`
-	// `true` when at least one requested output succeeded but others failed or are
-	// incomplete. Absent otherwise.
+	// `true` when some outputs succeeded and others failed or are incomplete. Absent
+	// otherwise.
 	//
 	// Any of true.
 	IsPartial bool `json:"isPartial"`
@@ -1227,7 +1218,7 @@ func (r *WebScrapeResponse) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// The original HTTP response body, unchanged by waits, actions, and filters.
+// The original response body, untouched by waits, actions, and filters.
 type WebScrapeResponseBytes struct {
 	Data WebScrapeResponseBytesData `json:"data" api:"required"`
 	// Whether you requested this output in `formats`.
@@ -1301,9 +1292,8 @@ func (r *WebScrapeResponseCacheMetadata) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Whether the page changed since your last scrape of this URL. Compares the page
-// Markdown, ignoring whitespace, with your last successful scrape that had
-// `formats.changes` on and the same content options.
+// Whether the page's content changed since your last scrape with the same content
+// options.
 type WebScrapeResponseChanges struct {
 	// How the page compares with your last scrape of it.
 	Data WebScrapeResponseChangesData `json:"data" api:"required"`
@@ -1336,20 +1326,18 @@ func (r *WebScrapeResponseChanges) UnmarshalJSON(data []byte) error {
 
 // How the page compares with your last scrape of it.
 type WebScrapeResponseChangesData struct {
-	// Each check on its own, whichever ones `changesParams.compareBy` used.
+	// Each check on its own, whether or not `changesParams.compareBy` used it.
 	Checks WebScrapeResponseChangesDataChecks `json:"checks" api:"required"`
-	// Fingerprint of the page content. Two scrapes with the same value returned the
-	// same content.
+	// Fingerprint of the page content. The same value means the same content.
 	ContentHash string `json:"contentHash" api:"required"`
-	// Lines added (`+`) and removed (`-`) since your last scrape. `null` unless
-	// `changesParams.diff` is set, `status` is `changed`, and the change is small
-	// enough to diff: at most 400 changed lines on a page of up to 200,000 characters.
+	// Lines added (`+`) and removed (`-`) since your last scrape. Needs
+	// `changesParams.diff`. `null` when nothing changed, or above 400 changed lines or
+	// 200,000 characters.
 	Diff string `json:"diff" api:"required"`
 	// When you last scraped this page. `null` when `status` is `new`.
 	PreviousScrapeAt time.Time `json:"previousScrapeAt" api:"required" format:"date-time"`
-	// `new` when you have not scraped this page with these content options before,
-	// `changed` when any check in `changesParams.compareBy` changed since your last
-	// scrape, `unchanged` otherwise.
+	// `new` on your first scrape of this page with these content options, `changed`
+	// when it differs from your last scrape, `unchanged` otherwise.
 	//
 	// Any of "new", "changed", "unchanged".
 	Status string `json:"status" api:"required"`
@@ -1371,7 +1359,7 @@ func (r *WebScrapeResponseChangesData) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Each check on its own, whichever ones `changesParams.compareBy` used.
+// Each check on its own, whether or not `changesParams.compareBy` used it.
 type WebScrapeResponseChangesDataChecks struct {
 	// Whether the page content changed since your last scrape. `null` when `status` is
 	// `new`.
@@ -1379,7 +1367,7 @@ type WebScrapeResponseChangesDataChecks struct {
 	// Any of "changed", "unchanged".
 	Content string `json:"content" api:"required"`
 	// Whether the page's `ETag` header changed since your last scrape. `null` when
-	// this scrape or the last one had no `ETag`.
+	// either scrape had none.
 	//
 	// Any of "changed", "unchanged".
 	Etag string `json:"etag" api:"required"`
@@ -1398,8 +1386,8 @@ func (r *WebScrapeResponseChangesDataChecks) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Relevant Markdown excerpts in page order. `[Heading]` adds context; `…` marks
-// omitted text.
+// Excerpts that best match your query, in page order. `[Heading]` adds context;
+// `…` marks skipped text.
 type WebScrapeResponseHighlights struct {
 	Data []string `json:"data" api:"required"`
 	// Whether you requested this output in `formats`.
@@ -1536,8 +1524,8 @@ type WebScrapeResponseJson struct {
 	Success bool `json:"success" api:"required"`
 	// Machine-readable error code. Present only when `success` is `false`.
 	ErrorCode string `json:"error_code"`
-	// `true` when the page was too long to read in full, so values that appear only in
-	// the unread part may be missing.
+	// `true` when the page was too long to read in full, so some values may be
+	// missing.
 	//
 	// Any of true.
 	IsTruncated bool `json:"isTruncated"`
@@ -1574,10 +1562,8 @@ type WebScrapeResponseMarkdown struct {
 	ErrorCode string `json:"error_code"`
 	// Human-readable explanation of the error and how to resolve it.
 	Message string `json:"message"`
-	// Where the Markdown came from: `markdown-direct` when the site published it,
-	// `html-conversion` when we converted the page HTML. A page that switches source
-	// changes its Markdown without its content changing. Omitted when neither applies,
-	// such as for PDFs and other files.
+	// Where the Markdown came from: `markdown-direct` (published by the site) or
+	// `html-conversion` (converted from the page). Omitted for PDFs and other files.
 	//
 	// Any of "markdown-direct", "html-conversion".
 	Source string `json:"source"`
@@ -1602,7 +1588,7 @@ func (r *WebScrapeResponseMarkdown) UnmarshalJSON(data []byte) error {
 
 // Page metadata. Fields are omitted when not found.
 type WebScrapeResponseMetadata struct {
-	// Other non-social meta tags that don't have their own field.
+	// Other meta tags that don't have their own field.
 	AdditionalMeta map[string]WebScrapeResponseMetadataAdditionalMetaUnion `json:"additionalMeta"`
 	// Alternate links from `link rel="alternate"` tags, as absolute URLs.
 	Alternates []WebScrapeResponseMetadataAlternate `json:"alternates"`
@@ -1610,14 +1596,13 @@ type WebScrapeResponseMetadata struct {
 	Author string `json:"author"`
 	// Absolute canonical URL, when present.
 	CanonicalURL string `json:"canonicalUrl"`
-	// Best available description, from standard, Open Graph, or Twitter meta tags.
+	// Best description found on the page.
 	Description string `json:"description"`
 	// Absolute favicon URL, when present.
 	Favicon string `json:"favicon"`
-	// Headings (`h1` to `h6`) in document order, from the full page before any
-	// filtering. Up to 500. Omitted when the page has none.
+	// Headings (`h1` to `h6`) in page order, before any filtering. Up to 500.
 	Headings []WebScrapeResponseMetadataHeading `json:"headings"`
-	// Main preview image URL, from Open Graph, Twitter, or image meta tags.
+	// Main preview image URL.
 	Image string `json:"image"`
 	// JSON-LD structured data blocks parsed from the page.
 	JsonLd []map[string]any `json:"jsonLd"`
@@ -1625,17 +1610,17 @@ type WebScrapeResponseMetadata struct {
 	Keywords []string `json:"keywords"`
 	// Page language, from the `html` `lang` attribute or language meta tags.
 	Language string `json:"language"`
-	// Last-modified date or timestamp from page metadata, when present.
+	// When the page was last modified, when present.
 	ModifiedTime string `json:"modifiedTime"`
 	// Open Graph tags, with the `og:` prefix removed and keys in camelCase.
 	OpenGraph map[string]WebScrapeResponseMetadataOpenGraphUnion `json:"openGraph"`
-	// Publish date or timestamp from page metadata, when present.
+	// When the page was published, when present.
 	PublishedTime string `json:"publishedTime"`
 	// `robots` meta directive, when present.
 	Robots string `json:"robots"`
-	// Site or app name from page metadata.
+	// Name of the site or app.
 	SiteName string `json:"siteName"`
-	// Best available page title.
+	// Best title found on the page.
 	Title string `json:"title"`
 	// Twitter card tags, with the `twitter:` prefix removed and keys in camelCase.
 	Twitter map[string]WebScrapeResponseMetadataTwitterUnion `json:"twitter"`
@@ -1825,7 +1810,7 @@ func (r *WebScrapeResponseMetadataTwitterUnion) UnmarshalJSON(data []byte) error
 }
 
 // Responses the page loaded from URLs matching `networkParams.urls`, in arrival
-// order. Up to 20 responses of up to 2 MiB each. `[]` when none matched.
+// order. Up to 20, 2 MiB each.
 type WebScrapeResponseNetwork struct {
 	Data []WebScrapeResponseNetworkData `json:"data" api:"required"`
 	// Whether you requested this output in `formats`.
@@ -2015,8 +2000,8 @@ type WebScrapeResponseProductDataProduct struct {
 	Tags []string `json:"tags" api:"required"`
 	// Intended audience.
 	TargetAudience []string `json:"targetAudience" api:"required"`
-	// Product variants, such as colors or sizes, with their attributes and images.
-	// `[]` when none are found. May not include every variant the store offers.
+	// Product variants, such as colors or sizes. May not include every variant the
+	// store offers.
 	Variants []WebScrapeResponseProductDataProductVariant `json:"variants" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -2048,15 +2033,13 @@ func (r *WebScrapeResponseProductDataProduct) UnmarshalJSON(data []byte) error {
 }
 
 type WebScrapeResponseProductDataProductVariant struct {
-	// Attributes that define this variant, such as color, size, material, or pattern,
-	// as stated on the page.
+	// What sets this variant apart, such as color, size, material, or pattern.
 	Attributes map[string]string `json:"attributes" api:"required"`
-	// Image URLs the source attaches to this variant.
+	// Image URLs for this variant.
 	Images []string `json:"images" api:"required"`
-	// SKU of this variant. `null` when the source does not state one.
+	// SKU of this variant. `null` when not stated.
 	SKU string `json:"sku" api:"required"`
-	// URL of this variant or offer, when the source provides one. Several variants can
-	// share a URL.
+	// URL of this variant, when available. Variants can share a URL.
 	URL string `json:"url" api:"required"`
 	// Stock or ordering availability of this variant.
 	//
@@ -2065,7 +2048,7 @@ type WebScrapeResponseProductDataProductVariant struct {
 	Availability string `json:"availability" api:"nullable"`
 	// Currency code of `price`, such as `USD` or `EUR`, when stated.
 	Currency string `json:"currency" api:"nullable"`
-	// Price of this variant, when the source states one per variant.
+	// Price of this variant, when stated.
 	Price float64 `json:"price" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -2089,8 +2072,8 @@ func (r *WebScrapeResponseProductDataProductVariant) UnmarshalJSON(data []byte) 
 
 // Browser profile used for this scrape. `null` when no profile was requested.
 type WebScrapeResponseProfile struct {
-	// ID of the browser profile. After creating a profile, save it and pass it as
-	// `sharedParams.profile.profileId` with `type: "existing"`.
+	// ID of the browser profile. Save it, then pass it as
+	// `sharedParams.profile.profileId` to scrape as this user again.
 	ID string `json:"id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -2138,12 +2121,12 @@ func (r *WebScrapeResponseScreenshot) UnmarshalJSON(data []byte) error {
 
 type WebScrapeResponseActionsApplied struct {
 	Instruction string `json:"instruction" api:"required"`
-	// `applied`: the requested page state was visibly verified. `failed`: it was not
-	// verified. `skipped`: it was not attempted.
+	// `applied` when the result was confirmed on the page, `failed` when it wasn't,
+	// and `skipped` when the action never ran.
 	//
 	// Any of "applied", "failed", "skipped".
 	Status string `json:"status" api:"required"`
-	// Visible page evidence used to verify an applied action.
+	// What on the page confirmed the action worked.
 	CompletionEvidence string  `json:"completionEvidence"`
 	DurationMs         float64 `json:"durationMs"`
 	Error              string  `json:"error"`
@@ -2317,9 +2300,8 @@ type WebSearchResponse struct {
 	Results   []WebSearchResponseResult `json:"results" api:"required"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata WebSearchResponseKeyMetadata `json:"key_metadata"`
-	// `true` when the deadline passed with `timeoutOpts.behavior` set to
-	// `return-partial`. Only results finished in time are included. Partial results
-	// are not cached.
+	// `true` when time ran out with `return-partial`, so only the pages that finished
+	// are included. Partial results are not cached.
 	Partial bool `json:"partial"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -2491,9 +2473,8 @@ type WebWebCrawlMdResponse struct {
 	Results   []WebWebCrawlMdResponseResult `json:"results" api:"required"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata WebWebCrawlMdResponseKeyMetadata `json:"key_metadata"`
-	// `true` when the deadline passed with `timeoutOpts.behavior` set to
-	// `return-partial`. Only results finished in time are included. Partial results
-	// are not cached.
+	// `true` when time ran out with `return-partial`, so only the pages that finished
+	// are included. Partial results are not cached.
 	Partial bool `json:"partial"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -2543,8 +2524,7 @@ type WebWebCrawlMdResponseMetadata struct {
 	MaxCrawlDepth int64 `json:"maxCrawlDepth" api:"required"`
 	// Number of pages that failed.
 	NumFailed int64 `json:"numFailed" api:"required"`
-	// Number of URLs skipped: PDFs when `pdf.shouldParse` is `false`, URLs that do not
-	// match `urlRegex`, and URLs that match `excludeUrlRegex`.
+	// Number of URLs skipped by your PDF and regex settings.
 	NumSkipped int64 `json:"numSkipped" api:"required"`
 	// Number of pages crawled successfully.
 	NumSucceeded int64 `json:"numSucceeded" api:"required"`
@@ -2602,7 +2582,7 @@ type WebWebCrawlMdResponseResultMetadata struct {
 	Title string `json:"title" api:"required"`
 	// URL fetched for this page.
 	URL string `json:"url" api:"required"`
-	// Other non-social meta tags that don't have their own field.
+	// Other meta tags that don't have their own field.
 	AdditionalMeta map[string]WebWebCrawlMdResponseResultMetadataAdditionalMetaUnion `json:"additionalMeta"`
 	// Alternate links from `link rel="alternate"` tags, as absolute URLs.
 	Alternates []WebWebCrawlMdResponseResultMetadataAlternate `json:"alternates"`
@@ -2610,19 +2590,17 @@ type WebWebCrawlMdResponseResultMetadata struct {
 	Author string `json:"author"`
 	// Absolute canonical URL, when present.
 	CanonicalURL string `json:"canonicalUrl"`
-	// Best available description, from standard, Open Graph, or Twitter meta tags.
+	// Best description found on the page.
 	Description string `json:"description"`
-	// Why the page failed. Present only when `success` is `false`: `WEBSITE_BLOCKED`
-	// (the site served an anti-bot challenge or access wall), `WEBSITE_ACCESS_ERROR`
-	// (the page could not be retrieved or had no usable content), `NOT_FOUND`,
-	// `UNSUPPORTED_CONTENT`, `NO_PUBLISHED_MARKDOWN`, or `INTERNAL_ERROR`.
+	// Why the page failed, such as `WEBSITE_BLOCKED` (an anti-bot or access wall),
+	// `WEBSITE_ACCESS_ERROR` (the page couldn't be read), or `NOT_FOUND`. Present only
+	// when `success` is `false`.
 	ErrorCode string `json:"error_code"`
 	// Absolute favicon URL, when present.
 	Favicon string `json:"favicon"`
-	// Headings (`h1` to `h6`) in document order, from the full page before any
-	// filtering. Up to 500. Omitted when the page has none.
+	// Headings (`h1` to `h6`) in page order, before any filtering. Up to 500.
 	Headings []WebWebCrawlMdResponseResultMetadataHeading `json:"headings"`
-	// Main preview image URL, from Open Graph, Twitter, or image meta tags.
+	// Main preview image URL.
 	Image string `json:"image"`
 	// JSON-LD structured data blocks parsed from the page.
 	JsonLd []map[string]any `json:"jsonLd"`
@@ -2630,15 +2608,15 @@ type WebWebCrawlMdResponseResultMetadata struct {
 	Keywords []string `json:"keywords"`
 	// Page language, from the `html` `lang` attribute or language meta tags.
 	Language string `json:"language"`
-	// Last-modified date or timestamp from page metadata, when present.
+	// When the page was last modified, when present.
 	ModifiedTime string `json:"modifiedTime"`
 	// Open Graph tags, with the `og:` prefix removed and keys in camelCase.
 	OpenGraph map[string]WebWebCrawlMdResponseResultMetadataOpenGraphUnion `json:"openGraph"`
-	// Publish date or timestamp from page metadata, when present.
+	// When the page was published, when present.
 	PublishedTime string `json:"publishedTime"`
 	// `robots` meta directive, when present.
 	Robots string `json:"robots"`
-	// Site or app name from page metadata.
+	// Name of the site or app.
 	SiteName string `json:"siteName"`
 	// Twitter card tags, with the `twitter:` prefix removed and keys in camelCase.
 	Twitter map[string]WebWebCrawlMdResponseResultMetadataTwitterUnion `json:"twitter"`
@@ -2856,29 +2834,27 @@ func (r *WebWebCrawlMdResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 }
 
 type WebAnswersParams struct {
-	// What to research, in plain language, up to 2000 characters. Include domains or
-	// URLs to focus the research.
+	// What to research, in plain language, up to 2000 characters. Add domains or URLs
+	// to focus the research.
 	Task string `json:"task" api:"required"`
-	// Limit which sites the research can search, read, and cite.
+	// Choose which sites the research can use.
 	Controls WebAnswersParamsControls `json:"controls,omitzero"`
-	// Example of the answer object to return, not a JSON Schema. Up to 8 levels deep,
-	// 500 values, and 16,000 characters. Values that cannot be found come back as
-	// `null`. Defaults to `{ "result": "" }`.
+	// Example of the answer you want back, not a JSON Schema. Values that can't be
+	// found come back as `null`. Up to 8 levels deep, 500 values, and 16,000
+	// characters. Defaults to `{ "result": "" }`.
 	JsonFormat map[string]any `json:"json_format,omitzero"`
-	// `fast` prioritizes speed and adds extra verification for people and companies;
-	// `ultra` searches and reads more sources for deeper research. Defaults to
-	// `ultra`.
+	// `fast` (10 credits) answers quickly, in up to 30 seconds. `ultra` (100 credits,
+	// the default) reads more sources for deeper research, in up to 50 seconds.
 	//
 	// Any of "fast", "ultra".
 	Mode WebAnswersParamsMode `json:"mode,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts WebAnswersParamsTimeoutOpts `json:"timeoutOpts,omitzero"`
 	// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
 	// your organization has ZDR.
@@ -2896,14 +2872,13 @@ func (r *WebAnswersParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Limit which sites the research can search, read, and cite.
+// Choose which sites the research can use.
 type WebAnswersParamsControls struct {
-	// Never search, read, or cite these sites, sections, or pages. Same format as
-	// `sources`.
+	// Never use these sites, sections, or pages. Same format as `sources`.
 	ExcludeSources []string `json:"excludeSources,omitzero"`
-	// Only search, read, and cite these sites, sections, or pages. Each entry is a URL
-	// prefix: `example.com` covers the site and its subdomains, `example.com/docs`
-	// covers that section, and `example.com/docs/setup.html` is one page.
+	// Only use these sites, sections, or pages. `example.com` covers the whole site
+	// and its subdomains, `example.com/docs` one section, and
+	// `example.com/docs/setup.html` one page.
 	Sources []string `json:"sources,omitzero"`
 	paramObj
 }
@@ -2916,9 +2891,8 @@ func (r *WebAnswersParamsControls) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// `fast` prioritizes speed and adds extra verification for people and companies;
-// `ultra` searches and reads more sources for deeper research. Defaults to
-// `ultra`.
+// `fast` (10 credits) answers quickly, in up to 30 seconds. `ultra` (100 credits,
+// the default) reads more sources for deeper research, in up to 50 seconds.
 type WebAnswersParamsMode string
 
 const (
@@ -2926,14 +2900,14 @@ const (
 	WebAnswersParamsModeUltra WebAnswersParamsMode = "ultra"
 )
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type WebAnswersParamsTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -2968,10 +2942,10 @@ type WebExtractCompetitorsParams struct {
 	Domain string `query:"domain" api:"required" json:"-"`
 	// Exact number of direct competitors to return.
 	NumCompetitors param.Opt[int64] `query:"numCompetitors,omitzero" json:"-"`
-	// Comma-separated labels for this request, such as `production,team-alpha`. Filter
-	// usage and request logs by them.
+	// Comma-separated labels, such as `production,team-alpha`. Filter usage and logs
+	// by them.
 	Tags []string `query:"tags,omitzero" json:"-"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts WebExtractCompetitorsParamsTimeoutOpts `query:"timeoutOpts,omitzero" json:"-"`
 	// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
 	// your organization has ZDR.
@@ -2990,14 +2964,14 @@ func (r WebExtractCompetitorsParams) URLQuery() (v url.Values, err error) {
 	})
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type WebExtractCompetitorsParamsTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `query:"milliseconds" api:"required" json:"-"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `query:"behavior,omitzero" json:"-"`
@@ -3024,8 +2998,7 @@ const (
 
 type WebExtractStyleguideParams struct {
 	// Maximum age of a cached result, in milliseconds. `0` always fetches fresh.
-	// Defaults to 90 days (7776000000 ms). Values above 1 year (31536000000 ms) are
-	// capped at 1 year.
+	// Defaults to 90 days, capped at 1 year.
 	MaxAgeMs param.Opt[int64] `query:"maxAgeMs,omitzero" json:"-"`
 	// Exact page URL to analyze. Provide either `domain` or `directUrl`, not both.
 	DirectURL param.Opt[string] `query:"directUrl,omitzero" format:"uri" json:"-"`
@@ -3036,18 +3009,17 @@ type WebExtractStyleguideParams struct {
 	//
 	// Any of "light", "dark".
 	ColorScheme WebExtractStyleguideParamsColorScheme `query:"colorScheme,omitzero" json:"-"`
-	// Comma-separated access policy IDs to apply; each URL must pass all of them.
-	// Requires access policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// Comma-separated IDs of access policies to apply. A URL must pass all of them.
+	// Access policies must be enabled for your organization.
 	Policies []string `query:"policies,omitzero" json:"-"`
-	// Comma-separated labels for this request, such as `production,team-alpha`. Filter
-	// usage and request logs by them.
+	// Comma-separated labels, such as `production,team-alpha`. Filter usage and logs
+	// by them.
 	Tags []string `query:"tags,omitzero" json:"-"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts WebExtractStyleguideParamsTimeoutOpts `query:"timeoutOpts,omitzero" json:"-"`
-	// `enabled` turns off request logs and traces and keeps request and response
-	// content out of usage logs. Brand data and hosted assets may still be stored.
-	// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+	// `enabled` keeps this request out of logs and traces, and its content out of
+	// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+	// organization, or returns 403 `ZDR_NOT_ENABLED`.
 	//
 	// Any of "enabled", "disabled".
 	Zdr WebExtractStyleguideParamsZdr `query:"zdr,omitzero" json:"-"`
@@ -3071,17 +3043,16 @@ const (
 	WebExtractStyleguideParamsColorSchemeDark  WebExtractStyleguideParamsColorScheme = "dark"
 )
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type WebExtractStyleguideParamsTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `query:"milliseconds" api:"required" json:"-"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial. `return-partial` requires at
-	// least 5000 ms. On `POST /web/scrape`, an output that is not ready in time fails
-	// with `REQUEST_TIMEOUT` inside a 200 response under either behavior; 408 means
-	// the whole request could not respond by the deadline.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time. `return-partial` requires at least 5000 ms. On `POST /web/scrape`, a
+	// single late output fails with `REQUEST_TIMEOUT` inside a 200 response either
+	// way.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `query:"behavior,omitzero" json:"-"`
@@ -3097,9 +3068,9 @@ func (r WebExtractStyleguideParamsTimeoutOpts) URLQuery() (v url.Values, err err
 	})
 }
 
-// `enabled` turns off request logs and traces and keeps request and response
-// content out of usage logs. Brand data and hosted assets may still be stored.
-// Returns 403 `ZDR_NOT_ENABLED` unless your organization has ZDR.
+// `enabled` keeps this request out of logs and traces, and its content out of
+// usage logs. Brand data and hosted assets may still be stored. Needs ZDR on your
+// organization, or returns 403 `ZDR_NOT_ENABLED`.
 type WebExtractStyleguideParamsZdr string
 
 const (
@@ -3110,8 +3081,8 @@ const (
 type WebMapURLsParams struct {
 	// Domain to map, such as `stripe.com`.
 	Domain string `query:"domain" api:"required" json:"-"`
-	// Maximum cache age in milliseconds. Defaults to 2 days (172800000 ms). Maximum: 1
-	// year (31536000000 ms). `0` fetches fresh.
+	// Maximum age of a cached result, in milliseconds. `0` always fetches fresh.
+	// Defaults to 2 days.
 	MaxAgeMs param.Opt[int64] `query:"maxAgeMs,omitzero" json:"-"`
 	// Leave out URLs matching this regex, even when they match `urlRegex`.
 	ExcludeURLRegex param.Opt[string] `query:"excludeUrlRegex,omitzero" json:"-"`
@@ -3119,26 +3090,26 @@ type WebMapURLsParams struct {
 	IncludeSubdomains param.Opt[bool] `query:"includeSubdomains,omitzero" json:"-"`
 	// Maximum number of URLs to return.
 	MaxLinks param.Opt[int64] `query:"maxLinks,omitzero" json:"-"`
-	// Filter URLs by a topic or phrase, most relevant first.
+	// Topic or phrase to look for. Returns matching URLs, most relevant first. Adds 1
+	// credit.
 	Search param.Opt[string] `query:"search,omitzero" json:"-"`
-	// Fetch this sitemap instead of discovering sitemaps. Must belong to the domain or
-	// a subdomain.
+	// Use this sitemap instead of discovering one. Must be on the domain or a
+	// subdomain.
 	SitemapURL param.Opt[string] `query:"sitemapUrl,omitzero" format:"uri" json:"-"`
 	// Only return URLs matching this regex. Only matches count toward `maxLinks`.
 	URLRegex param.Opt[string] `query:"urlRegex,omitzero" json:"-"`
-	// Your own HTTP proxy. The site is fetched only through it and skips the cache.
+	// Your own HTTP proxy. The site is fetched only through it, uncached.
 	CustomProxy WebMapURLsParamsCustomProxy `query:"customProxy,omitzero" json:"-"`
-	// HTTP headers to send to the target site. Headers that carry credentials, such as
-	// `Cookie` or `Authorization`, skip the cache.
+	// HTTP headers to send to the site. Credentials such as `Cookie` or
+	// `Authorization` skip the cache.
 	Headers map[string]string `query:"headers,omitzero" json:"-"`
-	// Comma-separated access policy IDs to apply; each URL must pass all of them.
-	// Requires access policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// Comma-separated IDs of access policies to apply. A URL must pass all of them.
+	// Access policies must be enabled for your organization.
 	Policies []string `query:"policies,omitzero" json:"-"`
-	// Comma-separated labels for this request, such as `production,team-alpha`. Filter
-	// usage and request logs by them.
+	// Comma-separated labels, such as `production,team-alpha`. Filter usage and logs
+	// by them.
 	Tags []string `query:"tags,omitzero" json:"-"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts WebMapURLsParamsTimeoutOpts `query:"timeoutOpts,omitzero" json:"-"`
 	// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
 	// your organization has ZDR.
@@ -3156,7 +3127,7 @@ func (r WebMapURLsParams) URLQuery() (v url.Values, err error) {
 	})
 }
 
-// Your own HTTP proxy. The site is fetched only through it and skips the cache.
+// Your own HTTP proxy. The site is fetched only through it, uncached.
 //
 // The properties Host, Port are required.
 type WebMapURLsParamsCustomProxy struct {
@@ -3180,14 +3151,14 @@ func (r WebMapURLsParamsCustomProxy) URLQuery() (v url.Values, err error) {
 	})
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type WebMapURLsParamsTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `query:"milliseconds" api:"required" json:"-"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `query:"behavior,omitzero" json:"-"`
@@ -3216,43 +3187,40 @@ type WebScrapeParams struct {
 	// Public HTTP or HTTPS URL to scrape.
 	URL string `json:"url" api:"required" format:"uri"`
 	// Maximum age of a cached result, in milliseconds. `0` always fetches fresh.
-	// Defaults to 3 days (259200000 ms). Maximum: 1 year (31536000000 ms).
+	// Defaults to 3 days.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
-	// Options for the `changes` output. Requires `formats.changes: true`.
+	// Options for the `changes` output. Use with `formats.changes: true`.
 	ChangesParams WebScrapeParamsChangesParams `json:"changesParams,omitzero"`
-	// Outputs to return. Set at least one to `true`. Defaults to Markdown only
-	// (`{ "markdown": true }`) when omitted.
+	// Outputs to return. Turn on as many as you need in one request. Defaults to
+	// Markdown (`{ "markdown": true }`).
 	Formats WebScrapeParamsFormats `json:"formats,omitzero"`
-	// Query for the `highlights` output. Required when `formats.highlights` is `true`,
-	// and allowed only then.
+	// Query for the `highlights` output. Required with `formats.highlights: true`.
 	HighlightsParams WebScrapeParamsHighlightsParams `json:"highlightsParams,omitzero"`
-	// Options for the `images` output. Requires `formats.images: true`.
+	// Options for the `images` output. Use with `formats.images: true`.
 	ImageParams WebScrapeParamsImageParams `json:"imageParams,omitzero"`
-	// Schema and instructions for the `json` output. Required when `formats.json` is
-	// `true`, and allowed only then.
+	// Schema and instructions for the `json` output. Required with
+	// `formats.json: true`.
 	JsonParams WebScrapeParamsJsonParams `json:"jsonParams,omitzero"`
-	// Options for the `markdown` output. Requires `formats.markdown: true`.
+	// Options for the `markdown` output. Use with `formats.markdown: true`.
 	MarkdownParams WebScrapeParamsMarkdownParams `json:"markdownParams,omitzero"`
-	// URL patterns for the `network` output. Required when `formats.network` is
-	// `true`, and allowed only then.
+	// URL patterns for the `network` output. Required with `formats.network: true`.
 	NetworkParams WebScrapeParamsNetworkParams `json:"networkParams,omitzero"`
-	// Custom rules or a prebuilt parser for the `parsed` output. Required when
-	// `formats.parse` is `true`, and allowed only then.
+	// Your own CSS rules or a prebuilt parser, for the `parsed` output. Required with
+	// `formats.parse: true`.
 	ParseParams WebScrapeParamsParseParamsUnion `json:"parseParams,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Options for the `product` output. Requires `formats.product: true`.
+	// Options for the `product` output. Use with `formats.product: true`.
 	ProductParams WebScrapeParamsProductParams `json:"productParams,omitzero"`
-	// Options for the `screenshot` output. Requires `formats.screenshot: true`.
+	// Options for the `screenshot` output. Use with `formats.screenshot: true`.
 	ScreenshotParams WebScrapeParamsScreenshotParams `json:"screenshotParams,omitzero"`
-	// Browser and content settings shared by all outputs.
+	// Browser and content settings for every output.
 	SharedParams WebScrapeParamsSharedParams `json:"sharedParams,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts WebScrapeParamsTimeoutOpts `json:"timeoutOpts,omitzero"`
 	// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
 	// your organization has ZDR.
@@ -3270,17 +3238,17 @@ func (r *WebScrapeParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Options for the `changes` output. Requires `formats.changes: true`.
+// Options for the `changes` output. Use with `formats.changes: true`.
 type WebScrapeParamsChangesParams struct {
 	// Also return the lines added and removed since your last scrape, as
 	// `changes.data.diff`.
 	Diff param.Opt[bool] `json:"diff,omitzero"`
-	// Keeps a separate change history for this URL. A scrape is compared only with
-	// your last scrape that used the same `streamId`.
+	// Name for a separate change history. Scrapes are compared only with others that
+	// use the same `streamId`.
 	StreamID param.Opt[string] `json:"streamId,omitzero"`
-	// Checks that decide `changes.data.status`: `content` compares the page content,
-	// `etag` compares its `ETag` header. The page is `changed` when any listed check
-	// changed. An `etag` check falls back to `content` when the page has no `ETag`.
+	// What counts as a change: `content` compares the page content, `etag` compares
+	// its `ETag` header. Any one can trigger it. `etag` falls back to `content` when
+	// the page has none.
 	//
 	// Any of "content", "etag".
 	CompareBy []string `json:"compareBy,omitzero"`
@@ -3295,14 +3263,13 @@ func (r *WebScrapeParamsChangesParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Outputs to return. Set at least one to `true`. Defaults to Markdown only
-// (`{ "markdown": true }`) when omitted.
+// Outputs to return. Turn on as many as you need in one request. Defaults to
+// Markdown (`{ "markdown": true }`).
 type WebScrapeParamsFormats struct {
-	// Return the original HTTP response body.
+	// Return the original file or response body, untouched.
 	Bytes param.Opt[bool] `json:"bytes,omitzero"`
-	// Report whether the page changed since your last scrape of this URL with the same
-	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
-	// available with ZDR.
+	// Report whether the page changed since your last scrape. Always reads the live
+	// page, so `maxAgeMs` is ignored. Not available with ZDR.
 	Changes param.Opt[bool] `json:"changes,omitzero"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights param.Opt[bool] `json:"highlights,omitzero"`
@@ -3310,17 +3277,15 @@ type WebScrapeParamsFormats struct {
 	HTML param.Opt[bool] `json:"html,omitzero"`
 	// Return the images found on the page.
 	Images param.Opt[bool] `json:"images,omitzero"`
-	// Return an object matching `jsonParams.schema`, extracted from the page text and
-	// embedded data such as JSON-LD, meta tags, and framework state.
+	// Return structured data that matches your own schema (`jsonParams.schema`).
 	Json param.Opt[bool] `json:"json,omitzero"`
-	// Return the page content, or a video transcript, as Markdown.
+	// Return clean Markdown of the page, or a video's transcript.
 	Markdown param.Opt[bool] `json:"markdown,omitzero"`
-	// Return the responses from URLs matching `networkParams.urls` that finished
-	// loading before the page was captured, such as the JSON behind prices. Raise
-	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
-	// the cache.
+	// Return the API responses a page loads, such as the JSON behind prices, from URLs
+	// matching `networkParams.urls`. Raise `sharedParams.waitFor` for late data. Adds
+	// 1 credit and skips the cache.
 	Network param.Opt[bool] `json:"network,omitzero"`
-	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
+	// Return fields extracted with your CSS rules or a prebuilt parser, as `parsed`.
 	Parse param.Opt[bool] `json:"parse,omitzero"`
 	// Return product details such as name, price, and availability.
 	Product param.Opt[bool] `json:"product,omitzero"`
@@ -3337,8 +3302,7 @@ func (r *WebScrapeParamsFormats) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Query for the `highlights` output. Required when `formats.highlights` is `true`,
-// and allowed only then.
+// Query for the `highlights` output. Required with `formats.highlights: true`.
 //
 // The property Query is required.
 type WebScrapeParamsHighlightsParams struct {
@@ -3357,14 +3321,14 @@ func (r *WebScrapeParamsHighlightsParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Options for the `images` output. Requires `formats.images: true`.
+// Options for the `images` output. Use with `formats.images: true`.
 type WebScrapeParamsImageParams struct {
-	// Set to `visual` to drop visually duplicate images, keeping the largest copy.
+	// `visual` drops duplicate images and keeps the largest copy.
 	//
 	// Any of "none", "visual".
 	Dedupe string `json:"dedupe,omitzero"`
-	// Extra data to add to each image: `dimensions` adds `width` and `height`,
-	// `classification` adds `classification`, and `file` adds a hosted `fileUrl`.
+	// Extra details for each image: `dimensions` adds `width` and `height`,
+	// `classification` says what it shows, and `file` adds a hosted `fileUrl`.
 	//
 	// Any of "dimensions", "classification", "file".
 	Enrich []string `json:"enrich,omitzero"`
@@ -3385,16 +3349,16 @@ func init() {
 	)
 }
 
-// Schema and instructions for the `json` output. Required when `formats.json` is
-// `true`, and allowed only then.
+// Schema and instructions for the `json` output. Required with
+// `formats.json: true`.
 //
 // The property Schema is required.
 type WebScrapeParamsJsonParams struct {
-	// JSON Schema for the object to extract, not an example object. Must describe a
-	// top-level object, up to 50 KB. Make fields optional or nullable when the page
-	// may not state them.
+	// JSON Schema for the object you want back, not an example. Must describe a
+	// top-level object, up to 50 KB. Make fields nullable when a page may not state
+	// them.
 	Schema map[string]any `json:"schema,omitzero" api:"required"`
-	// Extra guidance, such as which facts to prefer or how to read a field.
+	// Extra guidance, such as which facts to prefer.
 	Instructions param.Opt[string] `json:"instructions,omitzero"`
 	paramObj
 }
@@ -3407,19 +3371,19 @@ func (r *WebScrapeParamsJsonParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Options for the `markdown` output. Requires `formats.markdown: true`.
+// Options for the `markdown` output. Use with `formats.markdown: true`.
 type WebScrapeParamsMarkdownParams struct {
 	// Include image references in the Markdown (`html-conversion` only).
 	IncludeImages param.Opt[bool] `json:"includeImages,omitzero"`
 	// Keep link URLs in the Markdown (`html-conversion` only).
 	IncludeLinks param.Opt[bool] `json:"includeLinks,omitzero"`
-	// How to write base64 images when `includeImages` is `true`: `placeholder`
-	// shortens the data, `preserve` keeps it in full (`html-conversion` only).
+	// How to write base64 images: `placeholder` shortens them, `preserve` keeps them
+	// in full. Needs `includeImages` (`html-conversion` only).
 	//
 	// Any of "placeholder", "preserve".
 	InlineImages string `json:"inlineImages,omitzero"`
-	// Markdown sources in order of preference: `html-conversion` converts the page
-	// HTML, `markdown-direct` uses Markdown the site publishes.
+	// Where to get the Markdown, in order of preference. `html-conversion` converts
+	// the page; `markdown-direct` uses Markdown the site publishes.
 	//
 	// Any of "html-conversion", "markdown-direct".
 	SourcePreference []string `json:"sourcePreference,omitzero"`
@@ -3440,8 +3404,7 @@ func init() {
 	)
 }
 
-// URL patterns for the `network` output. Required when `formats.network` is
-// `true`, and allowed only then.
+// URL patterns for the `network` output. Required with `formats.network: true`.
 //
 // The property URLs is required.
 type WebScrapeParamsNetworkParams struct {
@@ -3476,7 +3439,7 @@ func (u *WebScrapeParamsParseParamsUnion) UnmarshalJSON(data []byte) error {
 
 // The property Rules is required.
 type WebScrapeParamsParseParamsCustomParser struct {
-	// Output field names mapped to a CSS selector (such as `h1` or `a@href`) or a rule
+	// Output field names mapped to a CSS selector, such as `h1` or `a@href`, or a rule
 	// object. Up to 100 fields, nested up to 5 levels.
 	Rules map[string]WebScrapeParamsParseParamsCustomParserRuleUnion `json:"rules,omitzero" api:"required"`
 	// Extract fields with custom CSS rules. The default when `type` is omitted.
@@ -3729,13 +3692,11 @@ type WebScrapeParamsParseParamsPrebuiltParser struct {
 	// "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews",
 	// "tripadvisor-reviews", "emails", "phone-numbers", "links".
 	Parser string `json:"parser,omitzero" api:"required"`
-	// Maximum number of reviews (`google-maps-reviews`, default 100), comments
-	// (`reddit-post`, default 100), or results (`reddit-search`, `reddit-subreddit`,
-	// and `reddit-user`, default 100) to return. Only these parsers accept it.
+	// Maximum number of reviews, comments, or posts to return. Defaults to 100. Works
+	// with `google-maps-reviews` and the Reddit parsers.
 	Limit param.Opt[int64] `json:"limit,omitzero"`
-	// Order of `data.reviews` for `google-maps-reviews`, default `newest`. `newest`,
-	// `relevant`, `highest`, and `lowest` use the same orders as Google Maps; `oldest`
-	// returns the earliest reviews first. Only this parser accepts it.
+	// Order of reviews for `google-maps-reviews`: `newest` (default), `oldest`,
+	// `relevant`, `highest`, or `lowest`. Only this parser accepts it.
 	//
 	// Any of "newest", "oldest", "relevant", "highest", "lowest".
 	Sort string `json:"sort,omitzero"`
@@ -3763,9 +3724,9 @@ func init() {
 	)
 }
 
-// Options for the `product` output. Requires `formats.product: true`.
+// Options for the `product` output. Use with `formats.product: true`.
 type WebScrapeParamsProductParams struct {
-	// Drop visually duplicate product images, keeping the largest copy.
+	// Drop duplicate product images and keep the largest copy.
 	DedupeImages param.Opt[bool] `json:"dedupeImages,omitzero"`
 	// Ignored. The AI fallback runs automatically.
 	//
@@ -3782,7 +3743,7 @@ func (r *WebScrapeParamsProductParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Options for the `screenshot` output. Requires `formats.screenshot: true`.
+// Options for the `screenshot` output. Use with `formats.screenshot: true`.
 type WebScrapeParamsScreenshotParams struct {
 	// What to capture: `viewport`, `fullPage`, one element, or a rectangle. Up to 40
 	// megapixels.
@@ -3871,10 +3832,9 @@ func (r *WebScrapeParamsScreenshotParamsAreaRectangle) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Browser and content settings shared by all outputs.
+// Browser and content settings for every output.
 type WebScrapeParamsSharedParams struct {
-	// Country to fetch from, as an ISO 3166-1 alpha-2 code such as `US`.
-	// Case-insensitive.
+	// Country to scrape from, as an ISO 3166-1 alpha-2 code such as `US`.
 	Country param.Opt[string] `json:"country,omitzero"`
 	// Accept cookie banners before actions and capture.
 	DismissCookies param.Opt[bool] `json:"dismissCookies,omitzero"`
@@ -3883,24 +3843,22 @@ type WebScrapeParamsSharedParams struct {
 	// Keep only the main content, without navigation, headers, footers, or sidebars.
 	// Does not affect `screenshot`, `bytes`, or `product`.
 	MainContentOnly param.Opt[bool] `json:"mainContentOnly,omitzero"`
-	// Wait for CSS animations to finish before capture. Defaults to `true` when
-	// `formats.screenshot` is `true`.
+	// Let CSS animations finish before capture. Defaults to `true` for screenshots.
 	SettleAnimations param.Opt[bool] `json:"settleAnimations,omitzero"`
-	// Browser steps to run in order before capture. Requires a paid plan. Skips the
+	// Browser steps to run, in order, before capture. Requires a paid plan. Skips the
 	// cache.
 	Actions []WebScrapeParamsSharedParamsActionUnion `json:"actions,omitzero"`
-	// Your own HTTP proxy. The page is fetched only through it and skips the cache.
-	// Cannot be combined with `country`, `profile`, `productParams.dedupeImages`, or
-	// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
+	// Your own HTTP proxy. The page is fetched only through it, uncached. Can't be
+	// combined with `country`, `profile`, `productParams.dedupeImages`, or prebuilt
+	// parsers other than `emails`, `phone-numbers`, and `links`.
 	CustomProxy WebScrapeParamsSharedParamsCustomProxy `json:"customProxy,omitzero"`
 	// Remove elements matching these CSS selectors. Overrides `includeSelectors`.
 	ExcludeSelectors []string `json:"excludeSelectors,omitzero"`
-	// HTTP headers to send to the target site. Requests with headers skip the cache.
+	// HTTP headers to send to the site. Skips the cache.
 	Headers map[string]string `json:"headers,omitzero"`
-	// Which iframes to inline in HTML and text outputs. Screenshots always show
-	// visible frames. `auto` inlines only iframes that hold page content, such as
-	// same-site documents, framesets, job boards, forms, and embedded documents, and
-	// skips ads and widgets. `true` inlines every iframe; `false` inlines none.
+	// Which iframes to include in HTML and text outputs. `auto` includes the ones that
+	// hold page content and skips ads and widgets. `true` includes every iframe;
+	// `false` includes none.
 	IncludeFrames WebScrapeParamsSharedParamsIncludeFramesUnion `json:"includeFrames,omitzero"`
 	// Keep only elements matching these CSS selectors.
 	IncludeSelectors []string `json:"includeSelectors,omitzero"`
@@ -3908,18 +3866,17 @@ type WebScrapeParamsSharedParams struct {
 	Parsers WebScrapeParamsSharedParamsParsers `json:"parsers,omitzero"`
 	// Scrape as a signed-in user. Create a profile with `type: "new"` and your
 	// credentials, then reuse it with `type: "existing"`. Requires a paid plan and an
-	// HTTPS URL. Profiles keep their session between requests, skip the cache, and
-	// cannot be combined with ZDR, custom headers, `formats.bytes`, or prebuilt
-	// parsers other than `emails`, `phone-numbers`, and `links`.
+	// HTTPS URL. Can't be combined with ZDR, custom headers, `formats.bytes`, or
+	// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
 	Profile WebScrapeParamsSharedParamsProfileUnion `json:"profile,omitzero"`
-	// Emulate a light or dark color scheme.
+	// View the page in light or dark mode.
 	//
 	// Any of "light", "dark".
 	Theme string `json:"theme,omitzero"`
-	// Browser viewport in pixels. Defaults to 1920 × 1080. If you pass `viewport`, a
-	// missing `width` defaults to 1440 and a missing `height` to 900.
+	// Browser window size in pixels. Defaults to 1920 × 1080. If you set only one
+	// side, `width` defaults to 1440 and `height` to 900.
 	Viewport WebScrapeParamsSharedParamsViewport `json:"viewport,omitzero"`
-	// Time to wait after actions, in milliseconds, or a CSS selector to wait for.
+	// Time to wait before capture, in milliseconds, or a CSS selector to wait for.
 	// Defaults to 500 ms, or 2000 ms when `includeFrames` is `true` or the URL ends in
 	// `.xml`.
 	WaitFor WebScrapeParamsSharedParamsWaitForUnion `json:"waitFor,omitzero"`
@@ -4084,9 +4041,9 @@ func (r *WebScrapeParamsSharedParamsActionWaitFor) UnmarshalJSON(data []byte) er
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Your own HTTP proxy. The page is fetched only through it and skips the cache.
-// Cannot be combined with `country`, `profile`, `productParams.dedupeImages`, or
-// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
+// Your own HTTP proxy. The page is fetched only through it, uncached. Can't be
+// combined with `country`, `profile`, `productParams.dedupeImages`, or prebuilt
+// parsers other than `emails`, `phone-numbers`, and `links`.
 //
 // The properties Host, Port are required.
 type WebScrapeParamsSharedParamsCustomProxy struct {
@@ -4150,14 +4107,14 @@ func (r *WebScrapeParamsSharedParamsParsers) UnmarshalJSON(data []byte) error {
 
 // Page range, OCR, and page markers for PDFs.
 type WebScrapeParamsSharedParamsParsersPdf struct {
-	// Last page to parse. Defaults to the last page. Must be at least `startPage`.
+	// Last page to parse. Defaults to the end of the document.
 	EndPage param.Opt[int64] `json:"endPage,omitzero"`
-	// Start each PDF page in the Markdown with a `<!-- page N -->` line, where `N` is
-	// the original 1-based page number. These responses are never served from cache.
+	// Start each PDF page with a `<!-- page N -->` marker, where `N` is the original
+	// page number. Skips the cache.
 	IncludeNumberedPages param.Opt[bool] `json:"includeNumberedPages,omitzero"`
 	// First page to parse, starting at 1.
 	StartPage param.Opt[int64] `json:"startPage,omitzero"`
-	// Set to `auto` to read scanned pages with OCR. Adds 1 credit per page read.
+	// `auto` reads scanned pages with OCR. Adds 1 credit per page read.
 	//
 	// Any of "off", "auto".
 	Ocr string `json:"ocr,omitzero"`
@@ -4244,8 +4201,8 @@ func (r *WebScrapeParamsSharedParamsProfileNew) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Browser viewport in pixels. Defaults to 1920 × 1080. If you pass `viewport`, a
-// missing `width` defaults to 1440 and a missing `height` to 900.
+// Browser window size in pixels. Defaults to 1920 × 1080. If you set only one
+// side, `width` defaults to 1440 and `height` to 900.
 type WebScrapeParamsSharedParamsViewport struct {
 	// Browser viewport height in pixels.
 	Height param.Opt[int64] `json:"height,omitzero"`
@@ -4278,17 +4235,16 @@ func (u *WebScrapeParamsSharedParamsWaitForUnion) UnmarshalJSON(data []byte) err
 	return apijson.UnmarshalRoot(data, u)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type WebScrapeParamsTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial. `return-partial` requires at
-	// least 5000 ms. On `POST /web/scrape`, an output that is not ready in time fails
-	// with `REQUEST_TIMEOUT` inside a 200 response under either behavior; 408 means
-	// the whole request could not respond by the deadline.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time. `return-partial` requires at least 5000 ms. On `POST /web/scrape`, a
+	// single late output fails with `REQUEST_TIMEOUT` inside a 200 response either
+	// way.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -4320,15 +4276,15 @@ const (
 
 type WebScreenshotParams struct {
 	// Maximum age of a cached result, in milliseconds. `0` always fetches fresh.
-	// Defaults to 1 day (86400000 ms). Maximum: 30 days (2592000000 ms).
+	// Defaults to 1 day.
 	MaxAgeMs param.Opt[int64] `query:"maxAgeMs,omitzero" json:"-"`
 	// Return the viewport-sized slice of the full page that starts this many pixels
 	// from the top. Step by the viewport height, such as `0`, `1080`, `2160`, to walk
 	// a long page. The last slice can be shorter. Overrides `fullScreenshot`.
 	ScrollOffset param.Opt[int64] `query:"scrollOffset,omitzero" json:"-"`
 	// Time to wait after the page loads before capturing, in milliseconds. `0` waits
-	// 500 ms. `timeoutOpts.milliseconds` must be at least `waitForMs` plus 10000 ms,
-	// or the request fails with `TIMEOUT_TOO_SHORT_FOR_WAIT`.
+	// 500 ms. `timeoutOpts.milliseconds` must be at least 10000 ms longer, or the
+	// request fails with `TIMEOUT_TOO_SHORT_FOR_WAIT`.
 	WaitForMs param.Opt[int64] `query:"waitForMs,omitzero" json:"-"`
 	// Dismiss cookie banners and close other popups and overlays before capture.
 	ClearPopups param.Opt[bool] `query:"clearPopups,omitzero" json:"-"`
@@ -4340,7 +4296,7 @@ type WebScreenshotParams struct {
 	Domain param.Opt[string] `query:"domain,omitzero" json:"-"`
 	// Dismiss cookie consent banners before capture.
 	HandleCookiePopup param.Opt[bool] `query:"handleCookiePopup,omitzero" json:"-"`
-	// Emulate a light or dark color scheme.
+	// View the page in light or dark mode.
 	//
 	// Any of "light", "dark".
 	ColorScheme WebScreenshotParamsColorScheme `query:"colorScheme,omitzero" json:"-"`
@@ -4377,10 +4333,10 @@ type WebScreenshotParams struct {
 	// Any of "login", "signup", "blog", "careers", "pricing", "terms", "privacy",
 	// "contact".
 	Page WebScreenshotParamsPage `query:"page,omitzero" json:"-"`
-	// Comma-separated labels for this request, such as `production,team-alpha`. Filter
-	// usage and request logs by them.
+	// Comma-separated labels, such as `production,team-alpha`. Filter usage and logs
+	// by them.
 	Tags []string `query:"tags,omitzero" json:"-"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts WebScreenshotParamsTimeoutOpts `query:"timeoutOpts,omitzero" json:"-"`
 	// Browser viewport size in pixels.
 	Viewport WebScreenshotParamsViewport `query:"viewport,omitzero" json:"-"`
@@ -4400,7 +4356,7 @@ func (r WebScreenshotParams) URLQuery() (v url.Values, err error) {
 	})
 }
 
-// Emulate a light or dark color scheme.
+// View the page in light or dark mode.
 type WebScreenshotParamsColorScheme string
 
 const (
@@ -4641,17 +4597,16 @@ const (
 	WebScreenshotParamsPageContact WebScreenshotParamsPage = "contact"
 )
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type WebScreenshotParamsTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `query:"milliseconds" api:"required" json:"-"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial. `return-partial` requires at
-	// least 5000 ms. On `POST /web/scrape`, an output that is not ready in time fails
-	// with `REQUEST_TIMEOUT` inside a 200 response under either behavior; 408 means
-	// the whole request could not respond by the deadline.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time. `return-partial` requires at least 5000 ms. On `POST /web/scrape`, a
+	// single late output fails with `REQUEST_TIMEOUT` inside a 200 response either
+	// way.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `query:"behavior,omitzero" json:"-"`
@@ -4702,9 +4657,8 @@ type WebSearchParams struct {
 	DescriptionMaxCharacters param.Opt[int64] `json:"descriptionMaxCharacters,omitzero"`
 	// Number of results to return.
 	NumResults param.Opt[int64] `json:"numResults,omitzero"`
-	// Return passages from each result page relevant to the top-level `query`; this
-	// object only configures the output. Pages are read with the `markdownOptions`
-	// settings.
+	// Return the passages of each result that match the top-level `query`. Pages are
+	// read with the `markdownOptions` settings.
 	HighlightsOptions WebSearchParamsHighlightsOptions `json:"highlightsOptions,omitzero"`
 	// Scrape each result page to Markdown. Set `enabled` to `true` to turn it on.
 	MarkdownOptions WebSearchParamsMarkdownOptions `json:"markdownOptions,omitzero"`
@@ -4742,14 +4696,13 @@ type WebSearchParams struct {
 	// Languages to return results in, as BCP 47 codes such as `en` or `de`, or `all`
 	// for any language.
 	Languages WebSearchParamsLanguagesUnion `json:"languages,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts WebSearchParamsTimeoutOpts `json:"timeoutOpts,omitzero"`
 	// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
 	// your organization has ZDR.
@@ -5023,9 +4976,8 @@ const (
 	WebSearchParamsFreshnessLastYear    WebSearchParamsFreshness = "last_year"
 )
 
-// Return passages from each result page relevant to the top-level `query`; this
-// object only configures the output. Pages are read with the `markdownOptions`
-// settings.
+// Return the passages of each result that match the top-level `query`. Pages are
+// read with the `markdownOptions` settings.
 type WebSearchParamsHighlightsOptions struct {
 	// Return relevant passages for each result. Adds 1 credit per 10 results.
 	Enabled param.Opt[bool] `json:"enabled,omitzero"`
@@ -5069,8 +5021,7 @@ const (
 // Scrape each result page to Markdown. Set `enabled` to `true` to turn it on.
 type WebSearchParamsMarkdownOptions struct {
 	// Maximum age of a cached result, in milliseconds. `0` always fetches fresh.
-	// Defaults to 180 days (15552000000 ms) with Markdown, or 365 days (31536000000
-	// ms) with highlights only.
+	// Defaults to 180 days with Markdown, or 365 days with highlights only.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
 	// Time to wait after each result page loads before reading it, in milliseconds.
 	// `0` waits 500 ms. Helps with JavaScript-heavy pages.
@@ -5086,14 +5037,13 @@ type WebSearchParamsMarkdownOptions struct {
 	ShortenBase64Images param.Opt[bool] `json:"shortenBase64Images,omitzero"`
 	// Keep only the main content, without navigation, headers, footers, or sidebars.
 	UseMainContentOnly param.Opt[bool] `json:"useMainContentOnly,omitzero"`
-	// Which iframe contents to include in the Markdown. `auto` inlines only iframes
-	// that hold page content, such as same-site documents, framesets, job boards,
-	// forms, and embedded documents, and skips ads and widgets. `true` inlines every
-	// iframe; `false` inlines none.
+	// Which iframe contents to include in the Markdown. `auto` includes the ones that
+	// hold page content and skips ads and widgets. `true` includes every iframe;
+	// `false` includes none.
 	IncludeFrames WebSearchParamsMarkdownOptionsIncludeFramesUnion `json:"includeFrames,omitzero"`
 	// Whether to parse PDFs and which pages to read.
 	Pdf WebSearchParamsMarkdownOptionsPdf `json:"pdf,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts WebSearchParamsMarkdownOptionsTimeoutOpts `json:"timeoutOpts,omitzero"`
 	paramObj
 }
@@ -5132,7 +5082,7 @@ const (
 
 // Whether to parse PDFs and which pages to read.
 type WebSearchParamsMarkdownOptionsPdf struct {
-	// Last page to parse. Defaults to the last page. Must be at least `start`.
+	// Last page to parse. Defaults to the end of the document.
 	End param.Opt[int64] `json:"end,omitzero"`
 	// Parse PDF results. When `false`, PDF results fail with `WEBSITE_ACCESS_ERROR`.
 	ShouldParse param.Opt[bool] `json:"shouldParse,omitzero"`
@@ -5149,17 +5099,16 @@ func (r *WebSearchParamsMarkdownOptionsPdf) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type WebSearchParamsMarkdownOptionsTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial. `return-partial` requires at
-	// least 5000 ms. On `POST /web/scrape`, an output that is not ready in time fails
-	// with `REQUEST_TIMEOUT` inside a 200 response under either behavior; 408 means
-	// the whole request could not respond by the deadline.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time. `return-partial` requires at least 5000 ms. On `POST /web/scrape`, a
+	// single late output fails with `REQUEST_TIMEOUT` inside a 200 response either
+	// way.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -5180,14 +5129,14 @@ func init() {
 	)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type WebSearchParamsTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -5221,17 +5170,16 @@ type WebWebCrawlMdParams struct {
 	// Start URL, including `http://` or `https://`.
 	URL string `json:"url" api:"required" format:"uri"`
 	// Maximum age of a cached result, in milliseconds. `0` always fetches fresh.
-	// Defaults to 1 day (86400000 ms). Maximum: 30 days (2592000000 ms).
+	// Defaults to 1 day.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
-	// Time to wait after each page loads before reading it, in milliseconds. `0` waits
-	// 500 ms. `timeoutOpts.milliseconds` must be at least `waitForMs` plus 10000 ms,
-	// or the request fails with `TIMEOUT_TOO_SHORT_FOR_WAIT`.
+	// Time to wait after each page loads, in milliseconds. `timeoutOpts.milliseconds`
+	// must be at least 10000 ms longer, or the request fails with
+	// `TIMEOUT_TOO_SHORT_FOR_WAIT`.
 	WaitForMs param.Opt[int64] `json:"waitForMs,omitzero"`
-	// Never follow or scrape URLs matching this regex, even when they match
-	// `urlRegex`. The start URL is always scraped.
+	// Skip URLs matching this regex, even when they match `urlRegex`. The start URL is
+	// always scraped.
 	ExcludeURLRegex param.Opt[string] `json:"excludeUrlRegex,omitzero"`
-	// Follow links to subdomains of the start URL's domain, such as `docs.example.com`
-	// from `example.com`. `www` and the apex domain always count as the same site.
+	// Follow links to subdomains, such as `docs.example.com` from `example.com`.
 	FollowSubdomains param.Opt[bool] `json:"followSubdomains,omitzero"`
 	// Include image references in the Markdown (`html-conversion` only).
 	IncludeImages param.Opt[bool] `json:"includeImages,omitzero"`
@@ -5242,16 +5190,14 @@ type WebWebCrawlMdParams struct {
 	MaxDepth param.Opt[int64] `json:"maxDepth,omitzero"`
 	// Maximum number of pages to crawl.
 	MaxPages param.Opt[int64] `json:"maxPages,omitzero"`
-	// Wait briefly for CSS animations and transitions to settle before reading each
-	// page.
+	// Let CSS animations and transitions settle before reading each page.
 	SettleAnimations param.Opt[bool] `json:"settleAnimations,omitzero"`
 	// Shorten inline base64 image data (`html-conversion` only).
 	ShortenBase64Images param.Opt[bool] `json:"shortenBase64Images,omitzero"`
-	// Soft time budget for the crawl, in milliseconds. When it runs out, the crawl
-	// returns the pages collected so far. Larger values are capped at 110 seconds.
+	// Time budget for the crawl, in milliseconds. When it runs out, you get the pages
+	// collected so far.
 	StopAfterMs param.Opt[int64] `json:"stopAfterMs,omitzero"`
-	// Only follow and scrape URLs matching this regex. A prefix pattern of the form
-	// `^<start URL>` also follows a redirect of the start page.
+	// Only crawl URLs matching this regex.
 	URLRegex param.Opt[string] `json:"urlRegex,omitzero"`
 	// Keep only the main content, without navigation, headers, footers, or sidebars.
 	UseMainContentOnly param.Opt[bool] `json:"useMainContentOnly,omitzero"`
@@ -5278,29 +5224,27 @@ type WebWebCrawlMdParams struct {
 	// "tj", "tl", "tm", "tn", "tr", "tt", "tw", "tz", "ua", "ug", "us", "uy", "uz",
 	// "vc", "ve", "vg", "vi", "vn", "ye", "yt", "za", "zm", "zw".
 	Country WebWebCrawlMdParamsCountry `json:"country,omitzero"`
-	// Your own HTTP proxy. Pages are fetched only through it and skip the cache.
-	// Cannot be combined with `country`.
+	// Your own HTTP proxy. Every page is fetched only through it, uncached. Can't be
+	// combined with `country`.
 	CustomProxy WebWebCrawlMdParamsCustomProxy `json:"customProxy,omitzero"`
-	// Which iframe contents to include in each page's Markdown. `auto` inlines only
-	// iframes that hold page content, such as same-site documents, framesets, job
-	// boards, forms, and embedded documents, and skips ads and widgets. `true` inlines
-	// every iframe; `false` inlines none.
+	// Which iframes to include in each page's Markdown. `auto` includes the ones that
+	// hold page content and skips ads and widgets. `true` includes every iframe;
+	// `false` includes none.
 	IncludeFrames WebWebCrawlMdParamsIncludeFramesUnion `json:"includeFrames,omitzero"`
 	// Whether to parse PDFs and which pages to read.
 	Pdf WebWebCrawlMdParamsPdf `json:"pdf,omitzero"`
-	// Access policy IDs to apply; each URL must pass all of them. Requires access
-	// policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply. A URL must pass all of them. Access policies
+	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Markdown sources in order of preference: `html-conversion` converts the page
-	// HTML, `markdown-direct` uses Markdown the site publishes.
+	// Where to get the Markdown, in order of preference. `html-conversion` converts
+	// the page; `markdown-direct` uses Markdown the site publishes.
 	//
 	// Any of "html-conversion", "markdown-direct".
 	SourcePreference []string `json:"sourcePreference,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts WebWebCrawlMdParamsTimeoutOpts `json:"timeoutOpts,omitzero"`
 	// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
 	// your organization has ZDR.
@@ -5528,8 +5472,8 @@ const (
 	WebWebCrawlMdParamsCountryZw WebWebCrawlMdParamsCountry = "zw"
 )
 
-// Your own HTTP proxy. Pages are fetched only through it and skip the cache.
-// Cannot be combined with `country`.
+// Your own HTTP proxy. Every page is fetched only through it, uncached. Can't be
+// combined with `country`.
 //
 // The properties Host, Port are required.
 type WebWebCrawlMdParamsCustomProxy struct {
@@ -5578,12 +5522,12 @@ const (
 
 // Whether to parse PDFs and which pages to read.
 type WebWebCrawlMdParamsPdf struct {
-	// Last page to parse. Defaults to the last page. Must be at least `start`.
+	// Last page to parse. Defaults to the end of the document.
 	End param.Opt[int64] `json:"end,omitzero"`
 	// Read scanned PDF pages with OCR. Pages that already have text are kept as is.
 	Ocr param.Opt[bool] `json:"ocr,omitzero"`
-	// Parse PDF pages. When `false`, PDFs are left out of the results and not counted
-	// as failures.
+	// Parse PDFs. When `false`, PDFs are left out of the results and don't count as
+	// failures.
 	ShouldParse param.Opt[bool] `json:"shouldParse,omitzero"`
 	// First page to parse, starting at 1.
 	Start param.Opt[int64] `json:"start,omitzero"`
@@ -5598,14 +5542,14 @@ func (r *WebWebCrawlMdParamsPdf) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type WebWebCrawlMdParamsTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`

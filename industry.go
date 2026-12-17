@@ -16,7 +16,7 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/packages/respjson"
 )
 
-// Extract structured data, competitors, and fonts from any website.
+// Turn websites into structured data, competitor lists, and font files.
 //
 // IndustryService contains methods and other services that help with interacting
 // with the context.dev API.
@@ -37,7 +37,8 @@ func NewIndustryService(opts ...option.RequestOption) (r IndustryService) {
 	return
 }
 
-// Classify a company into NAICS industry codes.
+// Turn a company's domain or name into NAICS industry codes, with a confidence
+// level for each.
 //
 // Deprecated: deprecated
 func (r *IndustryService) GetNaics(ctx context.Context, query IndustryGetNaicsParams, opts ...option.RequestOption) (res *IndustryGetNaicsResponse, err error) {
@@ -47,7 +48,8 @@ func (r *IndustryService) GetNaics(ctx context.Context, query IndustryGetNaicsPa
 	return res, err
 }
 
-// Classify a company into SIC industry codes.
+// Turn a company's domain or name into SIC industry codes, with a confidence level
+// for each. Choose the original 1987 codes or the latest SEC list.
 //
 // Deprecated: deprecated
 func (r *IndustryService) GetSic(ctx context.Context, query IndustryGetSicParams, opts ...option.RequestOption) (res *IndustryGetSicResponse, err error) {
@@ -61,18 +63,17 @@ type IndustryGetNaicsResponse struct {
 	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
 	// support.
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
-	// Array of NAICS codes and titles.
+	// NAICS codes for the company.
 	Codes []IndustryGetNaicsResponseCode `json:"codes"`
-	// Domain found for the brand
+	// Domain of the company.
 	Domain string `json:"domain"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata IndustryGetNaicsResponseKeyMetadata `json:"key_metadata"`
-	// True when the timeout ended processing and this response contains only usable
-	// results completed so far. Unfinished results are omitted.
+	// `true` when time ran out, so only the results that finished are included.
 	Partial bool `json:"partial"`
 	// Always `ok` on success.
 	Status string `json:"status"`
-	// Industry classification type, for naics api it will be `naics`
+	// Always `naics`.
 	Type string `json:"type"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -95,13 +96,13 @@ func (r *IndustryGetNaicsResponse) UnmarshalJSON(data []byte) error {
 }
 
 type IndustryGetNaicsResponseCode struct {
-	// NAICS code
+	// NAICS code.
 	Code string `json:"code" api:"required"`
-	// Confidence level for how well this NAICS code matches the company description
+	// How well this code fits the company.
 	//
 	// Any of "high", "medium", "low".
 	Confidence string `json:"confidence" api:"required"`
-	// NAICS title
+	// Title of the NAICS code.
 	Name string `json:"name" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -144,24 +145,21 @@ type IndustryGetSicResponse struct {
 	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
 	// support.
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
-	// Echoes back which SIC dataset was used to classify the brand.
+	// SIC list used for this result.
 	//
 	// Any of "original_sic", "latest_sec".
 	Classification IndustryGetSicResponseClassification `json:"classification"`
-	// Array of SIC codes with confidence scores. Extra fields depend on the requested
-	// classification: `original_sic` results include `majorGroup` and
-	// `majorGroupName`; `latest_sec` results include `office`.
+	// SIC codes for the company.
 	Codes []IndustryGetSicResponseCode `json:"codes"`
-	// Domain found for the brand
+	// Domain of the company.
 	Domain string `json:"domain"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata IndustryGetSicResponseKeyMetadata `json:"key_metadata"`
-	// True when the timeout ended processing and this response contains only usable
-	// results completed so far. Unfinished results are omitted.
+	// `true` when time ran out, so only the results that finished are included.
 	Partial bool `json:"partial"`
 	// Always `ok` on success.
 	Status string `json:"status"`
-	// Industry classification type, for sic api it will be `sic`
+	// Always `sic`.
 	Type string `json:"type"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -184,7 +182,7 @@ func (r *IndustryGetSicResponse) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Echoes back which SIC dataset was used to classify the brand.
+// SIC list used for this result.
 type IndustryGetSicResponseClassification string
 
 const (
@@ -193,22 +191,20 @@ const (
 )
 
 type IndustryGetSicResponseCode struct {
-	// SIC code (4-digit).
+	// Four-digit SIC code.
 	Code string `json:"code" api:"required"`
-	// Confidence level for how well this SIC code matches the company description.
+	// How well this code fits the company.
 	//
 	// Any of "high", "medium", "low".
 	Confidence string `json:"confidence" api:"required"`
-	// SIC industry title.
+	// Title of the SIC code.
 	Name string `json:"name" api:"required"`
-	// 2-digit major group identifier (the leading two digits of the code). Only
-	// present when `classification` is `original_sic`.
-	MajorGroup string `json:"majorGroup"`
-	// Description of the 2-digit major group. Only present when `classification` is
+	// Two-digit major group, from the first two digits of the code. Only with
 	// `original_sic`.
+	MajorGroup string `json:"majorGroup"`
+	// Name of the major group. Only with `original_sic`.
 	MajorGroupName string `json:"majorGroupName"`
-	// SEC review office responsible for filings under this code. Only present when
-	// `classification` is `latest_sec`.
+	// SEC office that reviews filings under this code. Only with `latest_sec`.
 	Office string `json:"office"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -251,19 +247,16 @@ func (r *IndustryGetSicResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 }
 
 type IndustryGetNaicsParams struct {
-	// Brand domain or title to retrieve NAICS code for. If a valid domain is provided,
-	// it will be used for classification, otherwise, we will search for the brand
-	// using the provided title.
+	// Domain or name of the company to classify.
 	Input string `query:"input" api:"required" json:"-"`
-	// Maximum number of NAICS codes to return. Must be between 1 and 10. Defaults
-	// to 5.
+	// Maximum number of codes to return, from 1 to 10. Defaults to 5.
 	MaxResults param.Opt[int64] `query:"maxResults,omitzero" json:"-"`
-	// Minimum number of NAICS codes to return. Must be at least 1. Defaults to 1.
+	// Minimum number of codes to return. Defaults to 1.
 	MinResults param.Opt[int64] `query:"minResults,omitzero" json:"-"`
-	// Comma-separated labels for this request, such as `production,team-alpha`. Filter
-	// usage and request logs by them.
+	// Comma-separated labels, such as `production,team-alpha`. Filter usage and logs
+	// by them.
 	Tags []string `query:"tags,omitzero" json:"-"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts IndustryGetNaicsParamsTimeoutOpts `query:"timeoutOpts,omitzero" json:"-"`
 	// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
 	// your organization has ZDR.
@@ -281,14 +274,14 @@ func (r IndustryGetNaicsParams) URLQuery() (v url.Values, err error) {
 	})
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type IndustryGetNaicsParamsTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `query:"milliseconds" api:"required" json:"-"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `query:"behavior,omitzero" json:"-"`
@@ -314,20 +307,18 @@ const (
 )
 
 type IndustryGetSicParams struct {
-	// Brand domain or title to retrieve SIC code for. If a valid domain is provided,
-	// it will be used for classification, otherwise, we will search for the brand
-	// using the provided title.
+	// Domain or name of the company to classify.
 	Input string `query:"input" api:"required" json:"-"`
-	// Maximum number of SIC codes to return. Must be between 1 and 10. Defaults to 5.
+	// Maximum number of codes to return, from 1 to 10. Defaults to 5.
 	MaxResults param.Opt[int64] `query:"maxResults,omitzero" json:"-"`
-	// Minimum number of SIC codes to return. Must be at least 1. Defaults to 1.
+	// Minimum number of codes to return. Defaults to 1.
 	MinResults param.Opt[int64] `query:"minResults,omitzero" json:"-"`
-	// Comma-separated labels for this request, such as `production,team-alpha`. Filter
-	// usage and request logs by them.
+	// Comma-separated labels, such as `production,team-alpha`. Filter usage and logs
+	// by them.
 	Tags []string `query:"tags,omitzero" json:"-"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts IndustryGetSicParamsTimeoutOpts `query:"timeoutOpts,omitzero" json:"-"`
-	// SIC dataset: `original_sic` (1987) or `latest_sec` (current SEC list).
+	// SIC list to use: `original_sic` (1987) or `latest_sec` (the current SEC list).
 	//
 	// Any of "original_sic", "latest_sec".
 	Type IndustryGetSicParamsType `query:"type,omitzero" json:"-"`
@@ -347,14 +338,14 @@ func (r IndustryGetSicParams) URLQuery() (v url.Values, err error) {
 	})
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type IndustryGetSicParamsTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `query:"milliseconds" api:"required" json:"-"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `query:"behavior,omitzero" json:"-"`
@@ -370,7 +361,7 @@ func (r IndustryGetSicParamsTimeoutOpts) URLQuery() (v url.Values, err error) {
 	})
 }
 
-// SIC dataset: `original_sic` (1987) or `latest_sec` (current SEC list).
+// SIC list to use: `original_sic` (1987) or `latest_sec` (the current SEC list).
 type IndustryGetSicParamsType string
 
 const (

@@ -21,7 +21,8 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/shared/constant"
 )
 
-// Inspect and retry batch and monitor webhook deliveries.
+// See every webhook delivery for your batches and monitors, and resend the ones
+// you missed.
 //
 // WebhookDeliveryService contains methods and other services that help with
 // interacting with the context.dev API.
@@ -42,7 +43,8 @@ func NewWebhookDeliveryService(opts ...option.RequestOption) (r WebhookDeliveryS
 	return
 }
 
-// Retrieve a webhook delivery's status, retry settings, and most recent attempt.
+// Find out whether a webhook arrived, what happened on the last attempt, and when
+// the next retry is due.
 func (r *WebhookDeliveryService) Get(ctx context.Context, deliveryID string, query WebhookDeliveryGetParams, opts ...option.RequestOption) (res *WebhookDeliveryGetResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if deliveryID == "" {
@@ -54,8 +56,8 @@ func (r *WebhookDeliveryService) Get(ctx context.Context, deliveryID string, que
 	return res, err
 }
 
-// List webhook deliveries for your batches or monitors from the last 30 days,
-// newest first. Filter by source, status, or creation time.
+// See every webhook sent for your batches or monitors in the last 30 days, newest
+// first. Filter by source, status, or time.
 func (r *WebhookDeliveryService) List(ctx context.Context, body WebhookDeliveryListParams, opts ...option.RequestOption) (res *WebhookDeliveryListResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "webhooks/deliveries"
@@ -63,7 +65,8 @@ func (r *WebhookDeliveryService) List(ctx context.Context, body WebhookDeliveryL
 	return res, err
 }
 
-// List a webhook delivery's attempts, newest first.
+// See every attempt to deliver a webhook, newest first, with the status code or
+// error from your endpoint.
 func (r *WebhookDeliveryService) ListAttempts(ctx context.Context, deliveryID string, query WebhookDeliveryListAttemptsParams, opts ...option.RequestOption) (res *WebhookDeliveryListAttemptsResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if deliveryID == "" {
@@ -75,8 +78,8 @@ func (r *WebhookDeliveryService) ListAttempts(ctx context.Context, deliveryID st
 	return res, err
 }
 
-// Resend a delivery's original payload to the source's current webhook URL, signed
-// with its current secret. Available for 7 days after the event.
+// Missed a webhook? Resend the original payload to your current URL, signed with
+// your current secret. Available for 7 days after the event.
 func (r *WebhookDeliveryService) Retry(ctx context.Context, deliveryID string, params WebhookDeliveryRetryParams, opts ...option.RequestOption) (res *WebhookDeliveryRetryResponse, err error) {
 	if !param.IsOmitted(params.IdempotencyKey) {
 		opts = append(opts, option.WithHeader("Idempotency-Key", fmt.Sprintf("%v", params.IdempotencyKey.Value)))
@@ -103,8 +106,7 @@ type Attempt struct {
 	// When the attempt started.
 	StartedAt time.Time `json:"started_at" api:"required" format:"date-time"`
 	// What started the attempt: `initial` is the first send, `automatic` is a
-	// scheduled retry, and `manual` came from
-	// `POST /webhooks/deliveries/{delivery_id}/retry`.
+	// scheduled retry, and `manual` is a retry you requested.
 	//
 	// Any of "initial", "automatic", "manual".
 	Trigger AttemptTrigger `json:"trigger" api:"required"`
@@ -152,8 +154,7 @@ func (r *AttemptError) UnmarshalJSON(data []byte) error {
 }
 
 // What started the attempt: `initial` is the first send, `automatic` is a
-// scheduled retry, and `manual` came from
-// `POST /webhooks/deliveries/{delivery_id}/retry`.
+// scheduled retry, and `manual` is a retry you requested.
 type AttemptTrigger string
 
 const (
@@ -174,8 +175,8 @@ type Delivery struct {
 	// Any of "batch.completed", "batch.failed", "batch.cancelled", "change.detected",
 	// "run.completed".
 	Event DeliveryEvent `json:"event" api:"required"`
-	// Event ID, sent as `X-Context-Id` and as `id` in the payload. It stays the same
-	// across retries, so use it to deduplicate.
+	// Event ID, also sent as `X-Context-Id`. Stays the same across retries, so you can
+	// deduplicate with it.
 	EventID string `json:"event_id" api:"required"`
 	// Most recent attempt. `null` before the first attempt.
 	LastAttempt Attempt `json:"last_attempt" api:"required"`
@@ -189,10 +190,9 @@ type Delivery struct {
 	RetryExpiresAt time.Time `json:"retry_expires_at" api:"required" format:"date-time"`
 	// Batch or monitor run that produced the event.
 	Source DeliverySourceUnion `json:"source" api:"required"`
-	// Delivery state. `pending` is waiting for an attempt, `delivering` has an attempt
-	// in progress, `retrying` is waiting for an automatic retry, `delivered` was
-	// acknowledged with a 2xx, `failed` has no automatic retries left, and `cancelled`
-	// means the source or its webhook was removed.
+	// `pending` is waiting to send, `delivering` is in progress, `retrying` is waiting
+	// for an automatic retry, `delivered` got a 2xx, `failed` has no automatic retries
+	// left, and `cancelled` lost its source or webhook.
 	//
 	// Any of "pending", "delivering", "retrying", "delivered", "failed", "cancelled".
 	Status DeliveryStatus `json:"status" api:"required"`
@@ -341,10 +341,9 @@ func (r *DeliverySourceMonitor) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Delivery state. `pending` is waiting for an attempt, `delivering` has an attempt
-// in progress, `retrying` is waiting for an automatic retry, `delivered` was
-// acknowledged with a 2xx, `failed` has no automatic retries left, and `cancelled`
-// means the source or its webhook was removed.
+// `pending` is waiting to send, `delivering` is in progress, `retrying` is waiting
+// for an automatic retry, `delivered` got a 2xx, `failed` has no automatic retries
+// left, and `cancelled` lost its source or webhook.
 type DeliveryStatus string
 
 const (
@@ -376,10 +375,9 @@ type DeliverySummary struct {
 	RetryExpiresAt time.Time `json:"retry_expires_at" api:"required" format:"date-time"`
 	// Batch or monitor run that produced the event.
 	Source DeliverySummarySourceUnion `json:"source" api:"required"`
-	// Delivery state. `pending` is waiting for an attempt, `delivering` has an attempt
-	// in progress, `retrying` is waiting for an automatic retry, `delivered` was
-	// acknowledged with a 2xx, `failed` has no automatic retries left, and `cancelled`
-	// means the source or its webhook was removed.
+	// `pending` is waiting to send, `delivering` is in progress, `retrying` is waiting
+	// for an automatic retry, `delivered` got a 2xx, `failed` has no automatic retries
+	// left, and `cancelled` lost its source or webhook.
 	//
 	// Any of "pending", "delivering", "retrying", "delivered", "failed", "cancelled".
 	Status DeliverySummaryStatus `json:"status" api:"required"`
@@ -525,10 +523,9 @@ func (r *DeliverySummarySourceMonitor) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Delivery state. `pending` is waiting for an attempt, `delivering` has an attempt
-// in progress, `retrying` is waiting for an automatic retry, `delivered` was
-// acknowledged with a 2xx, `failed` has no automatic retries left, and `cancelled`
-// means the source or its webhook was removed.
+// `pending` is waiting to send, `delivering` is in progress, `retrying` is waiting
+// for an automatic retry, `delivered` got a 2xx, `failed` has no automatic retries
+// left, and `cancelled` lost its source or webhook.
 type DeliverySummaryStatus string
 
 const (
@@ -731,8 +728,8 @@ func (r *WebhookDeliveryRetryResponseKeyMetadata) UnmarshalJSON(data []byte) err
 }
 
 type WebhookDeliveryGetParams struct {
-	// Comma-separated labels for this request, such as `production,team-alpha`. Filter
-	// usage and request logs by them.
+	// Comma-separated labels, such as `production,team-alpha`. Filter usage and logs
+	// by them.
 	Tags []string `query:"tags,omitzero" json:"-"`
 	paramObj
 }
@@ -781,8 +778,8 @@ type WebhookDeliveryListParamsBodyBatch struct {
 	//
 	// Any of "pending", "delivering", "retrying", "delivered", "failed", "cancelled".
 	Status string `json:"status,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
 	// List batch webhook deliveries.
 	//
@@ -821,8 +818,8 @@ type WebhookDeliveryListParamsBodyMonitor struct {
 	//
 	// Any of "pending", "delivering", "retrying", "delivered", "failed", "cancelled".
 	Status string `json:"status,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
 	// List monitor webhook deliveries.
 	//
@@ -850,8 +847,8 @@ type WebhookDeliveryListAttemptsParams struct {
 	Cursor param.Opt[string] `query:"cursor,omitzero" json:"-"`
 	// Maximum number of attempts to return per page.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
-	// Comma-separated labels for this request, such as `production,team-alpha`. Filter
-	// usage and request logs by them.
+	// Comma-separated labels, such as `production,team-alpha`. Filter usage and logs
+	// by them.
 	Tags []string `query:"tags,omitzero" json:"-"`
 	paramObj
 }
@@ -868,11 +865,10 @@ func (r WebhookDeliveryListAttemptsParams) URLQuery() (v url.Values, err error) 
 type WebhookDeliveryRetryParams struct {
 	// Resend even if the delivery already succeeded.
 	Force param.Opt[bool] `json:"force,omitzero"`
-	// Unique key for this retry. Repeating the request with the same key does not send
-	// the payload again.
+	// Unique key for this retry. Sending the same key again never resends the payload.
 	IdempotencyKey param.Opt[string] `header:"Idempotency-Key,omitzero" json:"-"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
 	paramObj
 }

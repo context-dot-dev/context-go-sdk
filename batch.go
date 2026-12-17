@@ -21,7 +21,7 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/shared/constant"
 )
 
-// Scrape up to 100,000 URLs or crawl a site asynchronously.
+// Scrape up to 100,000 URLs or crawl a whole site in one request.
 //
 // BatchService contains methods and other services that help with interacting with
 // the context.dev API.
@@ -42,9 +42,8 @@ func NewBatchService(opts ...option.RequestOption) (r BatchService) {
 	return
 }
 
-// Retrieve a batch's status, progress, and credit usage, plus links to download
-// its results once it finishes. Result files are deleted 180 days after the batch
-// finishes.
+// Track a batch as it runs: pages done, credits used, and download links when it
+// finishes. Results are kept for 180 days.
 func (r *BatchService) Get(ctx context.Context, batchID string, opts ...option.RequestOption) (res *BatchGetResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if batchID == "" {
@@ -56,8 +55,8 @@ func (r *BatchService) Get(ctx context.Context, batchID string, opts ...option.R
 	return res, err
 }
 
-// List your batches, newest first. Filter by status or tags, or search by batch
-// ID, crawl source, or tag.
+// See every batch you've run, newest first. Filter by status or tag, or search by
+// ID, start URL, or domain.
 func (r *BatchService) List(ctx context.Context, query BatchListParams, opts ...option.RequestOption) (res *BatchListResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "batch/list"
@@ -78,8 +77,8 @@ func (r *BatchService) Delete(ctx context.Context, batchID string, opts ...optio
 	return res, err
 }
 
-// Stop a batch from starting new pages. Pages already in progress finish, then the
-// batch becomes `cancelled` and unused credits are refunded.
+// Stop a batch and get your unused credits back. Pages already in progress finish
+// first.
 func (r *BatchService) Cancel(ctx context.Context, batchID string, opts ...option.RequestOption) (res *BatchCancelResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if batchID == "" {
@@ -91,9 +90,8 @@ func (r *BatchService) Cancel(ctx context.Context, batchID string, opts ...optio
 	return res, err
 }
 
-// Page through a finished batch's results as JSON. Each record's `result` has the
-// same outputs and per-format errors as `POST /web/scrape`. Results are kept for
-// 180 days after the batch finishes.
+// Read a finished batch's results as JSON, page by page, in the same shape as
+// `POST /web/scrape`. Results are kept for 180 days.
 func (r *BatchService) GetResults(ctx context.Context, batchID string, query BatchGetResultsParams, opts ...option.RequestOption) (res *BatchGetResultsResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if batchID == "" {
@@ -105,11 +103,12 @@ func (r *BatchService) GetResults(ctx context.Context, batchID string, query Bat
 	return res, err
 }
 
-// Scrape up to 100,000 URLs, or crawl a site, asynchronously with every Scrape
-// Anything format and option from `POST /web/scrape`. Poll `GET /batch/{batch_id}`
-// or pass `webhook` to be notified when the batch finishes. URLs and credits are
-// checked after the batch is accepted, so a batch that fails those checks ends as
-// `failed` with a `failure` code instead of returning an error.
+// Scrape up to 100,000 URLs or crawl a whole site in one request, with every
+// Scrape Anything format. Get a webhook when it's done.
+//
+// Pass `webhook` to get notified, or track progress with `GET /batch/{batch_id}`.
+// URLs and credits are checked after the batch is accepted, so a batch that fails
+// those checks ends as `failed` with a `failure` code.
 func (r *BatchService) Submit(ctx context.Context, params BatchSubmitParams, opts ...option.RequestOption) (res *BatchSubmitResponse, err error) {
 	if !param.IsOmitted(params.IdempotencyKey) {
 		opts = append(opts, option.WithHeader("Idempotency-Key", fmt.Sprintf("%v", params.IdempotencyKey.Value)))
@@ -141,8 +140,7 @@ func (r *PageErrorCount) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Why the batch as a whole failed. Individual page failures are counted in
-// `page_errors`.
+// Why the whole batch failed. Single page failures are counted in `page_errors`.
 type Failure struct {
 	// Machine-readable failure code, such as `stalled` or `USAGE_EXCEEDED`.
 	Code string `json:"code" api:"required"`
@@ -179,8 +177,8 @@ type CrawlControls struct {
 	// Maximum link depth. Always `0` for a sitemap crawl; `null` when a `start_url`
 	// crawl set no limit.
 	MaxDepth int64 `json:"max_depth" api:"required"`
-	// The `maxUrls` submitted with the crawl. A sitemap crawl scrapes only the URLs
-	// its sitemap lists, up to this many, so `input.reserved` can be lower.
+	// Page limit submitted with the crawl (`maxUrls`). A sitemap crawl can reserve
+	// fewer pages.
 	MaxPages int64 `json:"max_pages" api:"required"`
 	// Matchers for the pages the crawl returned. `null` when it returned every fetched
 	// page.
@@ -408,7 +406,7 @@ func (r *CrawlControlsFollowRegex) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Further pages of a paginated list, such as page 2 of a catalog.
+// More pages of a paginated list, such as page 2 of a catalog.
 type CrawlControlsFollowPagination struct {
 	// Match the further pages of a paginated list.
 	Kind constant.Pagination `json:"kind" default:"pagination"`
@@ -668,15 +666,14 @@ func (r *CrawlControlsSourceSitemap) UnmarshalJSON(data []byte) error {
 
 // Page counts from your submission.
 type Intake struct {
-	// URLs dropped because another entry resolved to the same page. Sitemap crawls
-	// report duplicates too, since sitemaps often list a page more than once.
+	// URLs dropped because they point to the same page as another entry.
 	Duplicates int64 `json:"duplicates" api:"required"`
 	// URLs rejected as invalid. `null` for a crawl.
 	Invalid int64 `json:"invalid" api:"required"`
 	// Pages accepted for scraping. `progress` counts toward this total.
 	Reserved int64 `json:"reserved" api:"required"`
-	// `true` when `reserved` is a crawl ceiling, `false` when it is an exact URL
-	// count.
+	// `true` when `reserved` is the crawl's page limit, `false` when it is an exact
+	// URL count.
 	ReservedIsCeiling bool `json:"reserved_is_ceiling" api:"required"`
 	// URLs in your list before validation and de-duplication. `null` for a crawl.
 	Submitted int64 `json:"submitted" api:"required"`
@@ -705,8 +702,7 @@ type BatchGetResponse struct {
 	Crawl CrawlControls `json:"crawl" api:"required"`
 	// Credits reserved, refunded, and charged for the batch.
 	Credits BatchGetResponseCredits `json:"credits" api:"required"`
-	// Why the batch as a whole failed. Individual page failures are counted in
-	// `page_errors`.
+	// Why the whole batch failed. Single page failures are counted in `page_errors`.
 	Failure Failure `json:"failure" api:"required"`
 	// Formats requested for each page, as submitted in `input.data.formats`.
 	Formats BatchGetResponseFormats `json:"formats" api:"required"`
@@ -726,13 +722,11 @@ type BatchGetResponse struct {
 	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
 	// support.
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
-	// Links to download the results. `null` until the batch finishes; the files are
-	// deleted 180 days after that.
+	// Links to download the results. `null` until the batch finishes. Files are
+	// deleted after 180 days.
 	Results BatchGetResponseResults `json:"results" api:"required"`
-	// Current state. `pending` batches are being validated or are waiting for a slot
-	// under your plan's concurrent batch limit, `queued` batches are ready to start,
-	// and `running` batches are scraping. `completed`, `cancelled`, and `failed` are
-	// final.
+	// `pending` is being validated or waiting for a slot, `queued` is ready to start,
+	// and `running` is scraping. `completed`, `cancelled`, and `failed` are final.
 	//
 	// Any of "pending", "queued", "running", "cancelling", "completed", "cancelled",
 	// "failed".
@@ -785,8 +779,7 @@ type BatchGetResponseCredits struct {
 	Net int64 `json:"net" api:"required"`
 	// Credits charged for OCR when the batch finishes.
 	OcrCharged int64 `json:"ocr_charged" api:"required"`
-	// Credits returned when the batch finishes, such as for failed or unattempted
-	// pages.
+	// Credits returned when the batch finishes, such as for failed or skipped pages.
 	Refunded int64 `json:"refunded" api:"required"`
 	// Credits reserved before scraping starts. `0` while `pending`.
 	Reserved int64 `json:"reserved" api:"required"`
@@ -809,11 +802,10 @@ func (r *BatchGetResponseCredits) UnmarshalJSON(data []byte) error {
 
 // Formats requested for each page, as submitted in `input.data.formats`.
 type BatchGetResponseFormats struct {
-	// Return the original HTTP response body.
+	// Return the original file or response body, untouched.
 	Bytes bool `json:"bytes"`
-	// Report whether the page changed since your last scrape of this URL with the same
-	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
-	// available with ZDR.
+	// Report whether the page changed since your last scrape. Always reads the live
+	// page, so `maxAgeMs` is ignored. Not available with ZDR.
 	Changes bool `json:"changes"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights bool `json:"highlights"`
@@ -821,17 +813,15 @@ type BatchGetResponseFormats struct {
 	HTML bool `json:"html"`
 	// Return the images found on the page.
 	Images bool `json:"images"`
-	// Return an object matching `jsonParams.schema`, extracted from the page text and
-	// embedded data such as JSON-LD, meta tags, and framework state.
+	// Return structured data that matches your own schema (`jsonParams.schema`).
 	Json bool `json:"json"`
-	// Return the page content, or a video transcript, as Markdown.
+	// Return clean Markdown of the page, or a video's transcript.
 	Markdown bool `json:"markdown"`
-	// Return the responses from URLs matching `networkParams.urls` that finished
-	// loading before the page was captured, such as the JSON behind prices. Raise
-	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
-	// the cache.
+	// Return the API responses a page loads, such as the JSON behind prices, from URLs
+	// matching `networkParams.urls`. Raise `sharedParams.waitFor` for late data. Adds
+	// 1 credit and skips the cache.
 	Network bool `json:"network"`
-	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
+	// Return fields extracted with your CSS rules or a prebuilt parser, as `parsed`.
 	Parse bool `json:"parse"`
 	// Return product details such as name, price, and availability.
 	Product bool `json:"product"`
@@ -893,8 +883,7 @@ const (
 type BatchGetResponseProgress struct {
 	// Pages that could not be scraped.
 	Failed int64 `json:"failed" api:"required"`
-	// Accepted pages not yet attempted. A link-following crawl reports `0` once it
-	// finishes, since its unused page budget is not counted.
+	// Pages not attempted yet. A link-following crawl reports `0` once it finishes.
 	Pending int64 `json:"pending" api:"required"`
 	// Pages scraped successfully.
 	Succeeded int64 `json:"succeeded" api:"required"`
@@ -914,11 +903,11 @@ func (r *BatchGetResponseProgress) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Links to download the results. `null` until the batch finishes; the files are
-// deleted 180 days after that.
+// Links to download the results. `null` until the batch finishes. Files are
+// deleted after 180 days.
 type BatchGetResponseResults struct {
 	// When these links expire, 24 hours after this response. Retrieve the batch again
-	// for fresh links.
+	// for fresh ones.
 	ExpiresAt string `json:"expires_at" api:"required"`
 	// Result files, in no particular order.
 	Files []BatchGetResponseResultsFile `json:"files" api:"required"`
@@ -960,10 +949,8 @@ func (r *BatchGetResponseResultsFile) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Current state. `pending` batches are being validated or are waiting for a slot
-// under your plan's concurrent batch limit, `queued` batches are ready to start,
-// and `running` batches are scraping. `completed`, `cancelled`, and `failed` are
-// final.
+// `pending` is being validated or waiting for a slot, `queued` is ready to start,
+// and `running` is scraping. `completed`, `cancelled`, and `failed` are final.
 type BatchGetResponseStatus string
 
 const (
@@ -1059,8 +1046,7 @@ type BatchListResponseData struct {
 	Crawl CrawlControls `json:"crawl" api:"required"`
 	// Credits reserved, refunded, and charged for the batch.
 	Credits BatchListResponseDataCredits `json:"credits" api:"required"`
-	// Why the batch as a whole failed. Individual page failures are counted in
-	// `page_errors`.
+	// Why the whole batch failed. Single page failures are counted in `page_errors`.
 	Failure Failure `json:"failure" api:"required"`
 	// Formats requested for each page, as submitted in `input.data.formats`.
 	Formats BatchListResponseDataFormats `json:"formats" api:"required"`
@@ -1075,13 +1061,11 @@ type BatchListResponseData struct {
 	PageErrors []PageErrorCount `json:"page_errors" api:"required"`
 	// Page counts so far. Check `status` to know when the batch is done.
 	Progress BatchListResponseDataProgress `json:"progress" api:"required"`
-	// Links to download the results. `null` until the batch finishes; the files are
-	// deleted 180 days after that.
+	// Links to download the results. `null` until the batch finishes. Files are
+	// deleted after 180 days.
 	Results BatchListResponseDataResults `json:"results" api:"required"`
-	// Current state. `pending` batches are being validated or are waiting for a slot
-	// under your plan's concurrent batch limit, `queued` batches are ready to start,
-	// and `running` batches are scraping. `completed`, `cancelled`, and `failed` are
-	// final.
+	// `pending` is being validated or waiting for a slot, `queued` is ready to start,
+	// and `running` is scraping. `completed`, `cancelled`, and `failed` are final.
 	//
 	// Any of "pending", "queued", "running", "cancelling", "completed", "cancelled",
 	// "failed".
@@ -1125,8 +1109,7 @@ type BatchListResponseDataCredits struct {
 	Net int64 `json:"net" api:"required"`
 	// Credits charged for OCR when the batch finishes.
 	OcrCharged int64 `json:"ocr_charged" api:"required"`
-	// Credits returned when the batch finishes, such as for failed or unattempted
-	// pages.
+	// Credits returned when the batch finishes, such as for failed or skipped pages.
 	Refunded int64 `json:"refunded" api:"required"`
 	// Credits reserved before scraping starts. `0` while `pending`.
 	Reserved int64 `json:"reserved" api:"required"`
@@ -1149,11 +1132,10 @@ func (r *BatchListResponseDataCredits) UnmarshalJSON(data []byte) error {
 
 // Formats requested for each page, as submitted in `input.data.formats`.
 type BatchListResponseDataFormats struct {
-	// Return the original HTTP response body.
+	// Return the original file or response body, untouched.
 	Bytes bool `json:"bytes"`
-	// Report whether the page changed since your last scrape of this URL with the same
-	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
-	// available with ZDR.
+	// Report whether the page changed since your last scrape. Always reads the live
+	// page, so `maxAgeMs` is ignored. Not available with ZDR.
 	Changes bool `json:"changes"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights bool `json:"highlights"`
@@ -1161,17 +1143,15 @@ type BatchListResponseDataFormats struct {
 	HTML bool `json:"html"`
 	// Return the images found on the page.
 	Images bool `json:"images"`
-	// Return an object matching `jsonParams.schema`, extracted from the page text and
-	// embedded data such as JSON-LD, meta tags, and framework state.
+	// Return structured data that matches your own schema (`jsonParams.schema`).
 	Json bool `json:"json"`
-	// Return the page content, or a video transcript, as Markdown.
+	// Return clean Markdown of the page, or a video's transcript.
 	Markdown bool `json:"markdown"`
-	// Return the responses from URLs matching `networkParams.urls` that finished
-	// loading before the page was captured, such as the JSON behind prices. Raise
-	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
-	// the cache.
+	// Return the API responses a page loads, such as the JSON behind prices, from URLs
+	// matching `networkParams.urls`. Raise `sharedParams.waitFor` for late data. Adds
+	// 1 credit and skips the cache.
 	Network bool `json:"network"`
-	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
+	// Return fields extracted with your CSS rules or a prebuilt parser, as `parsed`.
 	Parse bool `json:"parse"`
 	// Return product details such as name, price, and availability.
 	Product bool `json:"product"`
@@ -1205,8 +1185,7 @@ func (r *BatchListResponseDataFormats) UnmarshalJSON(data []byte) error {
 type BatchListResponseDataProgress struct {
 	// Pages that could not be scraped.
 	Failed int64 `json:"failed" api:"required"`
-	// Accepted pages not yet attempted. A link-following crawl reports `0` once it
-	// finishes, since its unused page budget is not counted.
+	// Pages not attempted yet. A link-following crawl reports `0` once it finishes.
 	Pending int64 `json:"pending" api:"required"`
 	// Pages scraped successfully.
 	Succeeded int64 `json:"succeeded" api:"required"`
@@ -1226,11 +1205,11 @@ func (r *BatchListResponseDataProgress) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Links to download the results. `null` until the batch finishes; the files are
-// deleted 180 days after that.
+// Links to download the results. `null` until the batch finishes. Files are
+// deleted after 180 days.
 type BatchListResponseDataResults struct {
 	// When these links expire, 24 hours after this response. Retrieve the batch again
-	// for fresh links.
+	// for fresh ones.
 	ExpiresAt string `json:"expires_at" api:"required"`
 	// Result files, in no particular order.
 	Files []BatchListResponseDataResultsFile `json:"files" api:"required"`
@@ -1445,11 +1424,10 @@ func (r *BatchCancelResponseCredits) UnmarshalJSON(data []byte) error {
 
 // Formats requested for each page, as submitted in `input.data.formats`.
 type BatchCancelResponseFormats struct {
-	// Return the original HTTP response body.
+	// Return the original file or response body, untouched.
 	Bytes bool `json:"bytes"`
-	// Report whether the page changed since your last scrape of this URL with the same
-	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
-	// available with ZDR.
+	// Report whether the page changed since your last scrape. Always reads the live
+	// page, so `maxAgeMs` is ignored. Not available with ZDR.
 	Changes bool `json:"changes"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights bool `json:"highlights"`
@@ -1457,17 +1435,15 @@ type BatchCancelResponseFormats struct {
 	HTML bool `json:"html"`
 	// Return the images found on the page.
 	Images bool `json:"images"`
-	// Return an object matching `jsonParams.schema`, extracted from the page text and
-	// embedded data such as JSON-LD, meta tags, and framework state.
+	// Return structured data that matches your own schema (`jsonParams.schema`).
 	Json bool `json:"json"`
-	// Return the page content, or a video transcript, as Markdown.
+	// Return clean Markdown of the page, or a video's transcript.
 	Markdown bool `json:"markdown"`
-	// Return the responses from URLs matching `networkParams.urls` that finished
-	// loading before the page was captured, such as the JSON behind prices. Raise
-	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
-	// the cache.
+	// Return the API responses a page loads, such as the JSON behind prices, from URLs
+	// matching `networkParams.urls`. Raise `sharedParams.waitFor` for late data. Adds
+	// 1 credit and skips the cache.
 	Network bool `json:"network"`
-	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
+	// Return fields extracted with your CSS rules or a prebuilt parser, as `parsed`.
 	Parse bool `json:"parse"`
 	// Return product details such as name, price, and availability.
 	Product bool `json:"product"`
@@ -2617,8 +2593,7 @@ func (r *BatchGetResultsResponseDataUnionResultKeyMetadata) UnmarshalJSON(data [
 // A page where at least one requested format succeeded. Check `result.isPartial`
 // and each format's `success` for incomplete results.
 type BatchGetResultsResponseDataOk struct {
-	// Credits charged for this page, including OCR. Cached results are priced the same
-	// as in `POST /web/scrape`.
+	// Credits charged for this page, including OCR.
 	CreditsUsed int64 `json:"credits_used" api:"required"`
 	// Scrape output, in the same shape as a `POST /web/scrape` response.
 	Result BatchGetResultsResponseDataOkResult `json:"result" api:"required"`
@@ -2654,16 +2629,15 @@ func (r *BatchGetResultsResponseDataOk) UnmarshalJSON(data []byte) error {
 
 // Scrape output, in the same shape as a `POST /web/scrape` response.
 type BatchGetResultsResponseDataOkResult struct {
-	// The original HTTP response body, unchanged by waits, actions, and filters.
+	// The original response body, untouched by waits, actions, and filters.
 	Bytes BatchGetResultsResponseDataOkResultBytes `json:"bytes" api:"required"`
 	// Cache status of this response.
 	CacheMetadata BatchGetResultsResponseDataOkResultCacheMetadata `json:"cache_metadata" api:"required"`
-	// Whether the page changed since your last scrape of this URL. Compares the page
-	// Markdown, ignoring whitespace, with your last successful scrape that had
-	// `formats.changes` on and the same content options.
+	// Whether the page's content changed since your last scrape with the same content
+	// options.
 	Changes BatchGetResultsResponseDataOkResultChanges `json:"changes" api:"required"`
-	// Relevant Markdown excerpts in page order. `[Heading]` adds context; `…` marks
-	// omitted text.
+	// Excerpts that best match your query, in page order. `[Heading]` adds context;
+	// `…` marks skipped text.
 	Highlights BatchGetResultsResponseDataOkResultHighlights `json:"highlights" api:"required"`
 	// Rendered HTML of the page, after content filters.
 	HTML BatchGetResultsResponseDataOkResultHTML `json:"html" api:"required"`
@@ -2676,7 +2650,7 @@ type BatchGetResultsResponseDataOkResult struct {
 	// Page metadata. Fields are omitted when not found.
 	Metadata BatchGetResultsResponseDataOkResultMetadata `json:"metadata" api:"required"`
 	// Responses the page loaded from URLs matching `networkParams.urls`, in arrival
-	// order. Up to 20 responses of up to 2 MiB each. `[]` when none matched.
+	// order. Up to 20, 2 MiB each.
 	Network BatchGetResultsResponseDataOkResultNetwork `json:"network" api:"required"`
 	// Fields extracted by `parseParams`. Custom rules return each field after content
 	// filters, with `null` when nothing matches (`[]` for `list` rules). Prebuilt
@@ -2691,15 +2665,14 @@ type BatchGetResultsResponseDataOkResult struct {
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
 	// Screenshot as a base64 image data URL.
 	Screenshot BatchGetResultsResponseDataOkResultScreenshot `json:"screenshot" api:"required"`
-	// Final URL after redirects and browser actions. When the site blocks the request,
-	// the URL the request reached before the block.
+	// Final URL after redirects and browser actions, or the last one reached when the
+	// site blocks the request.
 	URL string `json:"url" api:"required" format:"uri"`
-	// One outcome per action in `sharedParams.actions`, in request order. Present when
-	// actions ran. When any action is not `applied`, every requested output fails with
-	// `ACTION_FAILED` and the request is not billed.
+	// One outcome per browser action, in order. If any action isn't `applied`, every
+	// output fails with `ACTION_FAILED` and the request is free.
 	ActionsApplied []BatchGetResultsResponseDataOkResultActionsApplied `json:"actionsApplied"`
-	// `true` when at least one requested output succeeded but others failed or are
-	// incomplete. Absent otherwise.
+	// `true` when some outputs succeeded and others failed or are incomplete. Absent
+	// otherwise.
 	//
 	// Any of true.
 	IsPartial bool `json:"isPartial"`
@@ -2737,7 +2710,7 @@ func (r *BatchGetResultsResponseDataOkResult) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// The original HTTP response body, unchanged by waits, actions, and filters.
+// The original response body, untouched by waits, actions, and filters.
 type BatchGetResultsResponseDataOkResultBytes struct {
 	Data BatchGetResultsResponseDataOkResultBytesData `json:"data" api:"required"`
 	// Whether you requested this output in `formats`.
@@ -2811,9 +2784,8 @@ func (r *BatchGetResultsResponseDataOkResultCacheMetadata) UnmarshalJSON(data []
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Whether the page changed since your last scrape of this URL. Compares the page
-// Markdown, ignoring whitespace, with your last successful scrape that had
-// `formats.changes` on and the same content options.
+// Whether the page's content changed since your last scrape with the same content
+// options.
 type BatchGetResultsResponseDataOkResultChanges struct {
 	// How the page compares with your last scrape of it.
 	Data BatchGetResultsResponseDataOkResultChangesData `json:"data" api:"required"`
@@ -2846,20 +2818,18 @@ func (r *BatchGetResultsResponseDataOkResultChanges) UnmarshalJSON(data []byte) 
 
 // How the page compares with your last scrape of it.
 type BatchGetResultsResponseDataOkResultChangesData struct {
-	// Each check on its own, whichever ones `changesParams.compareBy` used.
+	// Each check on its own, whether or not `changesParams.compareBy` used it.
 	Checks BatchGetResultsResponseDataOkResultChangesDataChecks `json:"checks" api:"required"`
-	// Fingerprint of the page content. Two scrapes with the same value returned the
-	// same content.
+	// Fingerprint of the page content. The same value means the same content.
 	ContentHash string `json:"contentHash" api:"required"`
-	// Lines added (`+`) and removed (`-`) since your last scrape. `null` unless
-	// `changesParams.diff` is set, `status` is `changed`, and the change is small
-	// enough to diff: at most 400 changed lines on a page of up to 200,000 characters.
+	// Lines added (`+`) and removed (`-`) since your last scrape. Needs
+	// `changesParams.diff`. `null` when nothing changed, or above 400 changed lines or
+	// 200,000 characters.
 	Diff string `json:"diff" api:"required"`
 	// When you last scraped this page. `null` when `status` is `new`.
 	PreviousScrapeAt time.Time `json:"previousScrapeAt" api:"required" format:"date-time"`
-	// `new` when you have not scraped this page with these content options before,
-	// `changed` when any check in `changesParams.compareBy` changed since your last
-	// scrape, `unchanged` otherwise.
+	// `new` on your first scrape of this page with these content options, `changed`
+	// when it differs from your last scrape, `unchanged` otherwise.
 	//
 	// Any of "new", "changed", "unchanged".
 	Status string `json:"status" api:"required"`
@@ -2881,7 +2851,7 @@ func (r *BatchGetResultsResponseDataOkResultChangesData) UnmarshalJSON(data []by
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Each check on its own, whichever ones `changesParams.compareBy` used.
+// Each check on its own, whether or not `changesParams.compareBy` used it.
 type BatchGetResultsResponseDataOkResultChangesDataChecks struct {
 	// Whether the page content changed since your last scrape. `null` when `status` is
 	// `new`.
@@ -2889,7 +2859,7 @@ type BatchGetResultsResponseDataOkResultChangesDataChecks struct {
 	// Any of "changed", "unchanged".
 	Content string `json:"content" api:"required"`
 	// Whether the page's `ETag` header changed since your last scrape. `null` when
-	// this scrape or the last one had no `ETag`.
+	// either scrape had none.
 	//
 	// Any of "changed", "unchanged".
 	Etag string `json:"etag" api:"required"`
@@ -2908,8 +2878,8 @@ func (r *BatchGetResultsResponseDataOkResultChangesDataChecks) UnmarshalJSON(dat
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Relevant Markdown excerpts in page order. `[Heading]` adds context; `…` marks
-// omitted text.
+// Excerpts that best match your query, in page order. `[Heading]` adds context;
+// `…` marks skipped text.
 type BatchGetResultsResponseDataOkResultHighlights struct {
 	Data []string `json:"data" api:"required"`
 	// Whether you requested this output in `formats`.
@@ -3046,8 +3016,8 @@ type BatchGetResultsResponseDataOkResultJson struct {
 	Success bool `json:"success" api:"required"`
 	// Machine-readable error code. Present only when `success` is `false`.
 	ErrorCode string `json:"error_code"`
-	// `true` when the page was too long to read in full, so values that appear only in
-	// the unread part may be missing.
+	// `true` when the page was too long to read in full, so some values may be
+	// missing.
 	//
 	// Any of true.
 	IsTruncated bool `json:"isTruncated"`
@@ -3084,10 +3054,8 @@ type BatchGetResultsResponseDataOkResultMarkdown struct {
 	ErrorCode string `json:"error_code"`
 	// Human-readable explanation of the error and how to resolve it.
 	Message string `json:"message"`
-	// Where the Markdown came from: `markdown-direct` when the site published it,
-	// `html-conversion` when we converted the page HTML. A page that switches source
-	// changes its Markdown without its content changing. Omitted when neither applies,
-	// such as for PDFs and other files.
+	// Where the Markdown came from: `markdown-direct` (published by the site) or
+	// `html-conversion` (converted from the page). Omitted for PDFs and other files.
 	//
 	// Any of "markdown-direct", "html-conversion".
 	Source string `json:"source"`
@@ -3112,7 +3080,7 @@ func (r *BatchGetResultsResponseDataOkResultMarkdown) UnmarshalJSON(data []byte)
 
 // Page metadata. Fields are omitted when not found.
 type BatchGetResultsResponseDataOkResultMetadata struct {
-	// Other non-social meta tags that don't have their own field.
+	// Other meta tags that don't have their own field.
 	AdditionalMeta map[string]BatchGetResultsResponseDataOkResultMetadataAdditionalMetaUnion `json:"additionalMeta"`
 	// Alternate links from `link rel="alternate"` tags, as absolute URLs.
 	Alternates []BatchGetResultsResponseDataOkResultMetadataAlternate `json:"alternates"`
@@ -3120,14 +3088,13 @@ type BatchGetResultsResponseDataOkResultMetadata struct {
 	Author string `json:"author"`
 	// Absolute canonical URL, when present.
 	CanonicalURL string `json:"canonicalUrl"`
-	// Best available description, from standard, Open Graph, or Twitter meta tags.
+	// Best description found on the page.
 	Description string `json:"description"`
 	// Absolute favicon URL, when present.
 	Favicon string `json:"favicon"`
-	// Headings (`h1` to `h6`) in document order, from the full page before any
-	// filtering. Up to 500. Omitted when the page has none.
+	// Headings (`h1` to `h6`) in page order, before any filtering. Up to 500.
 	Headings []BatchGetResultsResponseDataOkResultMetadataHeading `json:"headings"`
-	// Main preview image URL, from Open Graph, Twitter, or image meta tags.
+	// Main preview image URL.
 	Image string `json:"image"`
 	// JSON-LD structured data blocks parsed from the page.
 	JsonLd []map[string]any `json:"jsonLd"`
@@ -3135,17 +3102,17 @@ type BatchGetResultsResponseDataOkResultMetadata struct {
 	Keywords []string `json:"keywords"`
 	// Page language, from the `html` `lang` attribute or language meta tags.
 	Language string `json:"language"`
-	// Last-modified date or timestamp from page metadata, when present.
+	// When the page was last modified, when present.
 	ModifiedTime string `json:"modifiedTime"`
 	// Open Graph tags, with the `og:` prefix removed and keys in camelCase.
 	OpenGraph map[string]BatchGetResultsResponseDataOkResultMetadataOpenGraphUnion `json:"openGraph"`
-	// Publish date or timestamp from page metadata, when present.
+	// When the page was published, when present.
 	PublishedTime string `json:"publishedTime"`
 	// `robots` meta directive, when present.
 	Robots string `json:"robots"`
-	// Site or app name from page metadata.
+	// Name of the site or app.
 	SiteName string `json:"siteName"`
-	// Best available page title.
+	// Best title found on the page.
 	Title string `json:"title"`
 	// Twitter card tags, with the `twitter:` prefix removed and keys in camelCase.
 	Twitter map[string]BatchGetResultsResponseDataOkResultMetadataTwitterUnion `json:"twitter"`
@@ -3339,7 +3306,7 @@ func (r *BatchGetResultsResponseDataOkResultMetadataTwitterUnion) UnmarshalJSON(
 }
 
 // Responses the page loaded from URLs matching `networkParams.urls`, in arrival
-// order. Up to 20 responses of up to 2 MiB each. `[]` when none matched.
+// order. Up to 20, 2 MiB each.
 type BatchGetResultsResponseDataOkResultNetwork struct {
 	Data []BatchGetResultsResponseDataOkResultNetworkData `json:"data" api:"required"`
 	// Whether you requested this output in `formats`.
@@ -3529,8 +3496,8 @@ type BatchGetResultsResponseDataOkResultProductDataProduct struct {
 	Tags []string `json:"tags" api:"required"`
 	// Intended audience.
 	TargetAudience []string `json:"targetAudience" api:"required"`
-	// Product variants, such as colors or sizes, with their attributes and images.
-	// `[]` when none are found. May not include every variant the store offers.
+	// Product variants, such as colors or sizes. May not include every variant the
+	// store offers.
 	Variants []BatchGetResultsResponseDataOkResultProductDataProductVariant `json:"variants" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -3562,15 +3529,13 @@ func (r *BatchGetResultsResponseDataOkResultProductDataProduct) UnmarshalJSON(da
 }
 
 type BatchGetResultsResponseDataOkResultProductDataProductVariant struct {
-	// Attributes that define this variant, such as color, size, material, or pattern,
-	// as stated on the page.
+	// What sets this variant apart, such as color, size, material, or pattern.
 	Attributes map[string]string `json:"attributes" api:"required"`
-	// Image URLs the source attaches to this variant.
+	// Image URLs for this variant.
 	Images []string `json:"images" api:"required"`
-	// SKU of this variant. `null` when the source does not state one.
+	// SKU of this variant. `null` when not stated.
 	SKU string `json:"sku" api:"required"`
-	// URL of this variant or offer, when the source provides one. Several variants can
-	// share a URL.
+	// URL of this variant, when available. Variants can share a URL.
 	URL string `json:"url" api:"required"`
 	// Stock or ordering availability of this variant.
 	//
@@ -3579,7 +3544,7 @@ type BatchGetResultsResponseDataOkResultProductDataProductVariant struct {
 	Availability string `json:"availability" api:"nullable"`
 	// Currency code of `price`, such as `USD` or `EUR`, when stated.
 	Currency string `json:"currency" api:"nullable"`
-	// Price of this variant, when the source states one per variant.
+	// Price of this variant, when stated.
 	Price float64 `json:"price" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -3605,8 +3570,8 @@ func (r *BatchGetResultsResponseDataOkResultProductDataProductVariant) Unmarshal
 
 // Browser profile used for this scrape. `null` when no profile was requested.
 type BatchGetResultsResponseDataOkResultProfile struct {
-	// ID of the browser profile. After creating a profile, save it and pass it as
-	// `sharedParams.profile.profileId` with `type: "existing"`.
+	// ID of the browser profile. Save it, then pass it as
+	// `sharedParams.profile.profileId` to scrape as this user again.
 	ID string `json:"id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -3654,12 +3619,12 @@ func (r *BatchGetResultsResponseDataOkResultScreenshot) UnmarshalJSON(data []byt
 
 type BatchGetResultsResponseDataOkResultActionsApplied struct {
 	Instruction string `json:"instruction" api:"required"`
-	// `applied`: the requested page state was visibly verified. `failed`: it was not
-	// verified. `skipped`: it was not attempted.
+	// `applied` when the result was confirmed on the page, `failed` when it wasn't,
+	// and `skipped` when the action never ran.
 	//
 	// Any of "applied", "failed", "skipped".
 	Status string `json:"status" api:"required"`
-	// Visible page evidence used to verify an applied action.
+	// What on the page confirmed the action worked.
 	CompletionEvidence string  `json:"completionEvidence"`
 	DurationMs         float64 `json:"durationMs"`
 	Error              string  `json:"error"`
@@ -3716,8 +3681,7 @@ type BatchGetResultsResponseDataError struct {
 	Status constant.Error `json:"status" default:"error"`
 	// URL as submitted, or as discovered by the crawl.
 	URL string `json:"url" api:"required"`
-	// Credits charged for this page, including OCR. Cached results are priced the same
-	// as in `POST /web/scrape`.
+	// Credits charged for this page, including OCR.
 	CreditsUsed int64 `json:"credits_used"`
 	// The `itemId` you submitted with this URL.
 	ItemID string `json:"itemId"`
@@ -3725,8 +3689,7 @@ type BatchGetResultsResponseDataError struct {
 	Meta map[string]any `json:"meta"`
 	// Number of PDF pages read with OCR. Omitted when OCR did not run.
 	OcrPages int64 `json:"ocr_pages"`
-	// Per-format errors, when the scrape returned a response. Omitted when the page
-	// could not be scraped at all.
+	// Errors for each format. Omitted when the page couldn't be scraped at all.
 	Result BatchGetResultsResponseDataErrorResult `json:"result"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -3750,19 +3713,17 @@ func (r *BatchGetResultsResponseDataError) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Per-format errors, when the scrape returned a response. Omitted when the page
-// could not be scraped at all.
+// Errors for each format. Omitted when the page couldn't be scraped at all.
 type BatchGetResultsResponseDataErrorResult struct {
-	// The original HTTP response body, unchanged by waits, actions, and filters.
+	// The original response body, untouched by waits, actions, and filters.
 	Bytes BatchGetResultsResponseDataErrorResultBytes `json:"bytes" api:"required"`
 	// Cache status of this response.
 	CacheMetadata BatchGetResultsResponseDataErrorResultCacheMetadata `json:"cache_metadata" api:"required"`
-	// Whether the page changed since your last scrape of this URL. Compares the page
-	// Markdown, ignoring whitespace, with your last successful scrape that had
-	// `formats.changes` on and the same content options.
+	// Whether the page's content changed since your last scrape with the same content
+	// options.
 	Changes BatchGetResultsResponseDataErrorResultChanges `json:"changes" api:"required"`
-	// Relevant Markdown excerpts in page order. `[Heading]` adds context; `…` marks
-	// omitted text.
+	// Excerpts that best match your query, in page order. `[Heading]` adds context;
+	// `…` marks skipped text.
 	Highlights BatchGetResultsResponseDataErrorResultHighlights `json:"highlights" api:"required"`
 	// Rendered HTML of the page, after content filters.
 	HTML BatchGetResultsResponseDataErrorResultHTML `json:"html" api:"required"`
@@ -3775,7 +3736,7 @@ type BatchGetResultsResponseDataErrorResult struct {
 	// Page metadata. Fields are omitted when not found.
 	Metadata BatchGetResultsResponseDataErrorResultMetadata `json:"metadata" api:"required"`
 	// Responses the page loaded from URLs matching `networkParams.urls`, in arrival
-	// order. Up to 20 responses of up to 2 MiB each. `[]` when none matched.
+	// order. Up to 20, 2 MiB each.
 	Network BatchGetResultsResponseDataErrorResultNetwork `json:"network" api:"required"`
 	// Fields extracted by `parseParams`. Custom rules return each field after content
 	// filters, with `null` when nothing matches (`[]` for `list` rules). Prebuilt
@@ -3790,15 +3751,14 @@ type BatchGetResultsResponseDataErrorResult struct {
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
 	// Screenshot as a base64 image data URL.
 	Screenshot BatchGetResultsResponseDataErrorResultScreenshot `json:"screenshot" api:"required"`
-	// Final URL after redirects and browser actions. When the site blocks the request,
-	// the URL the request reached before the block.
+	// Final URL after redirects and browser actions, or the last one reached when the
+	// site blocks the request.
 	URL string `json:"url" api:"required" format:"uri"`
-	// One outcome per action in `sharedParams.actions`, in request order. Present when
-	// actions ran. When any action is not `applied`, every requested output fails with
-	// `ACTION_FAILED` and the request is not billed.
+	// One outcome per browser action, in order. If any action isn't `applied`, every
+	// output fails with `ACTION_FAILED` and the request is free.
 	ActionsApplied []BatchGetResultsResponseDataErrorResultActionsApplied `json:"actionsApplied"`
-	// `true` when at least one requested output succeeded but others failed or are
-	// incomplete. Absent otherwise.
+	// `true` when some outputs succeeded and others failed or are incomplete. Absent
+	// otherwise.
 	//
 	// Any of true.
 	IsPartial bool `json:"isPartial"`
@@ -3836,7 +3796,7 @@ func (r *BatchGetResultsResponseDataErrorResult) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// The original HTTP response body, unchanged by waits, actions, and filters.
+// The original response body, untouched by waits, actions, and filters.
 type BatchGetResultsResponseDataErrorResultBytes struct {
 	Data BatchGetResultsResponseDataErrorResultBytesData `json:"data" api:"required"`
 	// Whether you requested this output in `formats`.
@@ -3910,9 +3870,8 @@ func (r *BatchGetResultsResponseDataErrorResultCacheMetadata) UnmarshalJSON(data
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Whether the page changed since your last scrape of this URL. Compares the page
-// Markdown, ignoring whitespace, with your last successful scrape that had
-// `formats.changes` on and the same content options.
+// Whether the page's content changed since your last scrape with the same content
+// options.
 type BatchGetResultsResponseDataErrorResultChanges struct {
 	// How the page compares with your last scrape of it.
 	Data BatchGetResultsResponseDataErrorResultChangesData `json:"data" api:"required"`
@@ -3945,20 +3904,18 @@ func (r *BatchGetResultsResponseDataErrorResultChanges) UnmarshalJSON(data []byt
 
 // How the page compares with your last scrape of it.
 type BatchGetResultsResponseDataErrorResultChangesData struct {
-	// Each check on its own, whichever ones `changesParams.compareBy` used.
+	// Each check on its own, whether or not `changesParams.compareBy` used it.
 	Checks BatchGetResultsResponseDataErrorResultChangesDataChecks `json:"checks" api:"required"`
-	// Fingerprint of the page content. Two scrapes with the same value returned the
-	// same content.
+	// Fingerprint of the page content. The same value means the same content.
 	ContentHash string `json:"contentHash" api:"required"`
-	// Lines added (`+`) and removed (`-`) since your last scrape. `null` unless
-	// `changesParams.diff` is set, `status` is `changed`, and the change is small
-	// enough to diff: at most 400 changed lines on a page of up to 200,000 characters.
+	// Lines added (`+`) and removed (`-`) since your last scrape. Needs
+	// `changesParams.diff`. `null` when nothing changed, or above 400 changed lines or
+	// 200,000 characters.
 	Diff string `json:"diff" api:"required"`
 	// When you last scraped this page. `null` when `status` is `new`.
 	PreviousScrapeAt time.Time `json:"previousScrapeAt" api:"required" format:"date-time"`
-	// `new` when you have not scraped this page with these content options before,
-	// `changed` when any check in `changesParams.compareBy` changed since your last
-	// scrape, `unchanged` otherwise.
+	// `new` on your first scrape of this page with these content options, `changed`
+	// when it differs from your last scrape, `unchanged` otherwise.
 	//
 	// Any of "new", "changed", "unchanged".
 	Status string `json:"status" api:"required"`
@@ -3980,7 +3937,7 @@ func (r *BatchGetResultsResponseDataErrorResultChangesData) UnmarshalJSON(data [
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Each check on its own, whichever ones `changesParams.compareBy` used.
+// Each check on its own, whether or not `changesParams.compareBy` used it.
 type BatchGetResultsResponseDataErrorResultChangesDataChecks struct {
 	// Whether the page content changed since your last scrape. `null` when `status` is
 	// `new`.
@@ -3988,7 +3945,7 @@ type BatchGetResultsResponseDataErrorResultChangesDataChecks struct {
 	// Any of "changed", "unchanged".
 	Content string `json:"content" api:"required"`
 	// Whether the page's `ETag` header changed since your last scrape. `null` when
-	// this scrape or the last one had no `ETag`.
+	// either scrape had none.
 	//
 	// Any of "changed", "unchanged".
 	Etag string `json:"etag" api:"required"`
@@ -4007,8 +3964,8 @@ func (r *BatchGetResultsResponseDataErrorResultChangesDataChecks) UnmarshalJSON(
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Relevant Markdown excerpts in page order. `[Heading]` adds context; `…` marks
-// omitted text.
+// Excerpts that best match your query, in page order. `[Heading]` adds context;
+// `…` marks skipped text.
 type BatchGetResultsResponseDataErrorResultHighlights struct {
 	Data []string `json:"data" api:"required"`
 	// Whether you requested this output in `formats`.
@@ -4145,8 +4102,8 @@ type BatchGetResultsResponseDataErrorResultJson struct {
 	Success bool `json:"success" api:"required"`
 	// Machine-readable error code. Present only when `success` is `false`.
 	ErrorCode string `json:"error_code"`
-	// `true` when the page was too long to read in full, so values that appear only in
-	// the unread part may be missing.
+	// `true` when the page was too long to read in full, so some values may be
+	// missing.
 	//
 	// Any of true.
 	IsTruncated bool `json:"isTruncated"`
@@ -4183,10 +4140,8 @@ type BatchGetResultsResponseDataErrorResultMarkdown struct {
 	ErrorCode string `json:"error_code"`
 	// Human-readable explanation of the error and how to resolve it.
 	Message string `json:"message"`
-	// Where the Markdown came from: `markdown-direct` when the site published it,
-	// `html-conversion` when we converted the page HTML. A page that switches source
-	// changes its Markdown without its content changing. Omitted when neither applies,
-	// such as for PDFs and other files.
+	// Where the Markdown came from: `markdown-direct` (published by the site) or
+	// `html-conversion` (converted from the page). Omitted for PDFs and other files.
 	//
 	// Any of "markdown-direct", "html-conversion".
 	Source string `json:"source"`
@@ -4211,7 +4166,7 @@ func (r *BatchGetResultsResponseDataErrorResultMarkdown) UnmarshalJSON(data []by
 
 // Page metadata. Fields are omitted when not found.
 type BatchGetResultsResponseDataErrorResultMetadata struct {
-	// Other non-social meta tags that don't have their own field.
+	// Other meta tags that don't have their own field.
 	AdditionalMeta map[string]BatchGetResultsResponseDataErrorResultMetadataAdditionalMetaUnion `json:"additionalMeta"`
 	// Alternate links from `link rel="alternate"` tags, as absolute URLs.
 	Alternates []BatchGetResultsResponseDataErrorResultMetadataAlternate `json:"alternates"`
@@ -4219,14 +4174,13 @@ type BatchGetResultsResponseDataErrorResultMetadata struct {
 	Author string `json:"author"`
 	// Absolute canonical URL, when present.
 	CanonicalURL string `json:"canonicalUrl"`
-	// Best available description, from standard, Open Graph, or Twitter meta tags.
+	// Best description found on the page.
 	Description string `json:"description"`
 	// Absolute favicon URL, when present.
 	Favicon string `json:"favicon"`
-	// Headings (`h1` to `h6`) in document order, from the full page before any
-	// filtering. Up to 500. Omitted when the page has none.
+	// Headings (`h1` to `h6`) in page order, before any filtering. Up to 500.
 	Headings []BatchGetResultsResponseDataErrorResultMetadataHeading `json:"headings"`
-	// Main preview image URL, from Open Graph, Twitter, or image meta tags.
+	// Main preview image URL.
 	Image string `json:"image"`
 	// JSON-LD structured data blocks parsed from the page.
 	JsonLd []map[string]any `json:"jsonLd"`
@@ -4234,17 +4188,17 @@ type BatchGetResultsResponseDataErrorResultMetadata struct {
 	Keywords []string `json:"keywords"`
 	// Page language, from the `html` `lang` attribute or language meta tags.
 	Language string `json:"language"`
-	// Last-modified date or timestamp from page metadata, when present.
+	// When the page was last modified, when present.
 	ModifiedTime string `json:"modifiedTime"`
 	// Open Graph tags, with the `og:` prefix removed and keys in camelCase.
 	OpenGraph map[string]BatchGetResultsResponseDataErrorResultMetadataOpenGraphUnion `json:"openGraph"`
-	// Publish date or timestamp from page metadata, when present.
+	// When the page was published, when present.
 	PublishedTime string `json:"publishedTime"`
 	// `robots` meta directive, when present.
 	Robots string `json:"robots"`
-	// Site or app name from page metadata.
+	// Name of the site or app.
 	SiteName string `json:"siteName"`
-	// Best available page title.
+	// Best title found on the page.
 	Title string `json:"title"`
 	// Twitter card tags, with the `twitter:` prefix removed and keys in camelCase.
 	Twitter map[string]BatchGetResultsResponseDataErrorResultMetadataTwitterUnion `json:"twitter"`
@@ -4440,7 +4394,7 @@ func (r *BatchGetResultsResponseDataErrorResultMetadataTwitterUnion) UnmarshalJS
 }
 
 // Responses the page loaded from URLs matching `networkParams.urls`, in arrival
-// order. Up to 20 responses of up to 2 MiB each. `[]` when none matched.
+// order. Up to 20, 2 MiB each.
 type BatchGetResultsResponseDataErrorResultNetwork struct {
 	Data []BatchGetResultsResponseDataErrorResultNetworkData `json:"data" api:"required"`
 	// Whether you requested this output in `formats`.
@@ -4630,8 +4584,8 @@ type BatchGetResultsResponseDataErrorResultProductDataProduct struct {
 	Tags []string `json:"tags" api:"required"`
 	// Intended audience.
 	TargetAudience []string `json:"targetAudience" api:"required"`
-	// Product variants, such as colors or sizes, with their attributes and images.
-	// `[]` when none are found. May not include every variant the store offers.
+	// Product variants, such as colors or sizes. May not include every variant the
+	// store offers.
 	Variants []BatchGetResultsResponseDataErrorResultProductDataProductVariant `json:"variants" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -4663,15 +4617,13 @@ func (r *BatchGetResultsResponseDataErrorResultProductDataProduct) UnmarshalJSON
 }
 
 type BatchGetResultsResponseDataErrorResultProductDataProductVariant struct {
-	// Attributes that define this variant, such as color, size, material, or pattern,
-	// as stated on the page.
+	// What sets this variant apart, such as color, size, material, or pattern.
 	Attributes map[string]string `json:"attributes" api:"required"`
-	// Image URLs the source attaches to this variant.
+	// Image URLs for this variant.
 	Images []string `json:"images" api:"required"`
-	// SKU of this variant. `null` when the source does not state one.
+	// SKU of this variant. `null` when not stated.
 	SKU string `json:"sku" api:"required"`
-	// URL of this variant or offer, when the source provides one. Several variants can
-	// share a URL.
+	// URL of this variant, when available. Variants can share a URL.
 	URL string `json:"url" api:"required"`
 	// Stock or ordering availability of this variant.
 	//
@@ -4680,7 +4632,7 @@ type BatchGetResultsResponseDataErrorResultProductDataProductVariant struct {
 	Availability string `json:"availability" api:"nullable"`
 	// Currency code of `price`, such as `USD` or `EUR`, when stated.
 	Currency string `json:"currency" api:"nullable"`
-	// Price of this variant, when the source states one per variant.
+	// Price of this variant, when stated.
 	Price float64 `json:"price" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -4706,8 +4658,8 @@ func (r *BatchGetResultsResponseDataErrorResultProductDataProductVariant) Unmars
 
 // Browser profile used for this scrape. `null` when no profile was requested.
 type BatchGetResultsResponseDataErrorResultProfile struct {
-	// ID of the browser profile. After creating a profile, save it and pass it as
-	// `sharedParams.profile.profileId` with `type: "existing"`.
+	// ID of the browser profile. Save it, then pass it as
+	// `sharedParams.profile.profileId` to scrape as this user again.
 	ID string `json:"id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -4755,12 +4707,12 @@ func (r *BatchGetResultsResponseDataErrorResultScreenshot) UnmarshalJSON(data []
 
 type BatchGetResultsResponseDataErrorResultActionsApplied struct {
 	Instruction string `json:"instruction" api:"required"`
-	// `applied`: the requested page state was visibly verified. `failed`: it was not
-	// verified. `skipped`: it was not attempted.
+	// `applied` when the result was confirmed on the page, `failed` when it wasn't,
+	// and `skipped` when the action never ran.
 	//
 	// Any of "applied", "failed", "skipped".
 	Status string `json:"status" api:"required"`
-	// Visible page evidence used to verify an applied action.
+	// What on the page confirmed the action worked.
 	CompletionEvidence string  `json:"completionEvidence"`
 	DurationMs         float64 `json:"durationMs"`
 	Error              string  `json:"error"`
@@ -4852,10 +4804,8 @@ type BatchSubmitResponse struct {
 	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
 	// support.
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
-	// Current state. `pending` batches are being validated or are waiting for a slot
-	// under your plan's concurrent batch limit, `queued` batches are ready to start,
-	// and `running` batches are scraping. `completed`, `cancelled`, and `failed` are
-	// final.
+	// `pending` is being validated or waiting for a slot, `queued` is ready to start,
+	// and `running` is scraping. `completed`, `cancelled`, and `failed` are final.
 	//
 	// Any of "pending", "queued", "running", "cancelling", "completed", "cancelled",
 	// "failed".
@@ -4864,8 +4814,8 @@ type BatchSubmitResponse struct {
 	Tags []string `json:"tags" api:"required"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata BatchSubmitResponseKeyMetadata `json:"key_metadata"`
-	// Secret for verifying `X-Context-Signature` on this batch's webhooks. Returned
-	// only here and only when you set a webhook, so store it.
+	// Secret for verifying this batch's webhooks with `X-Context-Signature`. Returned
+	// only here, so store it.
 	WebhookSecret string `json:"webhook_secret"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -4938,11 +4888,10 @@ func (r *BatchSubmitResponseCredits) UnmarshalJSON(data []byte) error {
 
 // Formats requested for each page, as submitted in `input.data.formats`.
 type BatchSubmitResponseFormats struct {
-	// Return the original HTTP response body.
+	// Return the original file or response body, untouched.
 	Bytes bool `json:"bytes"`
-	// Report whether the page changed since your last scrape of this URL with the same
-	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
-	// available with ZDR.
+	// Report whether the page changed since your last scrape. Always reads the live
+	// page, so `maxAgeMs` is ignored. Not available with ZDR.
 	Changes bool `json:"changes"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights bool `json:"highlights"`
@@ -4950,17 +4899,15 @@ type BatchSubmitResponseFormats struct {
 	HTML bool `json:"html"`
 	// Return the images found on the page.
 	Images bool `json:"images"`
-	// Return an object matching `jsonParams.schema`, extracted from the page text and
-	// embedded data such as JSON-LD, meta tags, and framework state.
+	// Return structured data that matches your own schema (`jsonParams.schema`).
 	Json bool `json:"json"`
-	// Return the page content, or a video transcript, as Markdown.
+	// Return clean Markdown of the page, or a video's transcript.
 	Markdown bool `json:"markdown"`
-	// Return the responses from URLs matching `networkParams.urls` that finished
-	// loading before the page was captured, such as the JSON behind prices. Raise
-	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
-	// the cache.
+	// Return the API responses a page loads, such as the JSON behind prices, from URLs
+	// matching `networkParams.urls`. Raise `sharedParams.waitFor` for late data. Adds
+	// 1 credit and skips the cache.
 	Network bool `json:"network"`
-	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
+	// Return fields extracted with your CSS rules or a prebuilt parser, as `parsed`.
 	Parse bool `json:"parse"`
 	// Return product details such as name, price, and availability.
 	Product bool `json:"product"`
@@ -5018,10 +4965,8 @@ const (
 	BatchSubmitResponseModeCrawl  BatchSubmitResponseMode = "crawl"
 )
 
-// Current state. `pending` batches are being validated or are waiting for a slot
-// under your plan's concurrent batch limit, `queued` batches are ready to start,
-// and `running` batches are scraping. `completed`, `cancelled`, and `failed` are
-// final.
+// `pending` is being validated or waiting for a slot, `queued` is ready to start,
+// and `running` is scraping. `completed`, `cancelled`, and `failed` are final.
 type BatchSubmitResponseStatus string
 
 const (
@@ -5060,11 +5005,10 @@ type BatchListParams struct {
 	Cursor param.Opt[string] `query:"cursor,omitzero" json:"-"`
 	// Maximum number of batches to return per page.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
-	// Search term matched against batch IDs, crawl sources (start URL or sitemap
-	// domain), and tags.
+	// Text to search for in batch IDs, start URLs, sitemap domains, and tags.
 	Q param.Opt[string] `query:"q,omitzero" json:"-"`
-	// How `q` matches: `prefix` matches the start of a term, for search-as-you-type,
-	// and `exact` matches whole terms. Defaults to `prefix`.
+	// How `q` matches. `prefix` (default) matches the start of a term, for search as
+	// you type. `exact` matches whole terms.
 	//
 	// Any of "exact", "prefix".
 	SearchType BatchListParamsSearchType `query:"search_type,omitzero" json:"-"`
@@ -5073,8 +5017,7 @@ type BatchListParams struct {
 	// Any of "pending", "queued", "running", "cancelling", "completed", "cancelled",
 	// "failed".
 	Status BatchListParamsStatus `query:"status,omitzero" json:"-"`
-	// Comma-separated tags. Returns batches that have any of them. You can also repeat
-	// the `tags` parameter.
+	// Comma-separated tags. Returns batches that have any of them.
 	Tags BatchListParamsTagsUnion `query:"tags,omitzero" json:"-"`
 	paramObj
 }
@@ -5087,8 +5030,8 @@ func (r BatchListParams) URLQuery() (v url.Values, err error) {
 	})
 }
 
-// How `q` matches: `prefix` matches the start of a term, for search-as-you-type,
-// and `exact` matches whole terms. Defaults to `prefix`.
+// How `q` matches. `prefix` (default) matches the start of a term, for search as
+// you type. `exact` matches whole terms.
 type BatchListParamsSearchType string
 
 const (
@@ -5121,8 +5064,8 @@ type BatchListParamsTagsUnion struct {
 type BatchGetResultsParams struct {
 	// Cursor from the previous page's `next_cursor`. Omit for the first page.
 	Cursor param.Opt[string] `query:"cursor,omitzero" json:"-"`
-	// Maximum number of results to return per page. A page can hold fewer to stay
-	// under about 8 MB, so page with `next_cursor` instead of counting records.
+	// Maximum number of results to return per page. Pages can hold fewer to stay under
+	// about 8 MB, so rely on `next_cursor`.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	paramObj
 }
@@ -5139,16 +5082,15 @@ type BatchSubmitParams struct {
 	// What to scrape: a list of URLs (`scrape`) or a site crawl (`crawl`).
 	Input BatchSubmitParamsInputUnion `json:"input,omitzero" api:"required"`
 	// Unique key for this submission. Retrying with the same key and body returns the
-	// original batch instead of creating another; a different body returns `409`.
+	// original batch instead of a new one.
 	IdempotencyKey param.Opt[string] `header:"Idempotency-Key,omitzero" json:"-"`
-	// Access policy IDs to apply to every page; each URL must pass all of them.
-	// Requires access policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply to every page. A URL must pass all of them.
+	// Access policies must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
 	// Tags to store on the batch. Filter `GET /batch/list` by them later.
 	Tags []string `json:"tags,omitzero"`
-	// Webhook to notify when the batch finishes. Omit `retry` for a single attempt, or
-	// pass `retry: {}` for the default retry schedule.
+	// Webhook to notify when the batch finishes. Pass `retry: {}` for automatic
+	// retries, or omit `retry` for a single attempt.
 	Webhook BatchSubmitParamsWebhook `json:"webhook,omitzero"`
 	paramObj
 }
@@ -5228,45 +5170,43 @@ func (u *BatchSubmitParamsInputScrapeDataUnion) UnmarshalJSON(data []byte) error
 //
 // The properties Formats, URLs are required.
 type BatchSubmitParamsInputScrapeDataScrapeAnything struct {
-	// Outputs to return. Set at least one to `true`.
+	// Outputs to return. Turn on as many as you need in one request.
 	Formats BatchSubmitParamsInputScrapeDataScrapeAnythingFormats `json:"formats,omitzero" api:"required"`
 	// Pages to scrape, up to 100,000.
 	URLs []BatchSubmitParamsInputScrapeDataScrapeAnythingURL `json:"urls,omitzero" api:"required"`
 	// Maximum age of a cached result, in milliseconds. `0` always fetches fresh.
-	// Defaults to 3 days (259200000 ms). Maximum: 1 year (31536000000 ms).
+	// Defaults to 3 days.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
-	// Options for the `changes` output. Requires `formats.changes: true`.
+	// Options for the `changes` output. Use with `formats.changes: true`.
 	ChangesParams BatchSubmitParamsInputScrapeDataScrapeAnythingChangesParams `json:"changesParams,omitzero"`
-	// Query for the `highlights` output. Required when `formats.highlights` is `true`,
-	// and allowed only then.
+	// Query for the `highlights` output. Required with `formats.highlights: true`.
 	HighlightsParams BatchSubmitParamsInputScrapeDataScrapeAnythingHighlightsParams `json:"highlightsParams,omitzero"`
-	// Options for the `images` output. Requires `formats.images: true`.
+	// Options for the `images` output. Use with `formats.images: true`.
 	ImageParams BatchSubmitParamsInputScrapeDataScrapeAnythingImageParams `json:"imageParams,omitzero"`
-	// Schema and instructions for the `json` output. Required when `formats.json` is
-	// `true`, and allowed only then.
+	// Schema and instructions for the `json` output. Required with
+	// `formats.json: true`.
 	JsonParams BatchSubmitParamsInputScrapeDataScrapeAnythingJsonParams `json:"jsonParams,omitzero"`
-	// Options for the `markdown` output. Requires `formats.markdown: true`.
+	// Options for the `markdown` output. Use with `formats.markdown: true`.
 	MarkdownParams BatchSubmitParamsInputScrapeDataScrapeAnythingMarkdownParams `json:"markdownParams,omitzero"`
-	// URL patterns for the `network` output. Required when `formats.network` is
-	// `true`, and allowed only then.
+	// URL patterns for the `network` output. Required with `formats.network: true`.
 	NetworkParams BatchSubmitParamsInputScrapeDataScrapeAnythingNetworkParams `json:"networkParams,omitzero"`
-	// Custom rules or a prebuilt parser for the `parsed` output. Required when
-	// `formats.parse` is `true`, and allowed only then.
+	// Your own CSS rules or a prebuilt parser, for the `parsed` output. Required with
+	// `formats.parse: true`.
 	ParseParams BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsUnion `json:"parseParams,omitzero"`
-	// Options for the `product` output. Requires `formats.product: true`.
+	// Options for the `product` output. Use with `formats.product: true`.
 	ProductParams BatchSubmitParamsInputScrapeDataScrapeAnythingProductParams `json:"productParams,omitzero"`
-	// Options for the `screenshot` output. Requires `formats.screenshot: true`.
+	// Options for the `screenshot` output. Use with `formats.screenshot: true`.
 	ScreenshotParams BatchSubmitParamsInputScrapeDataScrapeAnythingScreenshotParams `json:"screenshotParams,omitzero"`
-	// Browser and content settings shared by all outputs.
+	// Browser and content settings for every output.
 	SharedParams BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParams `json:"sharedParams,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
 	// Time limit for each page, with the same behavior and defaults as in
 	// `POST /web/scrape`.
 	TimeoutOpts BatchSubmitParamsInputScrapeDataScrapeAnythingTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// Zero data retention is not available for batches, because batches store their
-	// results. Sending `enabled` returns `ZDR_NOT_SUPPORTED`.
+	// Not available for batches, because batches store their results. `enabled`
+	// returns `ZDR_NOT_SUPPORTED`.
 	//
 	// Any of "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -5287,13 +5227,12 @@ func init() {
 	)
 }
 
-// Outputs to return. Set at least one to `true`.
+// Outputs to return. Turn on as many as you need in one request.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingFormats struct {
-	// Return the original HTTP response body.
+	// Return the original file or response body, untouched.
 	Bytes param.Opt[bool] `json:"bytes,omitzero"`
-	// Report whether the page changed since your last scrape of this URL with the same
-	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
-	// available with ZDR.
+	// Report whether the page changed since your last scrape. Always reads the live
+	// page, so `maxAgeMs` is ignored. Not available with ZDR.
 	Changes param.Opt[bool] `json:"changes,omitzero"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights param.Opt[bool] `json:"highlights,omitzero"`
@@ -5301,17 +5240,15 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingFormats struct {
 	HTML param.Opt[bool] `json:"html,omitzero"`
 	// Return the images found on the page.
 	Images param.Opt[bool] `json:"images,omitzero"`
-	// Return an object matching `jsonParams.schema`, extracted from the page text and
-	// embedded data such as JSON-LD, meta tags, and framework state.
+	// Return structured data that matches your own schema (`jsonParams.schema`).
 	Json param.Opt[bool] `json:"json,omitzero"`
-	// Return the page content, or a video transcript, as Markdown.
+	// Return clean Markdown of the page, or a video's transcript.
 	Markdown param.Opt[bool] `json:"markdown,omitzero"`
-	// Return the responses from URLs matching `networkParams.urls` that finished
-	// loading before the page was captured, such as the JSON behind prices. Raise
-	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
-	// the cache.
+	// Return the API responses a page loads, such as the JSON behind prices, from URLs
+	// matching `networkParams.urls`. Raise `sharedParams.waitFor` for late data. Adds
+	// 1 credit and skips the cache.
 	Network param.Opt[bool] `json:"network,omitzero"`
-	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
+	// Return fields extracted with your CSS rules or a prebuilt parser, as `parsed`.
 	Parse param.Opt[bool] `json:"parse,omitzero"`
 	// Return product details such as name, price, and availability.
 	Product param.Opt[bool] `json:"product,omitzero"`
@@ -5350,17 +5287,17 @@ func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingURL) UnmarshalJSON(data [
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Options for the `changes` output. Requires `formats.changes: true`.
+// Options for the `changes` output. Use with `formats.changes: true`.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingChangesParams struct {
 	// Also return the lines added and removed since your last scrape, as
 	// `changes.data.diff`.
 	Diff param.Opt[bool] `json:"diff,omitzero"`
-	// Keeps a separate change history for this URL. A scrape is compared only with
-	// your last scrape that used the same `streamId`.
+	// Name for a separate change history. Scrapes are compared only with others that
+	// use the same `streamId`.
 	StreamID param.Opt[string] `json:"streamId,omitzero"`
-	// Checks that decide `changes.data.status`: `content` compares the page content,
-	// `etag` compares its `ETag` header. The page is `changed` when any listed check
-	// changed. An `etag` check falls back to `content` when the page has no `ETag`.
+	// What counts as a change: `content` compares the page content, `etag` compares
+	// its `ETag` header. Any one can trigger it. `etag` falls back to `content` when
+	// the page has none.
 	//
 	// Any of "content", "etag".
 	CompareBy []string `json:"compareBy,omitzero"`
@@ -5375,8 +5312,7 @@ func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingChangesParams) UnmarshalJ
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Query for the `highlights` output. Required when `formats.highlights` is `true`,
-// and allowed only then.
+// Query for the `highlights` output. Required with `formats.highlights: true`.
 //
 // The property Query is required.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingHighlightsParams struct {
@@ -5395,14 +5331,14 @@ func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingHighlightsParams) Unmarsh
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Options for the `images` output. Requires `formats.images: true`.
+// Options for the `images` output. Use with `formats.images: true`.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingImageParams struct {
-	// Set to `visual` to drop visually duplicate images, keeping the largest copy.
+	// `visual` drops duplicate images and keeps the largest copy.
 	//
 	// Any of "none", "visual".
 	Dedupe string `json:"dedupe,omitzero"`
-	// Extra data to add to each image: `dimensions` adds `width` and `height`,
-	// `classification` adds `classification`, and `file` adds a hosted `fileUrl`.
+	// Extra details for each image: `dimensions` adds `width` and `height`,
+	// `classification` says what it shows, and `file` adds a hosted `fileUrl`.
 	//
 	// Any of "dimensions", "classification", "file".
 	Enrich []string `json:"enrich,omitzero"`
@@ -5423,16 +5359,16 @@ func init() {
 	)
 }
 
-// Schema and instructions for the `json` output. Required when `formats.json` is
-// `true`, and allowed only then.
+// Schema and instructions for the `json` output. Required with
+// `formats.json: true`.
 //
 // The property Schema is required.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingJsonParams struct {
-	// JSON Schema for the object to extract, not an example object. Must describe a
-	// top-level object, up to 50 KB. Make fields optional or nullable when the page
-	// may not state them.
+	// JSON Schema for the object you want back, not an example. Must describe a
+	// top-level object, up to 50 KB. Make fields nullable when a page may not state
+	// them.
 	Schema map[string]any `json:"schema,omitzero" api:"required"`
-	// Extra guidance, such as which facts to prefer or how to read a field.
+	// Extra guidance, such as which facts to prefer.
 	Instructions param.Opt[string] `json:"instructions,omitzero"`
 	paramObj
 }
@@ -5445,19 +5381,19 @@ func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingJsonParams) UnmarshalJSON
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Options for the `markdown` output. Requires `formats.markdown: true`.
+// Options for the `markdown` output. Use with `formats.markdown: true`.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingMarkdownParams struct {
 	// Include image references in the Markdown (`html-conversion` only).
 	IncludeImages param.Opt[bool] `json:"includeImages,omitzero"`
 	// Keep link URLs in the Markdown (`html-conversion` only).
 	IncludeLinks param.Opt[bool] `json:"includeLinks,omitzero"`
-	// How to write base64 images when `includeImages` is `true`: `placeholder`
-	// shortens the data, `preserve` keeps it in full (`html-conversion` only).
+	// How to write base64 images: `placeholder` shortens them, `preserve` keeps them
+	// in full. Needs `includeImages` (`html-conversion` only).
 	//
 	// Any of "placeholder", "preserve".
 	InlineImages string `json:"inlineImages,omitzero"`
-	// Markdown sources in order of preference: `html-conversion` converts the page
-	// HTML, `markdown-direct` uses Markdown the site publishes.
+	// Where to get the Markdown, in order of preference. `html-conversion` converts
+	// the page; `markdown-direct` uses Markdown the site publishes.
 	//
 	// Any of "html-conversion", "markdown-direct".
 	SourcePreference []string `json:"sourcePreference,omitzero"`
@@ -5478,8 +5414,7 @@ func init() {
 	)
 }
 
-// URL patterns for the `network` output. Required when `formats.network` is
-// `true`, and allowed only then.
+// URL patterns for the `network` output. Required with `formats.network: true`.
 //
 // The property URLs is required.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingNetworkParams struct {
@@ -5514,7 +5449,7 @@ func (u *BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsUnion) Unmarsh
 
 // The property Rules is required.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsCustomParser struct {
-	// Output field names mapped to a CSS selector (such as `h1` or `a@href`) or a rule
+	// Output field names mapped to a CSS selector, such as `h1` or `a@href`, or a rule
 	// object. Up to 100 fields, nested up to 5 levels.
 	Rules map[string]BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsCustomParserRuleUnion `json:"rules,omitzero" api:"required"`
 	// Extract fields with custom CSS rules. The default when `type` is omitted.
@@ -5767,13 +5702,11 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser str
 	// "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews",
 	// "tripadvisor-reviews", "emails", "phone-numbers", "links".
 	Parser string `json:"parser,omitzero" api:"required"`
-	// Maximum number of reviews (`google-maps-reviews`, default 100), comments
-	// (`reddit-post`, default 100), or results (`reddit-search`, `reddit-subreddit`,
-	// and `reddit-user`, default 100) to return. Only these parsers accept it.
+	// Maximum number of reviews, comments, or posts to return. Defaults to 100. Works
+	// with `google-maps-reviews` and the Reddit parsers.
 	Limit param.Opt[int64] `json:"limit,omitzero"`
-	// Order of `data.reviews` for `google-maps-reviews`, default `newest`. `newest`,
-	// `relevant`, `highest`, and `lowest` use the same orders as Google Maps; `oldest`
-	// returns the earliest reviews first. Only this parser accepts it.
+	// Order of reviews for `google-maps-reviews`: `newest` (default), `oldest`,
+	// `relevant`, `highest`, or `lowest`. Only this parser accepts it.
 	//
 	// Any of "newest", "oldest", "relevant", "highest", "lowest".
 	Sort string `json:"sort,omitzero"`
@@ -5801,9 +5734,9 @@ func init() {
 	)
 }
 
-// Options for the `product` output. Requires `formats.product: true`.
+// Options for the `product` output. Use with `formats.product: true`.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingProductParams struct {
-	// Drop visually duplicate product images, keeping the largest copy.
+	// Drop duplicate product images and keep the largest copy.
 	DedupeImages param.Opt[bool] `json:"dedupeImages,omitzero"`
 	// Ignored. The AI fallback runs automatically.
 	//
@@ -5820,7 +5753,7 @@ func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingProductParams) UnmarshalJ
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Options for the `screenshot` output. Requires `formats.screenshot: true`.
+// Options for the `screenshot` output. Use with `formats.screenshot: true`.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingScreenshotParams struct {
 	// What to capture: `viewport`, `fullPage`, one element, or a rectangle. Up to 40
 	// megapixels.
@@ -5909,10 +5842,9 @@ func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingScreenshotParamsAreaRecta
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Browser and content settings shared by all outputs.
+// Browser and content settings for every output.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParams struct {
-	// Country to fetch from, as an ISO 3166-1 alpha-2 code such as `US`.
-	// Case-insensitive.
+	// Country to scrape from, as an ISO 3166-1 alpha-2 code such as `US`.
 	Country param.Opt[string] `json:"country,omitzero"`
 	// Accept cookie banners before actions and capture.
 	DismissCookies param.Opt[bool] `json:"dismissCookies,omitzero"`
@@ -5921,24 +5853,22 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParams struct {
 	// Keep only the main content, without navigation, headers, footers, or sidebars.
 	// Does not affect `screenshot`, `bytes`, or `product`.
 	MainContentOnly param.Opt[bool] `json:"mainContentOnly,omitzero"`
-	// Wait for CSS animations to finish before capture. Defaults to `true` when
-	// `formats.screenshot` is `true`.
+	// Let CSS animations finish before capture. Defaults to `true` for screenshots.
 	SettleAnimations param.Opt[bool] `json:"settleAnimations,omitzero"`
-	// Browser steps to run in order before capture. Requires a paid plan. Skips the
+	// Browser steps to run, in order, before capture. Requires a paid plan. Skips the
 	// cache.
 	Actions []BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsActionUnion `json:"actions,omitzero"`
-	// Your own HTTP proxy. The page is fetched only through it and skips the cache.
-	// Cannot be combined with `country`, `profile`, `productParams.dedupeImages`, or
-	// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
+	// Your own HTTP proxy. The page is fetched only through it, uncached. Can't be
+	// combined with `country`, `profile`, `productParams.dedupeImages`, or prebuilt
+	// parsers other than `emails`, `phone-numbers`, and `links`.
 	CustomProxy BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsCustomProxy `json:"customProxy,omitzero"`
 	// Remove elements matching these CSS selectors. Overrides `includeSelectors`.
 	ExcludeSelectors []string `json:"excludeSelectors,omitzero"`
-	// HTTP headers to send to the target site. Requests with headers skip the cache.
+	// HTTP headers to send to the site. Skips the cache.
 	Headers map[string]string `json:"headers,omitzero"`
-	// Which iframes to inline in HTML and text outputs. Screenshots always show
-	// visible frames. `auto` inlines only iframes that hold page content, such as
-	// same-site documents, framesets, job boards, forms, and embedded documents, and
-	// skips ads and widgets. `true` inlines every iframe; `false` inlines none.
+	// Which iframes to include in HTML and text outputs. `auto` includes the ones that
+	// hold page content and skips ads and widgets. `true` includes every iframe;
+	// `false` includes none.
 	IncludeFrames BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsIncludeFramesUnion `json:"includeFrames,omitzero"`
 	// Keep only elements matching these CSS selectors.
 	IncludeSelectors []string `json:"includeSelectors,omitzero"`
@@ -5946,18 +5876,17 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParams struct {
 	Parsers BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsParsers `json:"parsers,omitzero"`
 	// Scrape as a signed-in user. Create a profile with `type: "new"` and your
 	// credentials, then reuse it with `type: "existing"`. Requires a paid plan and an
-	// HTTPS URL. Profiles keep their session between requests, skip the cache, and
-	// cannot be combined with ZDR, custom headers, `formats.bytes`, or prebuilt
-	// parsers other than `emails`, `phone-numbers`, and `links`.
+	// HTTPS URL. Can't be combined with ZDR, custom headers, `formats.bytes`, or
+	// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
 	Profile BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsProfileUnion `json:"profile,omitzero"`
-	// Emulate a light or dark color scheme.
+	// View the page in light or dark mode.
 	//
 	// Any of "light", "dark".
 	Theme string `json:"theme,omitzero"`
-	// Browser viewport in pixels. Defaults to 1920 × 1080. If you pass `viewport`, a
-	// missing `width` defaults to 1440 and a missing `height` to 900.
+	// Browser window size in pixels. Defaults to 1920 × 1080. If you set only one
+	// side, `width` defaults to 1440 and `height` to 900.
 	Viewport BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsViewport `json:"viewport,omitzero"`
-	// Time to wait after actions, in milliseconds, or a CSS selector to wait for.
+	// Time to wait before capture, in milliseconds, or a CSS selector to wait for.
 	// Defaults to 500 ms, or 2000 ms when `includeFrames` is `true` or the URL ends in
 	// `.xml`.
 	WaitFor BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsWaitForUnion `json:"waitFor,omitzero"`
@@ -6122,9 +6051,9 @@ func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsActionWaitFor
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Your own HTTP proxy. The page is fetched only through it and skips the cache.
-// Cannot be combined with `country`, `profile`, `productParams.dedupeImages`, or
-// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
+// Your own HTTP proxy. The page is fetched only through it, uncached. Can't be
+// combined with `country`, `profile`, `productParams.dedupeImages`, or prebuilt
+// parsers other than `emails`, `phone-numbers`, and `links`.
 //
 // The properties Host, Port are required.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsCustomProxy struct {
@@ -6188,14 +6117,14 @@ func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsParsers) Unma
 
 // Page range, OCR, and page markers for PDFs.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsParsersPdf struct {
-	// Last page to parse. Defaults to the last page. Must be at least `startPage`.
+	// Last page to parse. Defaults to the end of the document.
 	EndPage param.Opt[int64] `json:"endPage,omitzero"`
-	// Start each PDF page in the Markdown with a `<!-- page N -->` line, where `N` is
-	// the original 1-based page number. These responses are never served from cache.
+	// Start each PDF page with a `<!-- page N -->` marker, where `N` is the original
+	// page number. Skips the cache.
 	IncludeNumberedPages param.Opt[bool] `json:"includeNumberedPages,omitzero"`
 	// First page to parse, starting at 1.
 	StartPage param.Opt[int64] `json:"startPage,omitzero"`
-	// Set to `auto` to read scanned pages with OCR. Adds 1 credit per page read.
+	// `auto` reads scanned pages with OCR. Adds 1 credit per page read.
 	//
 	// Any of "off", "auto".
 	Ocr string `json:"ocr,omitzero"`
@@ -6282,8 +6211,8 @@ func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsProfileNew) U
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Browser viewport in pixels. Defaults to 1920 × 1080. If you pass `viewport`, a
-// missing `width` defaults to 1440 and a missing `height` to 900.
+// Browser window size in pixels. Defaults to 1920 × 1080. If you set only one
+// side, `width` defaults to 1440 and `height` to 900.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsViewport struct {
 	// Browser viewport height in pixels.
 	Height param.Opt[int64] `json:"height,omitzero"`
@@ -6321,13 +6250,12 @@ func (u *BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsWaitForUnion)
 //
 // The property Milliseconds is required.
 type BatchSubmitParamsInputScrapeDataScrapeAnythingTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial. `return-partial` requires at
-	// least 5000 ms. On `POST /web/scrape`, an output that is not ready in time fails
-	// with `REQUEST_TIMEOUT` inside a 200 response under either behavior; 408 means
-	// the whole request could not respond by the deadline.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time. `return-partial` requires at least 5000 ms. On `POST /web/scrape`, a
+	// single late output fails with `REQUEST_TIMEOUT` inside a 200 response either
+	// way.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -6447,8 +6375,8 @@ type BatchSubmitParamsInputScrapeDataMarkdownOptions struct {
 	Country string `json:"country,omitzero"`
 	// Whether to parse PDFs and which pages to read.
 	Pdf BatchSubmitParamsInputScrapeDataMarkdownOptionsPdf `json:"pdf,omitzero"`
-	// Markdown sources in order of preference: `html-conversion` converts the page
-	// HTML, `markdown-direct` uses Markdown the site publishes.
+	// Where to get the Markdown, in order of preference. `html-conversion` converts
+	// the page; `markdown-direct` uses Markdown the site publishes.
 	//
 	// Any of "html-conversion", "markdown-direct".
 	SourcePreference []string `json:"sourcePreference,omitzero"`
@@ -6471,7 +6399,7 @@ func init() {
 
 // Whether to parse PDFs and which pages to read.
 type BatchSubmitParamsInputScrapeDataMarkdownOptionsPdf struct {
-	// Last page to parse. Defaults to the last page. Must be at least `start`.
+	// Last page to parse. Defaults to the end of the document.
 	End param.Opt[int64] `json:"end,omitzero"`
 	// Read scanned PDF pages with OCR. Pages that already have text are kept as is.
 	Ocr param.Opt[bool] `json:"ocr,omitzero"`
@@ -6600,7 +6528,7 @@ func init() {
 
 // Whether to parse PDFs and which pages to read.
 type BatchSubmitParamsInputScrapeDataHTMLOptionsPdf struct {
-	// Last page to parse. Defaults to the last page. Must be at least `start`.
+	// Last page to parse. Defaults to the end of the document.
 	End param.Opt[int64] `json:"end,omitzero"`
 	// Read scanned PDF pages with OCR. Pages that already have text are kept as is.
 	Ocr param.Opt[bool] `json:"ocr,omitzero"`
@@ -6662,45 +6590,43 @@ func (u *BatchSubmitParamsInputCrawlDataUnion) UnmarshalJSON(data []byte) error 
 //
 // The properties Formats, Source are required.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnything struct {
-	// Outputs to return. Set at least one to `true`.
+	// Outputs to return. Turn on as many as you need in one request.
 	Formats BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingFormats `json:"formats,omitzero" api:"required"`
 	// How to find pages to crawl.
 	Source BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceUnion `json:"source,omitzero" api:"required"`
 	// Maximum age of a cached result, in milliseconds. `0` always fetches fresh.
-	// Defaults to 3 days (259200000 ms). Maximum: 1 year (31536000000 ms).
+	// Defaults to 3 days.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`
-	// Options for the `changes` output. Requires `formats.changes: true`.
+	// Options for the `changes` output. Use with `formats.changes: true`.
 	ChangesParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingChangesParams `json:"changesParams,omitzero"`
-	// Query for the `highlights` output. Required when `formats.highlights` is `true`,
-	// and allowed only then.
+	// Query for the `highlights` output. Required with `formats.highlights: true`.
 	HighlightsParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingHighlightsParams `json:"highlightsParams,omitzero"`
-	// Options for the `images` output. Requires `formats.images: true`.
+	// Options for the `images` output. Use with `formats.images: true`.
 	ImageParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingImageParams `json:"imageParams,omitzero"`
-	// Schema and instructions for the `json` output. Required when `formats.json` is
-	// `true`, and allowed only then.
+	// Schema and instructions for the `json` output. Required with
+	// `formats.json: true`.
 	JsonParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingJsonParams `json:"jsonParams,omitzero"`
-	// Options for the `markdown` output. Requires `formats.markdown: true`.
+	// Options for the `markdown` output. Use with `formats.markdown: true`.
 	MarkdownParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingMarkdownParams `json:"markdownParams,omitzero"`
-	// URL patterns for the `network` output. Required when `formats.network` is
-	// `true`, and allowed only then.
+	// URL patterns for the `network` output. Required with `formats.network: true`.
 	NetworkParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingNetworkParams `json:"networkParams,omitzero"`
-	// Custom rules or a prebuilt parser for the `parsed` output. Required when
-	// `formats.parse` is `true`, and allowed only then.
+	// Your own CSS rules or a prebuilt parser, for the `parsed` output. Required with
+	// `formats.parse: true`.
 	ParseParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsUnion `json:"parseParams,omitzero"`
-	// Options for the `product` output. Requires `formats.product: true`.
+	// Options for the `product` output. Use with `formats.product: true`.
 	ProductParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingProductParams `json:"productParams,omitzero"`
-	// Options for the `screenshot` output. Requires `formats.screenshot: true`.
+	// Options for the `screenshot` output. Use with `formats.screenshot: true`.
 	ScreenshotParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingScreenshotParams `json:"screenshotParams,omitzero"`
-	// Browser and content settings shared by all outputs.
+	// Browser and content settings for every output.
 	SharedParams BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParams `json:"sharedParams,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
 	// Time limit for each page, with the same behavior and defaults as in
 	// `POST /web/scrape`.
 	TimeoutOpts BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingTimeoutOpts `json:"timeoutOpts,omitzero"`
-	// Zero data retention is not available for batches, because batches store their
-	// results. Sending `enabled` returns `ZDR_NOT_SUPPORTED`.
+	// Not available for batches, because batches store their results. `enabled`
+	// returns `ZDR_NOT_SUPPORTED`.
 	//
 	// Any of "disabled".
 	Zdr string `json:"zdr,omitzero"`
@@ -6721,13 +6647,12 @@ func init() {
 	)
 }
 
-// Outputs to return. Set at least one to `true`.
+// Outputs to return. Turn on as many as you need in one request.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingFormats struct {
-	// Return the original HTTP response body.
+	// Return the original file or response body, untouched.
 	Bytes param.Opt[bool] `json:"bytes,omitzero"`
-	// Report whether the page changed since your last scrape of this URL with the same
-	// content options. Always reads the live page, so `maxAgeMs` is ignored. Not
-	// available with ZDR.
+	// Report whether the page changed since your last scrape. Always reads the live
+	// page, so `maxAgeMs` is ignored. Not available with ZDR.
 	Changes param.Opt[bool] `json:"changes,omitzero"`
 	// Return Markdown excerpts relevant to `highlightsParams.query`.
 	Highlights param.Opt[bool] `json:"highlights,omitzero"`
@@ -6735,17 +6660,15 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingFormats struct {
 	HTML param.Opt[bool] `json:"html,omitzero"`
 	// Return the images found on the page.
 	Images param.Opt[bool] `json:"images,omitzero"`
-	// Return an object matching `jsonParams.schema`, extracted from the page text and
-	// embedded data such as JSON-LD, meta tags, and framework state.
+	// Return structured data that matches your own schema (`jsonParams.schema`).
 	Json param.Opt[bool] `json:"json,omitzero"`
-	// Return the page content, or a video transcript, as Markdown.
+	// Return clean Markdown of the page, or a video's transcript.
 	Markdown param.Opt[bool] `json:"markdown,omitzero"`
-	// Return the responses from URLs matching `networkParams.urls` that finished
-	// loading before the page was captured, such as the JSON behind prices. Raise
-	// `sharedParams.waitFor` for data the page fetches late. Adds 1 credit and skips
-	// the cache.
+	// Return the API responses a page loads, such as the JSON behind prices, from URLs
+	// matching `networkParams.urls`. Raise `sharedParams.waitFor` for late data. Adds
+	// 1 credit and skips the cache.
 	Network param.Opt[bool] `json:"network,omitzero"`
-	// Return fields extracted with custom rules or a prebuilt parser, as `parsed`.
+	// Return fields extracted with your CSS rules or a prebuilt parser, as `parsed`.
 	Parse param.Opt[bool] `json:"parse,omitzero"`
 	// Return product details such as name, price, and availability.
 	Product param.Opt[bool] `json:"product,omitzero"`
@@ -6816,17 +6739,16 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceStartURLControl
 	// Maximum link depth, where the start page is depth `0`. No limit when omitted.
 	MaxDepth param.Opt[int64] `json:"maxDepth,omitzero"`
 	// Maximum number of pages to fetch, up to 100,000. Credits are reserved for this
-	// many pages and the unused part is refunded.
+	// many pages, and unused ones are refunded.
 	MaxURLs param.Opt[int64] `json:"maxUrls,omitzero"`
 	// Pages to skip entirely, even when they match `follow` or `scrape`.
 	Exclude []BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceStartURLControlsExcludeUnion `json:"exclude,omitzero"`
-	// Links to follow from each page; every followed page is checked for links again.
-	// Follows all links when omitted.
+	// Links to follow from each page. Follows all links when omitted.
 	Follow []BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceStartURLControlsFollowUnion `json:"follow,omitzero"`
-	// Only follow pages in these languages, or pass `same_as_start_url` to match the
-	// start page. Follows all languages when omitted.
+	// Only follow pages in these languages, or `same_as_start_url` to match the start
+	// page. Follows all when omitted.
 	Languages BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceStartURLControlsLanguagesUnion `json:"languages,omitzero"`
-	// Pages to return in the results. Returns every fetched page when omitted.
+	// Pages to return in the results. Returns every page when omitted.
 	Scrape []BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceStartURLControlsScrapeUnion `json:"scrape,omitzero"`
 	paramObj
 }
@@ -6961,7 +6883,7 @@ func NewBatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceStartURLCont
 	}
 }
 
-// Further pages of a paginated list, such as page 2 of a catalog.
+// More pages of a paginated list, such as page 2 of a catalog.
 //
 // This struct has a constant value, construct it with
 // [NewBatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceStartURLControlsFollowPagination].
@@ -7096,16 +7018,14 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceStartURLCon
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Scrape the pages listed in a domain's sitemap. Links on those pages are not
-// followed.
+// Scrape every page in a domain's sitemap. Links on those pages are not followed.
 //
 // The properties Domain, Type are required.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceSitemap struct {
 	// Domain whose sitemap lists the pages to scrape. A full URL is reduced to its
 	// domain.
 	Domain string `json:"domain" api:"required"`
-	// Limits and filters for the sitemap URLs. Links on sitemap pages are never
-	// followed.
+	// Limits and filters for the sitemap URLs.
 	Controls BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceSitemapControls `json:"controls,omitzero"`
 	// Scrape the URLs in the domain's sitemap.
 	//
@@ -7122,16 +7042,15 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceSitemap) Un
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Limits and filters for the sitemap URLs. Links on sitemap pages are never
-// followed.
+// Limits and filters for the sitemap URLs.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceSitemapControls struct {
 	// Maximum number of pages to fetch, up to 100,000. Credits are reserved for this
-	// many pages and the unused part is refunded.
+	// many pages, and unused ones are refunded.
 	MaxURLs param.Opt[int64] `json:"maxUrls,omitzero"`
 	// Sitemap pages to skip, even when they match `scrape`.
 	Exclude []BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceSitemapControlsExcludeUnion `json:"exclude,omitzero"`
-	// Path fragments that exclude a sitemap URL. Applies in addition to `scrape` and
-	// `exclude`; pass `[]` to keep every listed URL.
+	// Skip sitemap URLs that contain these path fragments, on top of `scrape` and
+	// `exclude`. `[]` keeps every URL.
 	ExcludePaths []string `json:"excludePaths,omitzero"`
 	// Sitemap pages to return in the results. Returns every listed page when omitted.
 	Scrape []BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceSitemapControlsScrapeUnion `json:"scrape,omitzero"`
@@ -7284,17 +7203,17 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceSitemapCont
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Options for the `changes` output. Requires `formats.changes: true`.
+// Options for the `changes` output. Use with `formats.changes: true`.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingChangesParams struct {
 	// Also return the lines added and removed since your last scrape, as
 	// `changes.data.diff`.
 	Diff param.Opt[bool] `json:"diff,omitzero"`
-	// Keeps a separate change history for this URL. A scrape is compared only with
-	// your last scrape that used the same `streamId`.
+	// Name for a separate change history. Scrapes are compared only with others that
+	// use the same `streamId`.
 	StreamID param.Opt[string] `json:"streamId,omitzero"`
-	// Checks that decide `changes.data.status`: `content` compares the page content,
-	// `etag` compares its `ETag` header. The page is `changed` when any listed check
-	// changed. An `etag` check falls back to `content` when the page has no `ETag`.
+	// What counts as a change: `content` compares the page content, `etag` compares
+	// its `ETag` header. Any one can trigger it. `etag` falls back to `content` when
+	// the page has none.
 	//
 	// Any of "content", "etag".
 	CompareBy []string `json:"compareBy,omitzero"`
@@ -7309,8 +7228,7 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingChangesParams) Un
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Query for the `highlights` output. Required when `formats.highlights` is `true`,
-// and allowed only then.
+// Query for the `highlights` output. Required with `formats.highlights: true`.
 //
 // The property Query is required.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingHighlightsParams struct {
@@ -7329,14 +7247,14 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingHighlightsParams)
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Options for the `images` output. Requires `formats.images: true`.
+// Options for the `images` output. Use with `formats.images: true`.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingImageParams struct {
-	// Set to `visual` to drop visually duplicate images, keeping the largest copy.
+	// `visual` drops duplicate images and keeps the largest copy.
 	//
 	// Any of "none", "visual".
 	Dedupe string `json:"dedupe,omitzero"`
-	// Extra data to add to each image: `dimensions` adds `width` and `height`,
-	// `classification` adds `classification`, and `file` adds a hosted `fileUrl`.
+	// Extra details for each image: `dimensions` adds `width` and `height`,
+	// `classification` says what it shows, and `file` adds a hosted `fileUrl`.
 	//
 	// Any of "dimensions", "classification", "file".
 	Enrich []string `json:"enrich,omitzero"`
@@ -7357,16 +7275,16 @@ func init() {
 	)
 }
 
-// Schema and instructions for the `json` output. Required when `formats.json` is
-// `true`, and allowed only then.
+// Schema and instructions for the `json` output. Required with
+// `formats.json: true`.
 //
 // The property Schema is required.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingJsonParams struct {
-	// JSON Schema for the object to extract, not an example object. Must describe a
-	// top-level object, up to 50 KB. Make fields optional or nullable when the page
-	// may not state them.
+	// JSON Schema for the object you want back, not an example. Must describe a
+	// top-level object, up to 50 KB. Make fields nullable when a page may not state
+	// them.
 	Schema map[string]any `json:"schema,omitzero" api:"required"`
-	// Extra guidance, such as which facts to prefer or how to read a field.
+	// Extra guidance, such as which facts to prefer.
 	Instructions param.Opt[string] `json:"instructions,omitzero"`
 	paramObj
 }
@@ -7379,19 +7297,19 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingJsonParams) Unmar
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Options for the `markdown` output. Requires `formats.markdown: true`.
+// Options for the `markdown` output. Use with `formats.markdown: true`.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingMarkdownParams struct {
 	// Include image references in the Markdown (`html-conversion` only).
 	IncludeImages param.Opt[bool] `json:"includeImages,omitzero"`
 	// Keep link URLs in the Markdown (`html-conversion` only).
 	IncludeLinks param.Opt[bool] `json:"includeLinks,omitzero"`
-	// How to write base64 images when `includeImages` is `true`: `placeholder`
-	// shortens the data, `preserve` keeps it in full (`html-conversion` only).
+	// How to write base64 images: `placeholder` shortens them, `preserve` keeps them
+	// in full. Needs `includeImages` (`html-conversion` only).
 	//
 	// Any of "placeholder", "preserve".
 	InlineImages string `json:"inlineImages,omitzero"`
-	// Markdown sources in order of preference: `html-conversion` converts the page
-	// HTML, `markdown-direct` uses Markdown the site publishes.
+	// Where to get the Markdown, in order of preference. `html-conversion` converts
+	// the page; `markdown-direct` uses Markdown the site publishes.
 	//
 	// Any of "html-conversion", "markdown-direct".
 	SourcePreference []string `json:"sourcePreference,omitzero"`
@@ -7412,8 +7330,7 @@ func init() {
 	)
 }
 
-// URL patterns for the `network` output. Required when `formats.network` is
-// `true`, and allowed only then.
+// URL patterns for the `network` output. Required with `formats.network: true`.
 //
 // The property URLs is required.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingNetworkParams struct {
@@ -7448,7 +7365,7 @@ func (u *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsUnion)
 
 // The property Rules is required.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsCustomParser struct {
-	// Output field names mapped to a CSS selector (such as `h1` or `a@href`) or a rule
+	// Output field names mapped to a CSS selector, such as `h1` or `a@href`, or a rule
 	// object. Up to 100 fields, nested up to 5 levels.
 	Rules map[string]BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsCustomParserRuleUnion `json:"rules,omitzero" api:"required"`
 	// Extract fields with custom CSS rules. The default when `type` is omitted.
@@ -7701,13 +7618,11 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltPa
 	// "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews",
 	// "tripadvisor-reviews", "emails", "phone-numbers", "links".
 	Parser string `json:"parser,omitzero" api:"required"`
-	// Maximum number of reviews (`google-maps-reviews`, default 100), comments
-	// (`reddit-post`, default 100), or results (`reddit-search`, `reddit-subreddit`,
-	// and `reddit-user`, default 100) to return. Only these parsers accept it.
+	// Maximum number of reviews, comments, or posts to return. Defaults to 100. Works
+	// with `google-maps-reviews` and the Reddit parsers.
 	Limit param.Opt[int64] `json:"limit,omitzero"`
-	// Order of `data.reviews` for `google-maps-reviews`, default `newest`. `newest`,
-	// `relevant`, `highest`, and `lowest` use the same orders as Google Maps; `oldest`
-	// returns the earliest reviews first. Only this parser accepts it.
+	// Order of reviews for `google-maps-reviews`: `newest` (default), `oldest`,
+	// `relevant`, `highest`, or `lowest`. Only this parser accepts it.
 	//
 	// Any of "newest", "oldest", "relevant", "highest", "lowest".
 	Sort string `json:"sort,omitzero"`
@@ -7735,9 +7650,9 @@ func init() {
 	)
 }
 
-// Options for the `product` output. Requires `formats.product: true`.
+// Options for the `product` output. Use with `formats.product: true`.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingProductParams struct {
-	// Drop visually duplicate product images, keeping the largest copy.
+	// Drop duplicate product images and keep the largest copy.
 	DedupeImages param.Opt[bool] `json:"dedupeImages,omitzero"`
 	// Ignored. The AI fallback runs automatically.
 	//
@@ -7754,7 +7669,7 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingProductParams) Un
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Options for the `screenshot` output. Requires `formats.screenshot: true`.
+// Options for the `screenshot` output. Use with `formats.screenshot: true`.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingScreenshotParams struct {
 	// What to capture: `viewport`, `fullPage`, one element, or a rectangle. Up to 40
 	// megapixels.
@@ -7843,10 +7758,9 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingScreenshotParamsA
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Browser and content settings shared by all outputs.
+// Browser and content settings for every output.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParams struct {
-	// Country to fetch from, as an ISO 3166-1 alpha-2 code such as `US`.
-	// Case-insensitive.
+	// Country to scrape from, as an ISO 3166-1 alpha-2 code such as `US`.
 	Country param.Opt[string] `json:"country,omitzero"`
 	// Accept cookie banners before actions and capture.
 	DismissCookies param.Opt[bool] `json:"dismissCookies,omitzero"`
@@ -7855,24 +7769,22 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParams struct {
 	// Keep only the main content, without navigation, headers, footers, or sidebars.
 	// Does not affect `screenshot`, `bytes`, or `product`.
 	MainContentOnly param.Opt[bool] `json:"mainContentOnly,omitzero"`
-	// Wait for CSS animations to finish before capture. Defaults to `true` when
-	// `formats.screenshot` is `true`.
+	// Let CSS animations finish before capture. Defaults to `true` for screenshots.
 	SettleAnimations param.Opt[bool] `json:"settleAnimations,omitzero"`
-	// Browser steps to run in order before capture. Requires a paid plan. Skips the
+	// Browser steps to run, in order, before capture. Requires a paid plan. Skips the
 	// cache.
 	Actions []BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsActionUnion `json:"actions,omitzero"`
-	// Your own HTTP proxy. The page is fetched only through it and skips the cache.
-	// Cannot be combined with `country`, `profile`, `productParams.dedupeImages`, or
-	// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
+	// Your own HTTP proxy. The page is fetched only through it, uncached. Can't be
+	// combined with `country`, `profile`, `productParams.dedupeImages`, or prebuilt
+	// parsers other than `emails`, `phone-numbers`, and `links`.
 	CustomProxy BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsCustomProxy `json:"customProxy,omitzero"`
 	// Remove elements matching these CSS selectors. Overrides `includeSelectors`.
 	ExcludeSelectors []string `json:"excludeSelectors,omitzero"`
-	// HTTP headers to send to the target site. Requests with headers skip the cache.
+	// HTTP headers to send to the site. Skips the cache.
 	Headers map[string]string `json:"headers,omitzero"`
-	// Which iframes to inline in HTML and text outputs. Screenshots always show
-	// visible frames. `auto` inlines only iframes that hold page content, such as
-	// same-site documents, framesets, job boards, forms, and embedded documents, and
-	// skips ads and widgets. `true` inlines every iframe; `false` inlines none.
+	// Which iframes to include in HTML and text outputs. `auto` includes the ones that
+	// hold page content and skips ads and widgets. `true` includes every iframe;
+	// `false` includes none.
 	IncludeFrames BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsIncludeFramesUnion `json:"includeFrames,omitzero"`
 	// Keep only elements matching these CSS selectors.
 	IncludeSelectors []string `json:"includeSelectors,omitzero"`
@@ -7880,18 +7792,17 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParams struct {
 	Parsers BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsParsers `json:"parsers,omitzero"`
 	// Scrape as a signed-in user. Create a profile with `type: "new"` and your
 	// credentials, then reuse it with `type: "existing"`. Requires a paid plan and an
-	// HTTPS URL. Profiles keep their session between requests, skip the cache, and
-	// cannot be combined with ZDR, custom headers, `formats.bytes`, or prebuilt
-	// parsers other than `emails`, `phone-numbers`, and `links`.
+	// HTTPS URL. Can't be combined with ZDR, custom headers, `formats.bytes`, or
+	// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
 	Profile BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsProfileUnion `json:"profile,omitzero"`
-	// Emulate a light or dark color scheme.
+	// View the page in light or dark mode.
 	//
 	// Any of "light", "dark".
 	Theme string `json:"theme,omitzero"`
-	// Browser viewport in pixels. Defaults to 1920 × 1080. If you pass `viewport`, a
-	// missing `width` defaults to 1440 and a missing `height` to 900.
+	// Browser window size in pixels. Defaults to 1920 × 1080. If you set only one
+	// side, `width` defaults to 1440 and `height` to 900.
 	Viewport BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsViewport `json:"viewport,omitzero"`
-	// Time to wait after actions, in milliseconds, or a CSS selector to wait for.
+	// Time to wait before capture, in milliseconds, or a CSS selector to wait for.
 	// Defaults to 500 ms, or 2000 ms when `includeFrames` is `true` or the URL ends in
 	// `.xml`.
 	WaitFor BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsWaitForUnion `json:"waitFor,omitzero"`
@@ -8056,9 +7967,9 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsActio
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Your own HTTP proxy. The page is fetched only through it and skips the cache.
-// Cannot be combined with `country`, `profile`, `productParams.dedupeImages`, or
-// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
+// Your own HTTP proxy. The page is fetched only through it, uncached. Can't be
+// combined with `country`, `profile`, `productParams.dedupeImages`, or prebuilt
+// parsers other than `emails`, `phone-numbers`, and `links`.
 //
 // The properties Host, Port are required.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsCustomProxy struct {
@@ -8122,14 +8033,14 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsParse
 
 // Page range, OCR, and page markers for PDFs.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsParsersPdf struct {
-	// Last page to parse. Defaults to the last page. Must be at least `startPage`.
+	// Last page to parse. Defaults to the end of the document.
 	EndPage param.Opt[int64] `json:"endPage,omitzero"`
-	// Start each PDF page in the Markdown with a `<!-- page N -->` line, where `N` is
-	// the original 1-based page number. These responses are never served from cache.
+	// Start each PDF page with a `<!-- page N -->` marker, where `N` is the original
+	// page number. Skips the cache.
 	IncludeNumberedPages param.Opt[bool] `json:"includeNumberedPages,omitzero"`
 	// First page to parse, starting at 1.
 	StartPage param.Opt[int64] `json:"startPage,omitzero"`
-	// Set to `auto` to read scanned pages with OCR. Adds 1 credit per page read.
+	// `auto` reads scanned pages with OCR. Adds 1 credit per page read.
 	//
 	// Any of "off", "auto".
 	Ocr string `json:"ocr,omitzero"`
@@ -8216,8 +8127,8 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsProfi
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Browser viewport in pixels. Defaults to 1920 × 1080. If you pass `viewport`, a
-// missing `width` defaults to 1440 and a missing `height` to 900.
+// Browser window size in pixels. Defaults to 1920 × 1080. If you set only one
+// side, `width` defaults to 1440 and `height` to 900.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsViewport struct {
 	// Browser viewport height in pixels.
 	Height param.Opt[int64] `json:"height,omitzero"`
@@ -8255,13 +8166,12 @@ func (u *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsWaitF
 //
 // The property Milliseconds is required.
 type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial. `return-partial` requires at
-	// least 5000 ms. On `POST /web/scrape`, an output that is not ready in time fails
-	// with `REQUEST_TIMEOUT` inside a 200 response under either behavior; 408 means
-	// the whole request could not respond by the deadline.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time. `return-partial` requires at least 5000 ms. On `POST /web/scrape`, a
+	// single late output fails with `REQUEST_TIMEOUT` inside a 200 response either
+	// way.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -8367,17 +8277,16 @@ type BatchSubmitParamsInputCrawlDataMarkdownSourceStartURLControls struct {
 	// Maximum link depth, where the start page is depth `0`. No limit when omitted.
 	MaxDepth param.Opt[int64] `json:"maxDepth,omitzero"`
 	// Maximum number of pages to fetch, up to 100,000. Credits are reserved for this
-	// many pages and the unused part is refunded.
+	// many pages, and unused ones are refunded.
 	MaxURLs param.Opt[int64] `json:"maxUrls,omitzero"`
 	// Pages to skip entirely, even when they match `follow` or `scrape`.
 	Exclude []BatchSubmitParamsInputCrawlDataMarkdownSourceStartURLControlsExcludeUnion `json:"exclude,omitzero"`
-	// Links to follow from each page; every followed page is checked for links again.
-	// Follows all links when omitted.
+	// Links to follow from each page. Follows all links when omitted.
 	Follow []BatchSubmitParamsInputCrawlDataMarkdownSourceStartURLControlsFollowUnion `json:"follow,omitzero"`
-	// Only follow pages in these languages, or pass `same_as_start_url` to match the
-	// start page. Follows all languages when omitted.
+	// Only follow pages in these languages, or `same_as_start_url` to match the start
+	// page. Follows all when omitted.
 	Languages BatchSubmitParamsInputCrawlDataMarkdownSourceStartURLControlsLanguagesUnion `json:"languages,omitzero"`
-	// Pages to return in the results. Returns every fetched page when omitted.
+	// Pages to return in the results. Returns every page when omitted.
 	Scrape []BatchSubmitParamsInputCrawlDataMarkdownSourceStartURLControlsScrapeUnion `json:"scrape,omitzero"`
 	paramObj
 }
@@ -8512,7 +8421,7 @@ func NewBatchSubmitParamsInputCrawlDataMarkdownSourceStartURLControlsFollowPagin
 	}
 }
 
-// Further pages of a paginated list, such as page 2 of a catalog.
+// More pages of a paginated list, such as page 2 of a catalog.
 //
 // This struct has a constant value, construct it with
 // [NewBatchSubmitParamsInputCrawlDataMarkdownSourceStartURLControlsFollowPagination].
@@ -8647,16 +8556,14 @@ func (r *BatchSubmitParamsInputCrawlDataMarkdownSourceStartURLControlsScrapeProd
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Scrape the pages listed in a domain's sitemap. Links on those pages are not
-// followed.
+// Scrape every page in a domain's sitemap. Links on those pages are not followed.
 //
 // The properties Domain, Type are required.
 type BatchSubmitParamsInputCrawlDataMarkdownSourceSitemap struct {
 	// Domain whose sitemap lists the pages to scrape. A full URL is reduced to its
 	// domain.
 	Domain string `json:"domain" api:"required"`
-	// Limits and filters for the sitemap URLs. Links on sitemap pages are never
-	// followed.
+	// Limits and filters for the sitemap URLs.
 	Controls BatchSubmitParamsInputCrawlDataMarkdownSourceSitemapControls `json:"controls,omitzero"`
 	// Scrape the URLs in the domain's sitemap.
 	//
@@ -8673,16 +8580,15 @@ func (r *BatchSubmitParamsInputCrawlDataMarkdownSourceSitemap) UnmarshalJSON(dat
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Limits and filters for the sitemap URLs. Links on sitemap pages are never
-// followed.
+// Limits and filters for the sitemap URLs.
 type BatchSubmitParamsInputCrawlDataMarkdownSourceSitemapControls struct {
 	// Maximum number of pages to fetch, up to 100,000. Credits are reserved for this
-	// many pages and the unused part is refunded.
+	// many pages, and unused ones are refunded.
 	MaxURLs param.Opt[int64] `json:"maxUrls,omitzero"`
 	// Sitemap pages to skip, even when they match `scrape`.
 	Exclude []BatchSubmitParamsInputCrawlDataMarkdownSourceSitemapControlsExcludeUnion `json:"exclude,omitzero"`
-	// Path fragments that exclude a sitemap URL. Applies in addition to `scrape` and
-	// `exclude`; pass `[]` to keep every listed URL.
+	// Skip sitemap URLs that contain these path fragments, on top of `scrape` and
+	// `exclude`. `[]` keeps every URL.
 	ExcludePaths []string `json:"excludePaths,omitzero"`
 	// Sitemap pages to return in the results. Returns every listed page when omitted.
 	Scrape []BatchSubmitParamsInputCrawlDataMarkdownSourceSitemapControlsScrapeUnion `json:"scrape,omitzero"`
@@ -8881,8 +8787,8 @@ type BatchSubmitParamsInputCrawlDataMarkdownOptions struct {
 	Country string `json:"country,omitzero"`
 	// Whether to parse PDFs and which pages to read.
 	Pdf BatchSubmitParamsInputCrawlDataMarkdownOptionsPdf `json:"pdf,omitzero"`
-	// Markdown sources in order of preference: `html-conversion` converts the page
-	// HTML, `markdown-direct` uses Markdown the site publishes.
+	// Where to get the Markdown, in order of preference. `html-conversion` converts
+	// the page; `markdown-direct` uses Markdown the site publishes.
 	//
 	// Any of "html-conversion", "markdown-direct".
 	SourcePreference []string `json:"sourcePreference,omitzero"`
@@ -8905,7 +8811,7 @@ func init() {
 
 // Whether to parse PDFs and which pages to read.
 type BatchSubmitParamsInputCrawlDataMarkdownOptionsPdf struct {
-	// Last page to parse. Defaults to the last page. Must be at least `start`.
+	// Last page to parse. Defaults to the end of the document.
 	End param.Opt[int64] `json:"end,omitzero"`
 	// Read scanned PDF pages with OCR. Pages that already have text are kept as is.
 	Ocr param.Opt[bool] `json:"ocr,omitzero"`
@@ -9009,17 +8915,16 @@ type BatchSubmitParamsInputCrawlDataHTMLSourceStartURLControls struct {
 	// Maximum link depth, where the start page is depth `0`. No limit when omitted.
 	MaxDepth param.Opt[int64] `json:"maxDepth,omitzero"`
 	// Maximum number of pages to fetch, up to 100,000. Credits are reserved for this
-	// many pages and the unused part is refunded.
+	// many pages, and unused ones are refunded.
 	MaxURLs param.Opt[int64] `json:"maxUrls,omitzero"`
 	// Pages to skip entirely, even when they match `follow` or `scrape`.
 	Exclude []BatchSubmitParamsInputCrawlDataHTMLSourceStartURLControlsExcludeUnion `json:"exclude,omitzero"`
-	// Links to follow from each page; every followed page is checked for links again.
-	// Follows all links when omitted.
+	// Links to follow from each page. Follows all links when omitted.
 	Follow []BatchSubmitParamsInputCrawlDataHTMLSourceStartURLControlsFollowUnion `json:"follow,omitzero"`
-	// Only follow pages in these languages, or pass `same_as_start_url` to match the
-	// start page. Follows all languages when omitted.
+	// Only follow pages in these languages, or `same_as_start_url` to match the start
+	// page. Follows all when omitted.
 	Languages BatchSubmitParamsInputCrawlDataHTMLSourceStartURLControlsLanguagesUnion `json:"languages,omitzero"`
-	// Pages to return in the results. Returns every fetched page when omitted.
+	// Pages to return in the results. Returns every page when omitted.
 	Scrape []BatchSubmitParamsInputCrawlDataHTMLSourceStartURLControlsScrapeUnion `json:"scrape,omitzero"`
 	paramObj
 }
@@ -9154,7 +9059,7 @@ func NewBatchSubmitParamsInputCrawlDataHTMLSourceStartURLControlsFollowPaginatio
 	}
 }
 
-// Further pages of a paginated list, such as page 2 of a catalog.
+// More pages of a paginated list, such as page 2 of a catalog.
 //
 // This struct has a constant value, construct it with
 // [NewBatchSubmitParamsInputCrawlDataHTMLSourceStartURLControlsFollowPagination].
@@ -9289,16 +9194,14 @@ func (r *BatchSubmitParamsInputCrawlDataHTMLSourceStartURLControlsScrapeProduct)
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Scrape the pages listed in a domain's sitemap. Links on those pages are not
-// followed.
+// Scrape every page in a domain's sitemap. Links on those pages are not followed.
 //
 // The properties Domain, Type are required.
 type BatchSubmitParamsInputCrawlDataHTMLSourceSitemap struct {
 	// Domain whose sitemap lists the pages to scrape. A full URL is reduced to its
 	// domain.
 	Domain string `json:"domain" api:"required"`
-	// Limits and filters for the sitemap URLs. Links on sitemap pages are never
-	// followed.
+	// Limits and filters for the sitemap URLs.
 	Controls BatchSubmitParamsInputCrawlDataHTMLSourceSitemapControls `json:"controls,omitzero"`
 	// Scrape the URLs in the domain's sitemap.
 	//
@@ -9315,16 +9218,15 @@ func (r *BatchSubmitParamsInputCrawlDataHTMLSourceSitemap) UnmarshalJSON(data []
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Limits and filters for the sitemap URLs. Links on sitemap pages are never
-// followed.
+// Limits and filters for the sitemap URLs.
 type BatchSubmitParamsInputCrawlDataHTMLSourceSitemapControls struct {
 	// Maximum number of pages to fetch, up to 100,000. Credits are reserved for this
-	// many pages and the unused part is refunded.
+	// many pages, and unused ones are refunded.
 	MaxURLs param.Opt[int64] `json:"maxUrls,omitzero"`
 	// Sitemap pages to skip, even when they match `scrape`.
 	Exclude []BatchSubmitParamsInputCrawlDataHTMLSourceSitemapControlsExcludeUnion `json:"exclude,omitzero"`
-	// Path fragments that exclude a sitemap URL. Applies in addition to `scrape` and
-	// `exclude`; pass `[]` to keep every listed URL.
+	// Skip sitemap URLs that contain these path fragments, on top of `scrape` and
+	// `exclude`. `[]` keeps every URL.
 	ExcludePaths []string `json:"excludePaths,omitzero"`
 	// Sitemap pages to return in the results. Returns every listed page when omitted.
 	Scrape []BatchSubmitParamsInputCrawlDataHTMLSourceSitemapControlsScrapeUnion `json:"scrape,omitzero"`
@@ -9534,7 +9436,7 @@ func init() {
 
 // Whether to parse PDFs and which pages to read.
 type BatchSubmitParamsInputCrawlDataHTMLOptionsPdf struct {
-	// Last page to parse. Defaults to the last page. Must be at least `start`.
+	// Last page to parse. Defaults to the end of the document.
 	End param.Opt[int64] `json:"end,omitzero"`
 	// Read scanned PDF pages with OCR. Pages that already have text are kept as is.
 	Ocr param.Opt[bool] `json:"ocr,omitzero"`
@@ -9553,8 +9455,8 @@ func (r *BatchSubmitParamsInputCrawlDataHTMLOptionsPdf) UnmarshalJSON(data []byt
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Webhook to notify when the batch finishes. Omit `retry` for a single attempt, or
-// pass `retry: {}` for the default retry schedule.
+// Webhook to notify when the batch finishes. Pass `retry: {}` for automatic
+// retries, or omit `retry` for a single attempt.
 //
 // The property URL is required.
 type BatchSubmitParamsWebhook struct {

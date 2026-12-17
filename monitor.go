@@ -21,7 +21,8 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/shared/constant"
 )
 
-// Watch websites on a schedule for exact or meaningful changes.
+// Watch pages, sitemaps, searches, and site data, and get alerted when something
+// changes.
 //
 // MonitorService contains methods and other services that help with interacting
 // with the context.dev API.
@@ -42,9 +43,11 @@ func NewMonitorService(opts ...option.RequestOption) (r MonitorService) {
 	return
 }
 
-// Watch a web page, a sitemap, data extracted from a site, or web search results
-// on a schedule, and get a webhook when something changes. Creating a monitor
-// queues its baseline run right away.
+// Get alerted when a page, a sitemap, search results, or data on a site changes.
+// Check as often as every 10 minutes and get a webhook for every change.
+//
+// Pass `webhook` to get notified. The first run starts right away and records a
+// baseline.
 func (r *MonitorService) New(ctx context.Context, body MonitorNewParams, opts ...option.RequestOption) (res *MonitorNewResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "monitors"
@@ -52,7 +55,8 @@ func (r *MonitorService) New(ctx context.Context, body MonitorNewParams, opts ..
 	return res, err
 }
 
-// Retrieve a monitor's configuration, status, and current baseline.
+// See what a monitor is watching, whether it's healthy, and the baseline it
+// compares against.
 func (r *MonitorService) Get(ctx context.Context, monitorID string, opts ...option.RequestOption) (res *MonitorGetResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if monitorID == "" {
@@ -64,8 +68,11 @@ func (r *MonitorService) Get(ctx context.Context, monitorID string, opts ...opti
 	return res, err
 }
 
-// Change a monitor's settings, or pause and resume it. Changing the target or
-// change detection replaces the baseline and queues a new baseline run.
+// Change what you watch, how often, or who gets alerted. Pause and resume any
+// time.
+//
+// Changing the target or change detection replaces the baseline and queues a new
+// baseline run.
 func (r *MonitorService) Update(ctx context.Context, monitorID string, body MonitorUpdateParams, opts ...option.RequestOption) (res *MonitorUpdateResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if monitorID == "" {
@@ -77,8 +84,8 @@ func (r *MonitorService) Update(ctx context.Context, monitorID string, body Moni
 	return res, err
 }
 
-// List your monitors, newest first. Search by name, URL, or instructions, and
-// filter by status, target type, detection type, or tags.
+// See everything you're watching, newest first. Search by name, URL, or
+// instructions, and filter by status, type, or tag.
 func (r *MonitorService) List(ctx context.Context, query MonitorListParams, opts ...option.RequestOption) (res *MonitorListResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "monitors"
@@ -99,9 +106,10 @@ func (r *MonitorService) Delete(ctx context.Context, monitorID string, opts ...o
 	return res, err
 }
 
-// List credits charged per monitor, highest first, from up to the 10,000 most
-// recent runs in the time window. Pass `tag` to report on one group of monitors,
-// such as a single customer's.
+// See which monitors use the most credits. Filter by tag to split costs by
+// customer, team, or project.
+//
+// Covers up to the 10,000 most recent runs in the time window.
 func (r *MonitorService) GetCreditUsage(ctx context.Context, query MonitorGetCreditUsageParams, opts ...option.RequestOption) (res *MonitorGetCreditUsageResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "monitors/credit-usage"
@@ -109,7 +117,7 @@ func (r *MonitorService) GetCreditUsage(ctx context.Context, query MonitorGetCre
 	return res, err
 }
 
-// Retrieve how many monitors your organization has and how many your plan allows.
+// See how many monitors you have and how many your plan allows.
 func (r *MonitorService) GetLimits(ctx context.Context, opts ...option.RequestOption) (res *MonitorGetLimitsResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "monitors/limits"
@@ -117,8 +125,8 @@ func (r *MonitorService) GetLimits(ctx context.Context, opts ...option.RequestOp
 	return res, err
 }
 
-// List detected changes across all your monitors, newest first. Filter by monitor,
-// target type, detection type, tag, or time range.
+// See every change across all your monitors in one feed, newest first. Filter by
+// monitor, type, tag, or time.
 func (r *MonitorService) ListAccountChanges(ctx context.Context, query MonitorListAccountChangesParams, opts ...option.RequestOption) (res *MonitorListAccountChangesResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "monitors/changes"
@@ -126,7 +134,7 @@ func (r *MonitorService) ListAccountChanges(ctx context.Context, query MonitorLi
 	return res, err
 }
 
-// List runs across all your monitors, newest first.
+// See every run across all your monitors in one feed, newest first.
 func (r *MonitorService) ListAccountRuns(ctx context.Context, query MonitorListAccountRunsParams, opts ...option.RequestOption) (res *MonitorListAccountRunsResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "monitors/runs"
@@ -134,8 +142,8 @@ func (r *MonitorService) ListAccountRuns(ctx context.Context, query MonitorListA
 	return res, err
 }
 
-// List a monitor's detected changes, newest first. Each change includes its full
-// diff and evidence.
+// See every change a monitor has caught, newest first, with the full diff and
+// evidence.
 func (r *MonitorService) ListChanges(ctx context.Context, monitorID string, query MonitorListChangesParams, opts ...option.RequestOption) (res *MonitorListChangesResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if monitorID == "" {
@@ -147,7 +155,8 @@ func (r *MonitorService) ListChanges(ctx context.Context, monitorID string, quer
 	return res, err
 }
 
-// List a monitor's runs, newest first.
+// See every check a monitor has run, newest first, with its status, timing, and
+// credits.
 func (r *MonitorService) ListRuns(ctx context.Context, monitorID string, query MonitorListRunsParams, opts ...option.RequestOption) (res *MonitorListRunsResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if monitorID == "" {
@@ -159,7 +168,8 @@ func (r *MonitorService) ListRuns(ctx context.Context, monitorID string, query M
 	return res, err
 }
 
-// Retrieve a detected change with its summary, diff, URLs, and evidence.
+// See exactly what changed: a plain-language summary, the diff, the URLs, and the
+// evidence behind it.
 func (r *MonitorService) GetChange(ctx context.Context, changeID string, opts ...option.RequestOption) (res *MonitorGetChangeResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if changeID == "" {
@@ -171,8 +181,8 @@ func (r *MonitorService) GetChange(ctx context.Context, changeID string, opts ..
 	return res, err
 }
 
-// Retrieve a run's status, timing, credit charge, and webhook deliveries. If the
-// run found a change, `change_id` points to it.
+// See how a run went: status, timing, credits, webhook deliveries, and the change
+// it found, if any.
 func (r *MonitorService) GetRun(ctx context.Context, runID string, query MonitorGetRunParams, opts ...option.RequestOption) (res *MonitorGetRunResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if query.MonitorID == "" {
@@ -188,8 +198,8 @@ func (r *MonitorService) GetRun(ctx context.Context, runID string, query Monitor
 	return res, err
 }
 
-// Replace the monitor's webhook signing secret. The new secret signs every
-// delivery attempt from now on, including retries.
+// Replace a monitor's webhook signing secret. The new one signs every delivery
+// from now on, including retries.
 func (r *MonitorService) RotateWebhookSecret(ctx context.Context, monitorID string, opts ...option.RequestOption) (res *MonitorRotateWebhookSecretResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if monitorID == "" {
@@ -201,8 +211,10 @@ func (r *MonitorService) RotateWebhookSecret(ctx context.Context, monitorID stri
 	return res, err
 }
 
-// Queue a run now without changing the monitor's schedule. Returns the run ID to
-// poll. Paused monitors return `409`.
+// Check for changes right now, without touching the schedule. Returns a run ID to
+// poll.
+//
+// Paused monitors return `409`.
 func (r *MonitorService) Run(ctx context.Context, monitorID string, opts ...option.RequestOption) (res *MonitorRunResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	if monitorID == "" {
@@ -226,7 +238,7 @@ type WebhookDelivery struct {
 	EventID string `json:"event_id" api:"required"`
 	// Final HTTP status from your endpoint. `null` when no response was received.
 	HTTPStatus int64 `json:"http_status" api:"required"`
-	// Outcome of the delivery: `delivered` (2xx response), `rejected` (non-2xx
+	// How the delivery ended: `delivered` (2xx response), `rejected` (non-2xx
 	// response), `failed` (no response), or `skipped_unsafe_url` (the URL isn't a safe
 	// public endpoint).
 	//
@@ -282,7 +294,7 @@ const (
 	WebhookDeliveryEventRunCompleted   WebhookDeliveryEvent = "run.completed"
 )
 
-// Outcome of the delivery: `delivered` (2xx response), `rejected` (non-2xx
+// How the delivery ended: `delivered` (2xx response), `rejected` (non-2xx
 // response), `failed` (no response), or `skipped_unsafe_url` (the URL isn't a safe
 // public endpoint).
 type WebhookDeliveryStatus string
@@ -297,14 +309,14 @@ const (
 type MonitorNewResponse struct {
 	// Unique ID of the monitor.
 	ID string `json:"id" api:"required"`
-	// How changes are judged. Defaults to `semantic` for extract and search targets
-	// and for page targets with `instructions`; otherwise `exact`. Sitemap targets
-	// support only `exact`, and extract targets only `semantic`.
+	// How changes are judged. Defaults to `semantic` for extract targets, search
+	// targets, and pages with `instructions`; otherwise `exact`. Sitemaps support only
+	// `exact`, and extract targets only `semantic`.
 	ChangeDetection MonitorNewResponseChangeDetectionUnion `json:"change_detection" api:"required"`
 	// When the monitor was created.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
-	// ID of the baseline run queued at creation. `null` if the baseline runs at the
-	// next scheduled time instead.
+	// ID of the first run, which records the baseline. `null` if it waits for the next
+	// scheduled time.
 	InitialRunID string `json:"initial_run_id" api:"required"`
 	// Monitor category. Always `web`.
 	//
@@ -315,10 +327,9 @@ type MonitorNewResponse struct {
 	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
 	// support.
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
-	// `active` monitors run on schedule. `failed` monitors keep running after a failed
-	// run and return to `active` on the next success. `paused` monitors don't run
-	// until you set `status` to `active`; Context.dev also pauses monitors after
-	// repeated failures or credit shortfalls.
+	// `active` runs on schedule. `failed` keeps running and returns to `active` on the
+	// next success. `paused` waits until you set it to `active`; repeated failures or
+	// low credits also pause a monitor.
 	//
 	// Any of "active", "paused", "failed".
 	Status MonitorNewResponseStatus `json:"status" api:"required"`
@@ -328,8 +339,8 @@ type MonitorNewResponse struct {
 	// When the monitor was last updated.
 	UpdatedAt time.Time `json:"updated_at" api:"required" format:"date-time"`
 	// What the next run compares against. Returned only by
-	// `GET /monitors/{monitor_id}`; `null` until the first capture finishes or after
-	// the target changes.
+	// `GET /monitors/{monitor_id}`. `null` until the first capture, or after the
+	// target changes.
 	Baseline MonitorNewResponseBaselineUnion `json:"baseline" api:"nullable"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata MonitorNewResponseKeyMetadata `json:"key_metadata"`
@@ -343,16 +354,14 @@ type MonitorNewResponse struct {
 	NextRunAt time.Time `json:"next_run_at" api:"nullable" format:"date-time"`
 	// Access policy IDs applied to every run.
 	Policies []string `json:"policies"`
-	// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-	// interval must be between 10 minutes and 1 year.
+	// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 	Schedule MonitorNewResponseSchedule `json:"schedule"`
 	// Labels for grouping monitors. Filter monitors, changes, and credit usage by tag.
 	Tags []string `json:"tags"`
 	// Webhook that receives monitor events. `null` when no webhook is configured.
 	Webhook MonitorNewResponseWebhook `json:"webhook" api:"nullable"`
-	// Details of failing webhook deliveries. `null` when deliveries succeed or no
-	// webhook is configured; cleared by the next successful delivery or a new webhook
-	// URL.
+	// Details when webhook deliveries are failing. `null` when they succeed or no
+	// webhook is set.
 	WebhookFailure MonitorNewResponseWebhookFailure `json:"webhook_failure" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -453,8 +462,8 @@ func (r *MonitorNewResponseChangeDetectionUnion) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Report every change: visible-text diffs for pages, added or removed URLs for
-// sitemaps, and every new result for searches.
+// Report every change: text on pages, URLs in sitemaps, and new results for
+// searches.
 type MonitorNewResponseChangeDetectionExact struct {
 	// Use `exact` to compare visible text, sitemap URLs, or search results.
 	Type constant.Exact `json:"type" default:"exact"`
@@ -472,12 +481,12 @@ func (r *MonitorNewResponseChangeDetectionExact) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Report only changes that matter, judged against the target's `instructions` and,
-// for extract targets, its `schema`.
+// Report only the changes that matter, judged against your `instructions` and
+// `schema`.
 type MonitorNewResponseChangeDetectionSemantic struct {
 	// Use `semantic` to report only changes that match the target's `instructions`.
 	Type constant.Semantic `json:"type" default:"semantic"`
-	// Minimum confidence a change needs to be reported. Higher values mean fewer, more
+	// Minimum confidence a change needs to be reported. Raise it for fewer, more
 	// certain alerts.
 	ConfidenceThreshold float64 `json:"confidence_threshold"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -502,10 +511,9 @@ const (
 	MonitorNewResponseModeWeb MonitorNewResponseMode = "web"
 )
 
-// `active` monitors run on schedule. `failed` monitors keep running after a failed
-// run and return to `active` on the next success. `paused` monitors don't run
-// until you set `status` to `active`; Context.dev also pauses monitors after
-// repeated failures or credit shortfalls.
+// `active` runs on schedule. `failed` keeps running and returns to `active` on the
+// next success. `paused` waits until you set it to `active`; repeated failures or
+// low credits also pause a monitor.
 type MonitorNewResponseStatus string
 
 const (
@@ -633,27 +641,26 @@ func (r *MonitorNewResponseTargetUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Watch one web page. `exact` detection reports any change to the visible text;
-// `semantic` detection reports only confirmed changes that match `instructions`.
+// Watch one web page. `exact` reports any text change; `semantic` reports only
+// changes that match your `instructions`.
 type MonitorNewResponseTargetPage struct {
 	// Use `page` to watch one web page.
 	Type constant.Page `json:"type" default:"page"`
 	// Public HTTP(S) URL of the page to watch.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Browser actions to run in order after the page loads and before each capture.
-	// Requires a paid plan. Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires a paid plan.
+	// Changing it resets the baseline.
 	Actions []MonitorNewResponseTargetPageActionUnion `json:"actions" api:"nullable"`
-	// CSS selectors for regions to ignore, applied after `include_selectors`. Changing
-	// it resets the baseline.
+	// CSS selectors for the parts of the page to ignore. Changing it resets the
+	// baseline.
 	ExcludeSelectors []string `json:"exclude_selectors"`
-	// CSS selectors for the regions to watch. Omit or leave empty to watch the main
-	// content. Changing it resets the baseline.
+	// CSS selectors for the parts of the page to watch. Defaults to the main content.
+	// Changing it resets the baseline.
 	IncludeSelectors []string `json:"include_selectors"`
-	// Plain-language description of the changes that matter. Requires `semantic`
-	// detection, which is selected when `change_detection` is omitted.
+	// Describe the changes you care about, in plain language. Uses `semantic`
+	// detection.
 	Instructions string `json:"instructions"`
-	// Collapse whitespace before comparing text, so spacing-only edits are not
-	// reported.
+	// Ignore edits that only change spacing.
 	NormalizeWhitespace bool `json:"normalize_whitespace"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -807,8 +814,7 @@ func (r *MonitorNewResponseTargetPageActionPerform) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Scroll the page or a scrollable container. Waits for new content to settle after
-// each scroll.
+// Scroll the page or a container, waiting for new content after each scroll.
 type MonitorNewResponseTargetPageActionScroll struct {
 	// Use `scroll` to move through the page or a container.
 	Do constant.Scroll `json:"do" default:"scroll"`
@@ -913,16 +919,14 @@ func (r *MonitorNewResponseTargetSitemap) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Extract structured data from the most relevant pages of a site and report
-// meaningful changes. Pages are chosen from `schema` and `instructions`, and the
-// page set is refreshed periodically.
+// Watch structured data across a site and get alerted to meaningful changes. Pages
+// are picked from your `schema` and `instructions` and refreshed over time.
 type MonitorNewResponseTargetExtract struct {
-	// Plain-language description of the pages and facts to track and the changes to
-	// report.
+	// Describe the facts to track and the changes to report, in plain language.
 	Instructions string `json:"instructions" api:"required"`
 	// Use `extract` to watch structured data across selected pages.
 	Type constant.Extract `json:"type" default:"extract"`
-	// Public HTTP(S) URL where page discovery starts, usually the site home page.
+	// Public HTTP(S) URL where page discovery starts, usually the home page.
 	URL string `json:"url" api:"required" format:"uri"`
 	// Also discover pages on subdomains of the site.
 	FollowSubdomains bool `json:"follow_subdomains"`
@@ -930,8 +934,8 @@ type MonitorNewResponseTargetExtract struct {
 	MaxDepth int64 `json:"max_depth"`
 	// Maximum number of pages to track.
 	MaxPages int64 `json:"max_pages"`
-	// JSON Schema for the data to extract, up to 20,000 characters; it also guides
-	// which pages are tracked. Defaults to a `summary` string and a `key_points` list.
+	// JSON Schema for the data to extract, up to 20,000 characters. Also guides which
+	// pages are tracked. Defaults to a `summary` and a `key_points` list.
 	Schema map[string]any `json:"schema"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -953,18 +957,16 @@ func (r *MonitorNewResponseTargetExtract) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Search the web on every run and report results not seen before, listed in the
-// change's `matched_urls` and `evidence`. `semantic` detection reports only
-// results about a new development that matches `instructions`; `exact` detection
-// reports every new result.
+// Search the web on every run and report new results. `semantic` reports only new
+// developments that match your `instructions`; `exact` reports every new result.
 type MonitorNewResponseTargetSearch struct {
 	// Web search query to run on every check. Supports `site:`, `-site:`, and quoted
 	// phrases.
 	Query string `json:"query" api:"required"`
 	// Use `search` to watch the web for new results about a topic.
 	Type constant.Search `json:"type" default:"search"`
-	// Plain-language description of the new results that matter. Defaults to `query`.
-	// Not allowed with `exact` detection.
+	// Describe the new results that matter, in plain language. Defaults to `query`.
+	// Can't be used with `exact` detection.
 	Instructions string `json:"instructions"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -1042,7 +1044,7 @@ func (r *MonitorNewResponseBaselineUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `page` target: the page's visible text from the last capture.
+// The page's visible text from the last capture.
 type MonitorNewResponseBaselinePageBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -1063,8 +1065,7 @@ func (r *MonitorNewResponseBaselinePageBaseline) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `sitemap` target: the normalized set of URLs from the last
-// capture.
+// The sitemap's URLs from the last capture.
 type MonitorNewResponseBaselineSitemapBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -1088,13 +1089,12 @@ func (r *MonitorNewResponseBaselineSitemapBaseline) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for an `extract` target: the tracked pages and the data last extracted
-// from them.
+// The pages being tracked and the data last extracted from them.
 type MonitorNewResponseBaselineExtractBaseline struct {
 	// When `data` was last extracted.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
-	// Latest extracted data, matching the target's `schema`. Refreshed at most once a
-	// day; `null` before the first capture.
+	// Latest extracted data, in the shape of your `schema`. Refreshed at most once a
+	// day. `null` before the first capture.
 	Data any `json:"data" api:"required"`
 	// Pages the monitor tracks for changes.
 	URLsAnalyzed []string `json:"urls_analyzed" api:"required"`
@@ -1114,7 +1114,7 @@ func (r *MonitorNewResponseBaselineExtractBaseline) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `search` target: the results from the last capture.
+// The search results from the last capture.
 type MonitorNewResponseBaselineSearchBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -1203,11 +1203,10 @@ func (r *MonitorNewResponseLastError) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-// interval must be between 10 minutes and 1 year.
+// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 type MonitorNewResponseSchedule struct {
-	// Number of `unit` periods between runs. The interval must be between 10 minutes
-	// and 1 year, so at least `10` with `minutes` and at most `365` with `days`.
+	// Number of `unit`s between runs, such as `6` with `hours`. The total must be
+	// between 10 minutes and 1 year.
 	Frequency int64 `json:"frequency" api:"required"`
 	// Use `interval` to run on a repeating schedule.
 	//
@@ -1238,15 +1237,15 @@ type MonitorNewResponseWebhook struct {
 	// Public HTTP(S) URL that receives events. Slack and GovSlack webhook URLs get
 	// formatted messages.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Events to send. Defaults to `change.detected`. Add `run.completed` to get a
-	// delivery after every completed run, including runs with no change.
+	// Events to send. Defaults to `change.detected`. Add `run.completed` to hear about
+	// every completed run, even when nothing changed.
 	//
 	// Any of "change.detected", "run.completed".
 	Events []string `json:"events"`
 	// Automatic retry settings. Pass `{}` for the default schedule.
 	Retry RetryConfig `json:"retry"`
-	// Signing secret for verifying deliveries, generated by Context.dev. Returned only
-	// to API keys with full access or the `monitors:write` permission.
+	// Secret for verifying deliveries. Returned only to API keys with full access or
+	// the `monitors:write` permission.
 	Secret string `json:"secret"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -1265,9 +1264,8 @@ func (r *MonitorNewResponseWebhook) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Details of failing webhook deliveries. `null` when deliveries succeed or no
-// webhook is configured; cleared by the next successful delivery or a new webhook
-// URL.
+// Details when webhook deliveries are failing. `null` when they succeed or no
+// webhook is set.
 type MonitorNewResponseWebhookFailure struct {
 	// Number of failed delivery attempts in a row.
 	ConsecutiveFailures int64 `json:"consecutive_failures" api:"required"`
@@ -1275,9 +1273,8 @@ type MonitorNewResponseWebhookFailure struct {
 	LastFailedAt time.Time `json:"last_failed_at" api:"required" format:"date-time"`
 	// Human-readable explanation of the most recent failure.
 	LastMessage string `json:"last_message" api:"required"`
-	// Outcome of the most recent failed delivery: `rejected` (non-2xx response),
-	// `failed` (no response), or `skipped_unsafe_url` (the URL isn't a safe public
-	// endpoint).
+	// How the last failed delivery ended: `rejected` (non-2xx response), `failed` (no
+	// response), or `skipped_unsafe_url` (the URL isn't a safe public endpoint).
 	//
 	// Any of "rejected", "failed", "skipped_unsafe_url".
 	LastStatus string `json:"last_status" api:"required"`
@@ -1301,9 +1298,9 @@ func (r *MonitorNewResponseWebhookFailure) UnmarshalJSON(data []byte) error {
 type MonitorGetResponse struct {
 	// Unique ID of the monitor.
 	ID string `json:"id" api:"required"`
-	// How changes are judged. Defaults to `semantic` for extract and search targets
-	// and for page targets with `instructions`; otherwise `exact`. Sitemap targets
-	// support only `exact`, and extract targets only `semantic`.
+	// How changes are judged. Defaults to `semantic` for extract targets, search
+	// targets, and pages with `instructions`; otherwise `exact`. Sitemaps support only
+	// `exact`, and extract targets only `semantic`.
 	ChangeDetection MonitorGetResponseChangeDetectionUnion `json:"change_detection" api:"required"`
 	// When the monitor was created.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
@@ -1316,10 +1313,9 @@ type MonitorGetResponse struct {
 	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
 	// support.
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
-	// `active` monitors run on schedule. `failed` monitors keep running after a failed
-	// run and return to `active` on the next success. `paused` monitors don't run
-	// until you set `status` to `active`; Context.dev also pauses monitors after
-	// repeated failures or credit shortfalls.
+	// `active` runs on schedule. `failed` keeps running and returns to `active` on the
+	// next success. `paused` waits until you set it to `active`; repeated failures or
+	// low credits also pause a monitor.
 	//
 	// Any of "active", "paused", "failed".
 	Status MonitorGetResponseStatus `json:"status" api:"required"`
@@ -1329,8 +1325,8 @@ type MonitorGetResponse struct {
 	// When the monitor was last updated.
 	UpdatedAt time.Time `json:"updated_at" api:"required" format:"date-time"`
 	// What the next run compares against. Returned only by
-	// `GET /monitors/{monitor_id}`; `null` until the first capture finishes or after
-	// the target changes.
+	// `GET /monitors/{monitor_id}`. `null` until the first capture, or after the
+	// target changes.
 	Baseline MonitorGetResponseBaselineUnion `json:"baseline" api:"nullable"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata MonitorGetResponseKeyMetadata `json:"key_metadata"`
@@ -1344,16 +1340,14 @@ type MonitorGetResponse struct {
 	NextRunAt time.Time `json:"next_run_at" api:"nullable" format:"date-time"`
 	// Access policy IDs applied to every run.
 	Policies []string `json:"policies"`
-	// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-	// interval must be between 10 minutes and 1 year.
+	// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 	Schedule MonitorGetResponseSchedule `json:"schedule"`
 	// Labels for grouping monitors. Filter monitors, changes, and credit usage by tag.
 	Tags []string `json:"tags"`
 	// Webhook that receives monitor events. `null` when no webhook is configured.
 	Webhook MonitorGetResponseWebhook `json:"webhook" api:"nullable"`
-	// Details of failing webhook deliveries. `null` when deliveries succeed or no
-	// webhook is configured; cleared by the next successful delivery or a new webhook
-	// URL.
+	// Details when webhook deliveries are failing. `null` when they succeed or no
+	// webhook is set.
 	WebhookFailure MonitorGetResponseWebhookFailure `json:"webhook_failure" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -1453,8 +1447,8 @@ func (r *MonitorGetResponseChangeDetectionUnion) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Report every change: visible-text diffs for pages, added or removed URLs for
-// sitemaps, and every new result for searches.
+// Report every change: text on pages, URLs in sitemaps, and new results for
+// searches.
 type MonitorGetResponseChangeDetectionExact struct {
 	// Use `exact` to compare visible text, sitemap URLs, or search results.
 	Type constant.Exact `json:"type" default:"exact"`
@@ -1472,12 +1466,12 @@ func (r *MonitorGetResponseChangeDetectionExact) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Report only changes that matter, judged against the target's `instructions` and,
-// for extract targets, its `schema`.
+// Report only the changes that matter, judged against your `instructions` and
+// `schema`.
 type MonitorGetResponseChangeDetectionSemantic struct {
 	// Use `semantic` to report only changes that match the target's `instructions`.
 	Type constant.Semantic `json:"type" default:"semantic"`
-	// Minimum confidence a change needs to be reported. Higher values mean fewer, more
+	// Minimum confidence a change needs to be reported. Raise it for fewer, more
 	// certain alerts.
 	ConfidenceThreshold float64 `json:"confidence_threshold"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -1502,10 +1496,9 @@ const (
 	MonitorGetResponseModeWeb MonitorGetResponseMode = "web"
 )
 
-// `active` monitors run on schedule. `failed` monitors keep running after a failed
-// run and return to `active` on the next success. `paused` monitors don't run
-// until you set `status` to `active`; Context.dev also pauses monitors after
-// repeated failures or credit shortfalls.
+// `active` runs on schedule. `failed` keeps running and returns to `active` on the
+// next success. `paused` waits until you set it to `active`; repeated failures or
+// low credits also pause a monitor.
 type MonitorGetResponseStatus string
 
 const (
@@ -1633,27 +1626,26 @@ func (r *MonitorGetResponseTargetUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Watch one web page. `exact` detection reports any change to the visible text;
-// `semantic` detection reports only confirmed changes that match `instructions`.
+// Watch one web page. `exact` reports any text change; `semantic` reports only
+// changes that match your `instructions`.
 type MonitorGetResponseTargetPage struct {
 	// Use `page` to watch one web page.
 	Type constant.Page `json:"type" default:"page"`
 	// Public HTTP(S) URL of the page to watch.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Browser actions to run in order after the page loads and before each capture.
-	// Requires a paid plan. Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires a paid plan.
+	// Changing it resets the baseline.
 	Actions []MonitorGetResponseTargetPageActionUnion `json:"actions" api:"nullable"`
-	// CSS selectors for regions to ignore, applied after `include_selectors`. Changing
-	// it resets the baseline.
+	// CSS selectors for the parts of the page to ignore. Changing it resets the
+	// baseline.
 	ExcludeSelectors []string `json:"exclude_selectors"`
-	// CSS selectors for the regions to watch. Omit or leave empty to watch the main
-	// content. Changing it resets the baseline.
+	// CSS selectors for the parts of the page to watch. Defaults to the main content.
+	// Changing it resets the baseline.
 	IncludeSelectors []string `json:"include_selectors"`
-	// Plain-language description of the changes that matter. Requires `semantic`
-	// detection, which is selected when `change_detection` is omitted.
+	// Describe the changes you care about, in plain language. Uses `semantic`
+	// detection.
 	Instructions string `json:"instructions"`
-	// Collapse whitespace before comparing text, so spacing-only edits are not
-	// reported.
+	// Ignore edits that only change spacing.
 	NormalizeWhitespace bool `json:"normalize_whitespace"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -1807,8 +1799,7 @@ func (r *MonitorGetResponseTargetPageActionPerform) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Scroll the page or a scrollable container. Waits for new content to settle after
-// each scroll.
+// Scroll the page or a container, waiting for new content after each scroll.
 type MonitorGetResponseTargetPageActionScroll struct {
 	// Use `scroll` to move through the page or a container.
 	Do constant.Scroll `json:"do" default:"scroll"`
@@ -1913,16 +1904,14 @@ func (r *MonitorGetResponseTargetSitemap) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Extract structured data from the most relevant pages of a site and report
-// meaningful changes. Pages are chosen from `schema` and `instructions`, and the
-// page set is refreshed periodically.
+// Watch structured data across a site and get alerted to meaningful changes. Pages
+// are picked from your `schema` and `instructions` and refreshed over time.
 type MonitorGetResponseTargetExtract struct {
-	// Plain-language description of the pages and facts to track and the changes to
-	// report.
+	// Describe the facts to track and the changes to report, in plain language.
 	Instructions string `json:"instructions" api:"required"`
 	// Use `extract` to watch structured data across selected pages.
 	Type constant.Extract `json:"type" default:"extract"`
-	// Public HTTP(S) URL where page discovery starts, usually the site home page.
+	// Public HTTP(S) URL where page discovery starts, usually the home page.
 	URL string `json:"url" api:"required" format:"uri"`
 	// Also discover pages on subdomains of the site.
 	FollowSubdomains bool `json:"follow_subdomains"`
@@ -1930,8 +1919,8 @@ type MonitorGetResponseTargetExtract struct {
 	MaxDepth int64 `json:"max_depth"`
 	// Maximum number of pages to track.
 	MaxPages int64 `json:"max_pages"`
-	// JSON Schema for the data to extract, up to 20,000 characters; it also guides
-	// which pages are tracked. Defaults to a `summary` string and a `key_points` list.
+	// JSON Schema for the data to extract, up to 20,000 characters. Also guides which
+	// pages are tracked. Defaults to a `summary` and a `key_points` list.
 	Schema map[string]any `json:"schema"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -1953,18 +1942,16 @@ func (r *MonitorGetResponseTargetExtract) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Search the web on every run and report results not seen before, listed in the
-// change's `matched_urls` and `evidence`. `semantic` detection reports only
-// results about a new development that matches `instructions`; `exact` detection
-// reports every new result.
+// Search the web on every run and report new results. `semantic` reports only new
+// developments that match your `instructions`; `exact` reports every new result.
 type MonitorGetResponseTargetSearch struct {
 	// Web search query to run on every check. Supports `site:`, `-site:`, and quoted
 	// phrases.
 	Query string `json:"query" api:"required"`
 	// Use `search` to watch the web for new results about a topic.
 	Type constant.Search `json:"type" default:"search"`
-	// Plain-language description of the new results that matter. Defaults to `query`.
-	// Not allowed with `exact` detection.
+	// Describe the new results that matter, in plain language. Defaults to `query`.
+	// Can't be used with `exact` detection.
 	Instructions string `json:"instructions"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -2042,7 +2029,7 @@ func (r *MonitorGetResponseBaselineUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `page` target: the page's visible text from the last capture.
+// The page's visible text from the last capture.
 type MonitorGetResponseBaselinePageBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -2063,8 +2050,7 @@ func (r *MonitorGetResponseBaselinePageBaseline) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `sitemap` target: the normalized set of URLs from the last
-// capture.
+// The sitemap's URLs from the last capture.
 type MonitorGetResponseBaselineSitemapBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -2088,13 +2074,12 @@ func (r *MonitorGetResponseBaselineSitemapBaseline) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for an `extract` target: the tracked pages and the data last extracted
-// from them.
+// The pages being tracked and the data last extracted from them.
 type MonitorGetResponseBaselineExtractBaseline struct {
 	// When `data` was last extracted.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
-	// Latest extracted data, matching the target's `schema`. Refreshed at most once a
-	// day; `null` before the first capture.
+	// Latest extracted data, in the shape of your `schema`. Refreshed at most once a
+	// day. `null` before the first capture.
 	Data any `json:"data" api:"required"`
 	// Pages the monitor tracks for changes.
 	URLsAnalyzed []string `json:"urls_analyzed" api:"required"`
@@ -2114,7 +2099,7 @@ func (r *MonitorGetResponseBaselineExtractBaseline) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `search` target: the results from the last capture.
+// The search results from the last capture.
 type MonitorGetResponseBaselineSearchBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -2203,11 +2188,10 @@ func (r *MonitorGetResponseLastError) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-// interval must be between 10 minutes and 1 year.
+// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 type MonitorGetResponseSchedule struct {
-	// Number of `unit` periods between runs. The interval must be between 10 minutes
-	// and 1 year, so at least `10` with `minutes` and at most `365` with `days`.
+	// Number of `unit`s between runs, such as `6` with `hours`. The total must be
+	// between 10 minutes and 1 year.
 	Frequency int64 `json:"frequency" api:"required"`
 	// Use `interval` to run on a repeating schedule.
 	//
@@ -2238,15 +2222,15 @@ type MonitorGetResponseWebhook struct {
 	// Public HTTP(S) URL that receives events. Slack and GovSlack webhook URLs get
 	// formatted messages.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Events to send. Defaults to `change.detected`. Add `run.completed` to get a
-	// delivery after every completed run, including runs with no change.
+	// Events to send. Defaults to `change.detected`. Add `run.completed` to hear about
+	// every completed run, even when nothing changed.
 	//
 	// Any of "change.detected", "run.completed".
 	Events []string `json:"events"`
 	// Automatic retry settings. Pass `{}` for the default schedule.
 	Retry RetryConfig `json:"retry"`
-	// Signing secret for verifying deliveries, generated by Context.dev. Returned only
-	// to API keys with full access or the `monitors:write` permission.
+	// Secret for verifying deliveries. Returned only to API keys with full access or
+	// the `monitors:write` permission.
 	Secret string `json:"secret"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -2265,9 +2249,8 @@ func (r *MonitorGetResponseWebhook) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Details of failing webhook deliveries. `null` when deliveries succeed or no
-// webhook is configured; cleared by the next successful delivery or a new webhook
-// URL.
+// Details when webhook deliveries are failing. `null` when they succeed or no
+// webhook is set.
 type MonitorGetResponseWebhookFailure struct {
 	// Number of failed delivery attempts in a row.
 	ConsecutiveFailures int64 `json:"consecutive_failures" api:"required"`
@@ -2275,9 +2258,8 @@ type MonitorGetResponseWebhookFailure struct {
 	LastFailedAt time.Time `json:"last_failed_at" api:"required" format:"date-time"`
 	// Human-readable explanation of the most recent failure.
 	LastMessage string `json:"last_message" api:"required"`
-	// Outcome of the most recent failed delivery: `rejected` (non-2xx response),
-	// `failed` (no response), or `skipped_unsafe_url` (the URL isn't a safe public
-	// endpoint).
+	// How the last failed delivery ended: `rejected` (non-2xx response), `failed` (no
+	// response), or `skipped_unsafe_url` (the URL isn't a safe public endpoint).
 	//
 	// Any of "rejected", "failed", "skipped_unsafe_url".
 	LastStatus string `json:"last_status" api:"required"`
@@ -2301,9 +2283,9 @@ func (r *MonitorGetResponseWebhookFailure) UnmarshalJSON(data []byte) error {
 type MonitorUpdateResponse struct {
 	// Unique ID of the monitor.
 	ID string `json:"id" api:"required"`
-	// How changes are judged. Defaults to `semantic` for extract and search targets
-	// and for page targets with `instructions`; otherwise `exact`. Sitemap targets
-	// support only `exact`, and extract targets only `semantic`.
+	// How changes are judged. Defaults to `semantic` for extract targets, search
+	// targets, and pages with `instructions`; otherwise `exact`. Sitemaps support only
+	// `exact`, and extract targets only `semantic`.
 	ChangeDetection MonitorUpdateResponseChangeDetectionUnion `json:"change_detection" api:"required"`
 	// When the monitor was created.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
@@ -2316,10 +2298,9 @@ type MonitorUpdateResponse struct {
 	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
 	// support.
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
-	// `active` monitors run on schedule. `failed` monitors keep running after a failed
-	// run and return to `active` on the next success. `paused` monitors don't run
-	// until you set `status` to `active`; Context.dev also pauses monitors after
-	// repeated failures or credit shortfalls.
+	// `active` runs on schedule. `failed` keeps running and returns to `active` on the
+	// next success. `paused` waits until you set it to `active`; repeated failures or
+	// low credits also pause a monitor.
 	//
 	// Any of "active", "paused", "failed".
 	Status MonitorUpdateResponseStatus `json:"status" api:"required"`
@@ -2329,8 +2310,8 @@ type MonitorUpdateResponse struct {
 	// When the monitor was last updated.
 	UpdatedAt time.Time `json:"updated_at" api:"required" format:"date-time"`
 	// What the next run compares against. Returned only by
-	// `GET /monitors/{monitor_id}`; `null` until the first capture finishes or after
-	// the target changes.
+	// `GET /monitors/{monitor_id}`. `null` until the first capture, or after the
+	// target changes.
 	Baseline MonitorUpdateResponseBaselineUnion `json:"baseline" api:"nullable"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata MonitorUpdateResponseKeyMetadata `json:"key_metadata"`
@@ -2344,16 +2325,14 @@ type MonitorUpdateResponse struct {
 	NextRunAt time.Time `json:"next_run_at" api:"nullable" format:"date-time"`
 	// Access policy IDs applied to every run.
 	Policies []string `json:"policies"`
-	// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-	// interval must be between 10 minutes and 1 year.
+	// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 	Schedule MonitorUpdateResponseSchedule `json:"schedule"`
 	// Labels for grouping monitors. Filter monitors, changes, and credit usage by tag.
 	Tags []string `json:"tags"`
 	// Webhook that receives monitor events. `null` when no webhook is configured.
 	Webhook MonitorUpdateResponseWebhook `json:"webhook" api:"nullable"`
-	// Details of failing webhook deliveries. `null` when deliveries succeed or no
-	// webhook is configured; cleared by the next successful delivery or a new webhook
-	// URL.
+	// Details when webhook deliveries are failing. `null` when they succeed or no
+	// webhook is set.
 	WebhookFailure MonitorUpdateResponseWebhookFailure `json:"webhook_failure" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -2453,8 +2432,8 @@ func (r *MonitorUpdateResponseChangeDetectionUnion) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Report every change: visible-text diffs for pages, added or removed URLs for
-// sitemaps, and every new result for searches.
+// Report every change: text on pages, URLs in sitemaps, and new results for
+// searches.
 type MonitorUpdateResponseChangeDetectionExact struct {
 	// Use `exact` to compare visible text, sitemap URLs, or search results.
 	Type constant.Exact `json:"type" default:"exact"`
@@ -2472,12 +2451,12 @@ func (r *MonitorUpdateResponseChangeDetectionExact) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Report only changes that matter, judged against the target's `instructions` and,
-// for extract targets, its `schema`.
+// Report only the changes that matter, judged against your `instructions` and
+// `schema`.
 type MonitorUpdateResponseChangeDetectionSemantic struct {
 	// Use `semantic` to report only changes that match the target's `instructions`.
 	Type constant.Semantic `json:"type" default:"semantic"`
-	// Minimum confidence a change needs to be reported. Higher values mean fewer, more
+	// Minimum confidence a change needs to be reported. Raise it for fewer, more
 	// certain alerts.
 	ConfidenceThreshold float64 `json:"confidence_threshold"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -2502,10 +2481,9 @@ const (
 	MonitorUpdateResponseModeWeb MonitorUpdateResponseMode = "web"
 )
 
-// `active` monitors run on schedule. `failed` monitors keep running after a failed
-// run and return to `active` on the next success. `paused` monitors don't run
-// until you set `status` to `active`; Context.dev also pauses monitors after
-// repeated failures or credit shortfalls.
+// `active` runs on schedule. `failed` keeps running and returns to `active` on the
+// next success. `paused` waits until you set it to `active`; repeated failures or
+// low credits also pause a monitor.
 type MonitorUpdateResponseStatus string
 
 const (
@@ -2634,27 +2612,26 @@ func (r *MonitorUpdateResponseTargetUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Watch one web page. `exact` detection reports any change to the visible text;
-// `semantic` detection reports only confirmed changes that match `instructions`.
+// Watch one web page. `exact` reports any text change; `semantic` reports only
+// changes that match your `instructions`.
 type MonitorUpdateResponseTargetPage struct {
 	// Use `page` to watch one web page.
 	Type constant.Page `json:"type" default:"page"`
 	// Public HTTP(S) URL of the page to watch.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Browser actions to run in order after the page loads and before each capture.
-	// Requires a paid plan. Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires a paid plan.
+	// Changing it resets the baseline.
 	Actions []MonitorUpdateResponseTargetPageActionUnion `json:"actions" api:"nullable"`
-	// CSS selectors for regions to ignore, applied after `include_selectors`. Changing
-	// it resets the baseline.
+	// CSS selectors for the parts of the page to ignore. Changing it resets the
+	// baseline.
 	ExcludeSelectors []string `json:"exclude_selectors"`
-	// CSS selectors for the regions to watch. Omit or leave empty to watch the main
-	// content. Changing it resets the baseline.
+	// CSS selectors for the parts of the page to watch. Defaults to the main content.
+	// Changing it resets the baseline.
 	IncludeSelectors []string `json:"include_selectors"`
-	// Plain-language description of the changes that matter. Requires `semantic`
-	// detection, which is selected when `change_detection` is omitted.
+	// Describe the changes you care about, in plain language. Uses `semantic`
+	// detection.
 	Instructions string `json:"instructions"`
-	// Collapse whitespace before comparing text, so spacing-only edits are not
-	// reported.
+	// Ignore edits that only change spacing.
 	NormalizeWhitespace bool `json:"normalize_whitespace"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -2809,8 +2786,7 @@ func (r *MonitorUpdateResponseTargetPageActionPerform) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Scroll the page or a scrollable container. Waits for new content to settle after
-// each scroll.
+// Scroll the page or a container, waiting for new content after each scroll.
 type MonitorUpdateResponseTargetPageActionScroll struct {
 	// Use `scroll` to move through the page or a container.
 	Do constant.Scroll `json:"do" default:"scroll"`
@@ -2915,16 +2891,14 @@ func (r *MonitorUpdateResponseTargetSitemap) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Extract structured data from the most relevant pages of a site and report
-// meaningful changes. Pages are chosen from `schema` and `instructions`, and the
-// page set is refreshed periodically.
+// Watch structured data across a site and get alerted to meaningful changes. Pages
+// are picked from your `schema` and `instructions` and refreshed over time.
 type MonitorUpdateResponseTargetExtract struct {
-	// Plain-language description of the pages and facts to track and the changes to
-	// report.
+	// Describe the facts to track and the changes to report, in plain language.
 	Instructions string `json:"instructions" api:"required"`
 	// Use `extract` to watch structured data across selected pages.
 	Type constant.Extract `json:"type" default:"extract"`
-	// Public HTTP(S) URL where page discovery starts, usually the site home page.
+	// Public HTTP(S) URL where page discovery starts, usually the home page.
 	URL string `json:"url" api:"required" format:"uri"`
 	// Also discover pages on subdomains of the site.
 	FollowSubdomains bool `json:"follow_subdomains"`
@@ -2932,8 +2906,8 @@ type MonitorUpdateResponseTargetExtract struct {
 	MaxDepth int64 `json:"max_depth"`
 	// Maximum number of pages to track.
 	MaxPages int64 `json:"max_pages"`
-	// JSON Schema for the data to extract, up to 20,000 characters; it also guides
-	// which pages are tracked. Defaults to a `summary` string and a `key_points` list.
+	// JSON Schema for the data to extract, up to 20,000 characters. Also guides which
+	// pages are tracked. Defaults to a `summary` and a `key_points` list.
 	Schema map[string]any `json:"schema"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -2955,18 +2929,16 @@ func (r *MonitorUpdateResponseTargetExtract) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Search the web on every run and report results not seen before, listed in the
-// change's `matched_urls` and `evidence`. `semantic` detection reports only
-// results about a new development that matches `instructions`; `exact` detection
-// reports every new result.
+// Search the web on every run and report new results. `semantic` reports only new
+// developments that match your `instructions`; `exact` reports every new result.
 type MonitorUpdateResponseTargetSearch struct {
 	// Web search query to run on every check. Supports `site:`, `-site:`, and quoted
 	// phrases.
 	Query string `json:"query" api:"required"`
 	// Use `search` to watch the web for new results about a topic.
 	Type constant.Search `json:"type" default:"search"`
-	// Plain-language description of the new results that matter. Defaults to `query`.
-	// Not allowed with `exact` detection.
+	// Describe the new results that matter, in plain language. Defaults to `query`.
+	// Can't be used with `exact` detection.
 	Instructions string `json:"instructions"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -3044,7 +3016,7 @@ func (r *MonitorUpdateResponseBaselineUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `page` target: the page's visible text from the last capture.
+// The page's visible text from the last capture.
 type MonitorUpdateResponseBaselinePageBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -3065,8 +3037,7 @@ func (r *MonitorUpdateResponseBaselinePageBaseline) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `sitemap` target: the normalized set of URLs from the last
-// capture.
+// The sitemap's URLs from the last capture.
 type MonitorUpdateResponseBaselineSitemapBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -3090,13 +3061,12 @@ func (r *MonitorUpdateResponseBaselineSitemapBaseline) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for an `extract` target: the tracked pages and the data last extracted
-// from them.
+// The pages being tracked and the data last extracted from them.
 type MonitorUpdateResponseBaselineExtractBaseline struct {
 	// When `data` was last extracted.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
-	// Latest extracted data, matching the target's `schema`. Refreshed at most once a
-	// day; `null` before the first capture.
+	// Latest extracted data, in the shape of your `schema`. Refreshed at most once a
+	// day. `null` before the first capture.
 	Data any `json:"data" api:"required"`
 	// Pages the monitor tracks for changes.
 	URLsAnalyzed []string `json:"urls_analyzed" api:"required"`
@@ -3116,7 +3086,7 @@ func (r *MonitorUpdateResponseBaselineExtractBaseline) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `search` target: the results from the last capture.
+// The search results from the last capture.
 type MonitorUpdateResponseBaselineSearchBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -3205,11 +3175,10 @@ func (r *MonitorUpdateResponseLastError) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-// interval must be between 10 minutes and 1 year.
+// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 type MonitorUpdateResponseSchedule struct {
-	// Number of `unit` periods between runs. The interval must be between 10 minutes
-	// and 1 year, so at least `10` with `minutes` and at most `365` with `days`.
+	// Number of `unit`s between runs, such as `6` with `hours`. The total must be
+	// between 10 minutes and 1 year.
 	Frequency int64 `json:"frequency" api:"required"`
 	// Use `interval` to run on a repeating schedule.
 	//
@@ -3240,15 +3209,15 @@ type MonitorUpdateResponseWebhook struct {
 	// Public HTTP(S) URL that receives events. Slack and GovSlack webhook URLs get
 	// formatted messages.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Events to send. Defaults to `change.detected`. Add `run.completed` to get a
-	// delivery after every completed run, including runs with no change.
+	// Events to send. Defaults to `change.detected`. Add `run.completed` to hear about
+	// every completed run, even when nothing changed.
 	//
 	// Any of "change.detected", "run.completed".
 	Events []string `json:"events"`
 	// Automatic retry settings. Pass `{}` for the default schedule.
 	Retry RetryConfig `json:"retry"`
-	// Signing secret for verifying deliveries, generated by Context.dev. Returned only
-	// to API keys with full access or the `monitors:write` permission.
+	// Secret for verifying deliveries. Returned only to API keys with full access or
+	// the `monitors:write` permission.
 	Secret string `json:"secret"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -3267,9 +3236,8 @@ func (r *MonitorUpdateResponseWebhook) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Details of failing webhook deliveries. `null` when deliveries succeed or no
-// webhook is configured; cleared by the next successful delivery or a new webhook
-// URL.
+// Details when webhook deliveries are failing. `null` when they succeed or no
+// webhook is set.
 type MonitorUpdateResponseWebhookFailure struct {
 	// Number of failed delivery attempts in a row.
 	ConsecutiveFailures int64 `json:"consecutive_failures" api:"required"`
@@ -3277,9 +3245,8 @@ type MonitorUpdateResponseWebhookFailure struct {
 	LastFailedAt time.Time `json:"last_failed_at" api:"required" format:"date-time"`
 	// Human-readable explanation of the most recent failure.
 	LastMessage string `json:"last_message" api:"required"`
-	// Outcome of the most recent failed delivery: `rejected` (non-2xx response),
-	// `failed` (no response), or `skipped_unsafe_url` (the URL isn't a safe public
-	// endpoint).
+	// How the last failed delivery ended: `rejected` (non-2xx response), `failed` (no
+	// response), or `skipped_unsafe_url` (the URL isn't a safe public endpoint).
 	//
 	// Any of "rejected", "failed", "skipped_unsafe_url".
 	LastStatus string `json:"last_status" api:"required"`
@@ -3330,15 +3297,14 @@ func (r *MonitorListResponse) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// A monitor checks a web page, sitemap, site data, or web search on a schedule and
-// records each change it detects. `target` sets what to watch, `change_detection`
-// how changes are judged, and `schedule` how often it runs.
+// Watches a page, sitemap, site data, or search on a schedule and records every
+// change it detects.
 type MonitorListResponseData struct {
 	// Unique ID of the monitor.
 	ID string `json:"id" api:"required"`
-	// How changes are judged. Defaults to `semantic` for extract and search targets
-	// and for page targets with `instructions`; otherwise `exact`. Sitemap targets
-	// support only `exact`, and extract targets only `semantic`.
+	// How changes are judged. Defaults to `semantic` for extract targets, search
+	// targets, and pages with `instructions`; otherwise `exact`. Sitemaps support only
+	// `exact`, and extract targets only `semantic`.
 	ChangeDetection MonitorListResponseDataChangeDetectionUnion `json:"change_detection" api:"required"`
 	// When the monitor was created.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
@@ -3348,13 +3314,11 @@ type MonitorListResponseData struct {
 	Mode string `json:"mode" api:"required"`
 	// Display name of the monitor.
 	Name string `json:"name" api:"required"`
-	// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-	// interval must be between 10 minutes and 1 year.
+	// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 	Schedule MonitorListResponseDataSchedule `json:"schedule" api:"required"`
-	// `active` monitors run on schedule. `failed` monitors keep running after a failed
-	// run and return to `active` on the next success. `paused` monitors don't run
-	// until you set `status` to `active`; Context.dev also pauses monitors after
-	// repeated failures or credit shortfalls.
+	// `active` runs on schedule. `failed` keeps running and returns to `active` on the
+	// next success. `paused` waits until you set it to `active`; repeated failures or
+	// low credits also pause a monitor.
 	//
 	// Any of "active", "paused", "failed".
 	Status string `json:"status" api:"required"`
@@ -3364,8 +3328,8 @@ type MonitorListResponseData struct {
 	// When the monitor was last updated.
 	UpdatedAt time.Time `json:"updated_at" api:"required" format:"date-time"`
 	// What the next run compares against. Returned only by
-	// `GET /monitors/{monitor_id}`; `null` until the first capture finishes or after
-	// the target changes.
+	// `GET /monitors/{monitor_id}`. `null` until the first capture, or after the
+	// target changes.
 	Baseline MonitorListResponseDataBaselineUnion `json:"baseline" api:"nullable"`
 	// When the monitor last detected a change. `null` until it detects one.
 	LastChangeAt time.Time `json:"last_change_at" api:"nullable" format:"date-time"`
@@ -3381,9 +3345,8 @@ type MonitorListResponseData struct {
 	Tags []string `json:"tags"`
 	// Webhook that receives monitor events. `null` when no webhook is configured.
 	Webhook MonitorListResponseDataWebhook `json:"webhook" api:"nullable"`
-	// Details of failing webhook deliveries. `null` when deliveries succeed or no
-	// webhook is configured; cleared by the next successful delivery or a new webhook
-	// URL.
+	// Details when webhook deliveries are failing. `null` when they succeed or no
+	// webhook is set.
 	WebhookFailure MonitorListResponseDataWebhookFailure `json:"webhook_failure" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -3483,8 +3446,8 @@ func (r *MonitorListResponseDataChangeDetectionUnion) UnmarshalJSON(data []byte)
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Report every change: visible-text diffs for pages, added or removed URLs for
-// sitemaps, and every new result for searches.
+// Report every change: text on pages, URLs in sitemaps, and new results for
+// searches.
 type MonitorListResponseDataChangeDetectionExact struct {
 	// Use `exact` to compare visible text, sitemap URLs, or search results.
 	Type constant.Exact `json:"type" default:"exact"`
@@ -3502,12 +3465,12 @@ func (r *MonitorListResponseDataChangeDetectionExact) UnmarshalJSON(data []byte)
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Report only changes that matter, judged against the target's `instructions` and,
-// for extract targets, its `schema`.
+// Report only the changes that matter, judged against your `instructions` and
+// `schema`.
 type MonitorListResponseDataChangeDetectionSemantic struct {
 	// Use `semantic` to report only changes that match the target's `instructions`.
 	Type constant.Semantic `json:"type" default:"semantic"`
-	// Minimum confidence a change needs to be reported. Higher values mean fewer, more
+	// Minimum confidence a change needs to be reported. Raise it for fewer, more
 	// certain alerts.
 	ConfidenceThreshold float64 `json:"confidence_threshold"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -3525,11 +3488,10 @@ func (r *MonitorListResponseDataChangeDetectionSemantic) UnmarshalJSON(data []by
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-// interval must be between 10 minutes and 1 year.
+// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 type MonitorListResponseDataSchedule struct {
-	// Number of `unit` periods between runs. The interval must be between 10 minutes
-	// and 1 year, so at least `10` with `minutes` and at most `365` with `days`.
+	// Number of `unit`s between runs, such as `6` with `hours`. The total must be
+	// between 10 minutes and 1 year.
 	Frequency int64 `json:"frequency" api:"required"`
 	// Use `interval` to run on a repeating schedule.
 	//
@@ -3676,27 +3638,26 @@ func (r *MonitorListResponseDataTargetUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Watch one web page. `exact` detection reports any change to the visible text;
-// `semantic` detection reports only confirmed changes that match `instructions`.
+// Watch one web page. `exact` reports any text change; `semantic` reports only
+// changes that match your `instructions`.
 type MonitorListResponseDataTargetPage struct {
 	// Use `page` to watch one web page.
 	Type constant.Page `json:"type" default:"page"`
 	// Public HTTP(S) URL of the page to watch.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Browser actions to run in order after the page loads and before each capture.
-	// Requires a paid plan. Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires a paid plan.
+	// Changing it resets the baseline.
 	Actions []MonitorListResponseDataTargetPageActionUnion `json:"actions" api:"nullable"`
-	// CSS selectors for regions to ignore, applied after `include_selectors`. Changing
-	// it resets the baseline.
+	// CSS selectors for the parts of the page to ignore. Changing it resets the
+	// baseline.
 	ExcludeSelectors []string `json:"exclude_selectors"`
-	// CSS selectors for the regions to watch. Omit or leave empty to watch the main
-	// content. Changing it resets the baseline.
+	// CSS selectors for the parts of the page to watch. Defaults to the main content.
+	// Changing it resets the baseline.
 	IncludeSelectors []string `json:"include_selectors"`
-	// Plain-language description of the changes that matter. Requires `semantic`
-	// detection, which is selected when `change_detection` is omitted.
+	// Describe the changes you care about, in plain language. Uses `semantic`
+	// detection.
 	Instructions string `json:"instructions"`
-	// Collapse whitespace before comparing text, so spacing-only edits are not
-	// reported.
+	// Ignore edits that only change spacing.
 	NormalizeWhitespace bool `json:"normalize_whitespace"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -3853,8 +3814,7 @@ func (r *MonitorListResponseDataTargetPageActionPerform) UnmarshalJSON(data []by
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Scroll the page or a scrollable container. Waits for new content to settle after
-// each scroll.
+// Scroll the page or a container, waiting for new content after each scroll.
 type MonitorListResponseDataTargetPageActionScroll struct {
 	// Use `scroll` to move through the page or a container.
 	Do constant.Scroll `json:"do" default:"scroll"`
@@ -3960,16 +3920,14 @@ func (r *MonitorListResponseDataTargetSitemap) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Extract structured data from the most relevant pages of a site and report
-// meaningful changes. Pages are chosen from `schema` and `instructions`, and the
-// page set is refreshed periodically.
+// Watch structured data across a site and get alerted to meaningful changes. Pages
+// are picked from your `schema` and `instructions` and refreshed over time.
 type MonitorListResponseDataTargetExtract struct {
-	// Plain-language description of the pages and facts to track and the changes to
-	// report.
+	// Describe the facts to track and the changes to report, in plain language.
 	Instructions string `json:"instructions" api:"required"`
 	// Use `extract` to watch structured data across selected pages.
 	Type constant.Extract `json:"type" default:"extract"`
-	// Public HTTP(S) URL where page discovery starts, usually the site home page.
+	// Public HTTP(S) URL where page discovery starts, usually the home page.
 	URL string `json:"url" api:"required" format:"uri"`
 	// Also discover pages on subdomains of the site.
 	FollowSubdomains bool `json:"follow_subdomains"`
@@ -3977,8 +3935,8 @@ type MonitorListResponseDataTargetExtract struct {
 	MaxDepth int64 `json:"max_depth"`
 	// Maximum number of pages to track.
 	MaxPages int64 `json:"max_pages"`
-	// JSON Schema for the data to extract, up to 20,000 characters; it also guides
-	// which pages are tracked. Defaults to a `summary` string and a `key_points` list.
+	// JSON Schema for the data to extract, up to 20,000 characters. Also guides which
+	// pages are tracked. Defaults to a `summary` and a `key_points` list.
 	Schema map[string]any `json:"schema"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -4000,18 +3958,16 @@ func (r *MonitorListResponseDataTargetExtract) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Search the web on every run and report results not seen before, listed in the
-// change's `matched_urls` and `evidence`. `semantic` detection reports only
-// results about a new development that matches `instructions`; `exact` detection
-// reports every new result.
+// Search the web on every run and report new results. `semantic` reports only new
+// developments that match your `instructions`; `exact` reports every new result.
 type MonitorListResponseDataTargetSearch struct {
 	// Web search query to run on every check. Supports `site:`, `-site:`, and quoted
 	// phrases.
 	Query string `json:"query" api:"required"`
 	// Use `search` to watch the web for new results about a topic.
 	Type constant.Search `json:"type" default:"search"`
-	// Plain-language description of the new results that matter. Defaults to `query`.
-	// Not allowed with `exact` detection.
+	// Describe the new results that matter, in plain language. Defaults to `query`.
+	// Can't be used with `exact` detection.
 	Instructions string `json:"instructions"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -4089,7 +4045,7 @@ func (r *MonitorListResponseDataBaselineUnion) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `page` target: the page's visible text from the last capture.
+// The page's visible text from the last capture.
 type MonitorListResponseDataBaselinePageBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -4110,8 +4066,7 @@ func (r *MonitorListResponseDataBaselinePageBaseline) UnmarshalJSON(data []byte)
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `sitemap` target: the normalized set of URLs from the last
-// capture.
+// The sitemap's URLs from the last capture.
 type MonitorListResponseDataBaselineSitemapBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -4135,13 +4090,12 @@ func (r *MonitorListResponseDataBaselineSitemapBaseline) UnmarshalJSON(data []by
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for an `extract` target: the tracked pages and the data last extracted
-// from them.
+// The pages being tracked and the data last extracted from them.
 type MonitorListResponseDataBaselineExtractBaseline struct {
 	// When `data` was last extracted.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
-	// Latest extracted data, matching the target's `schema`. Refreshed at most once a
-	// day; `null` before the first capture.
+	// Latest extracted data, in the shape of your `schema`. Refreshed at most once a
+	// day. `null` before the first capture.
 	Data any `json:"data" api:"required"`
 	// Pages the monitor tracks for changes.
 	URLsAnalyzed []string `json:"urls_analyzed" api:"required"`
@@ -4161,7 +4115,7 @@ func (r *MonitorListResponseDataBaselineExtractBaseline) UnmarshalJSON(data []by
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `search` target: the results from the last capture.
+// The search results from the last capture.
 type MonitorListResponseDataBaselineSearchBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -4234,15 +4188,15 @@ type MonitorListResponseDataWebhook struct {
 	// Public HTTP(S) URL that receives events. Slack and GovSlack webhook URLs get
 	// formatted messages.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Events to send. Defaults to `change.detected`. Add `run.completed` to get a
-	// delivery after every completed run, including runs with no change.
+	// Events to send. Defaults to `change.detected`. Add `run.completed` to hear about
+	// every completed run, even when nothing changed.
 	//
 	// Any of "change.detected", "run.completed".
 	Events []string `json:"events"`
 	// Automatic retry settings. Pass `{}` for the default schedule.
 	Retry RetryConfig `json:"retry"`
-	// Signing secret for verifying deliveries, generated by Context.dev. Returned only
-	// to API keys with full access or the `monitors:write` permission.
+	// Secret for verifying deliveries. Returned only to API keys with full access or
+	// the `monitors:write` permission.
 	Secret string `json:"secret"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -4261,9 +4215,8 @@ func (r *MonitorListResponseDataWebhook) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Details of failing webhook deliveries. `null` when deliveries succeed or no
-// webhook is configured; cleared by the next successful delivery or a new webhook
-// URL.
+// Details when webhook deliveries are failing. `null` when they succeed or no
+// webhook is set.
 type MonitorListResponseDataWebhookFailure struct {
 	// Number of failed delivery attempts in a row.
 	ConsecutiveFailures int64 `json:"consecutive_failures" api:"required"`
@@ -4271,9 +4224,8 @@ type MonitorListResponseDataWebhookFailure struct {
 	LastFailedAt time.Time `json:"last_failed_at" api:"required" format:"date-time"`
 	// Human-readable explanation of the most recent failure.
 	LastMessage string `json:"last_message" api:"required"`
-	// Outcome of the most recent failed delivery: `rejected` (non-2xx response),
-	// `failed` (no response), or `skipped_unsafe_url` (the URL isn't a safe public
-	// endpoint).
+	// How the last failed delivery ended: `rejected` (non-2xx response), `failed` (no
+	// response), or `skipped_unsafe_url` (the URL isn't a safe public endpoint).
 	//
 	// Any of "rejected", "failed", "skipped_unsafe_url".
 	LastStatus string `json:"last_status" api:"required"`
@@ -4533,8 +4485,8 @@ func (r *MonitorListAccountChangesResponse) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// A change detected by a monitor run, with a summary and, depending on the target,
-// a text diff, added or removed URLs, matched results, and evidence.
+// A change your monitor detected, with a summary and, depending on the target, a
+// diff, URLs, and evidence.
 type MonitorListAccountChangesResponseData struct {
 	// Unique ID of the change.
 	ID string `json:"id" api:"required"`
@@ -4566,7 +4518,7 @@ type MonitorListAccountChangesResponseData struct {
 	URL string `json:"url" api:"required" format:"uri"`
 	// Total number of URLs added.
 	AddedURLCount int64 `json:"added_url_count"`
-	// URLs added to the sitemap, up to 500. `added_url_count` has the full count.
+	// URLs added to the sitemap. Up to 500; `added_url_count` has the full count.
 	AddedURLs []string `json:"added_urls" format:"uri"`
 	// Excerpt of the page text after the change. Page targets only.
 	AfterTextExcerpt string `json:"after_text_excerpt"`
@@ -4575,8 +4527,7 @@ type MonitorListAccountChangesResponseData struct {
 	// Confidence that the change matters, from 0 to 1. Set by `semantic` detection
 	// only.
 	Confidence float64 `json:"confidence"`
-	// Text diff of the change, for page and extract targets. Extract diffs have one
-	// section per changed page.
+	// Text diff of the change, for page and extract targets.
 	Diff string `json:"diff"`
 	// Before and after excerpts that support the change.
 	Evidence []MonitorListAccountChangesResponseDataEvidence `json:"evidence"`
@@ -4586,14 +4537,13 @@ type MonitorListAccountChangesResponseData struct {
 	Importance string `json:"importance"`
 	// Total number of matched URLs.
 	MatchedURLCount int64 `json:"matched_url_count"`
-	// URLs where the change was found: the changed pages for page and extract targets,
-	// or the new results for search targets. Up to 500; `matched_url_count` has the
-	// full count.
+	// Pages where the change was found, or the new search results. Up to 500;
+	// `matched_url_count` has the full count.
 	MatchedURLs []string `json:"matched_urls" format:"uri"`
 	// Total number of URLs removed.
 	RemovedURLCount int64 `json:"removed_url_count"`
-	// URLs removed from the sitemap, or pages no longer found for extract targets, up
-	// to 500. `removed_url_count` has the full count.
+	// URLs removed from the sitemap, or extract pages no longer found. Up to 500;
+	// `removed_url_count` has the full count.
 	RemovedURLs []string `json:"removed_urls" format:"uri"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -4709,8 +4659,7 @@ func (r *MonitorListAccountRunsResponse) UnmarshalJSON(data []byte) error {
 type MonitorListAccountRunsResponseData struct {
 	// Unique ID of the run.
 	ID string `json:"id" api:"required"`
-	// `true` when this run captured the monitor's baseline instead of checking for
-	// changes.
+	// `true` when this run recorded the baseline instead of checking for changes.
 	BaselineCreated bool `json:"baseline_created" api:"required"`
 	// Whether the run detected a change.
 	ChangeDetected bool `json:"change_detected" api:"required"`
@@ -4722,12 +4671,12 @@ type MonitorListAccountRunsResponseData struct {
 	CreditsCharged int64 `json:"credits_charged" api:"required"`
 	// ID of the monitor this run belongs to.
 	MonitorID string `json:"monitor_id" api:"required"`
-	// `baseline` runs capture a fresh baseline after creation or a target or detection
-	// change. `scheduled` runs, including on-demand ones, check for changes.
+	// `baseline` runs record a fresh starting point. `scheduled` runs, including
+	// on-demand ones, check for changes.
 	//
 	// Any of "baseline", "scheduled".
 	RunType string `json:"run_type" api:"required"`
-	// Run status. `skipped` runs never executed; `skip_reason` says why.
+	// Run status. `skipped` runs never started; `skip_reason` says why.
 	//
 	// Any of "queued", "running", "completed", "failed", "skipped".
 	Status string `json:"status" api:"required"`
@@ -4740,15 +4689,15 @@ type MonitorListAccountRunsResponseData struct {
 	// When the run ended. `null` until it ends.
 	CompletedAt time.Time                               `json:"completed_at" api:"nullable" format:"date-time"`
 	Error       MonitorListAccountRunsResponseDataError `json:"error" api:"nullable"`
-	// Why the run was skipped; `superseded` means a concurrent run took its place or
-	// the monitor was deleted. `null` unless `status` is `skipped`.
+	// Why the run was skipped. `superseded` means another run took its place or the
+	// monitor was deleted. `null` unless `status` is `skipped`.
 	//
 	// Any of "insufficient_credits", "monitor_paused", "superseded".
 	SkipReason string `json:"skip_reason" api:"nullable"`
 	// When the run started. `null` until it starts.
 	StartedAt time.Time `json:"started_at" api:"nullable" format:"date-time"`
-	// Webhook deliveries for this run, one per subscribed event that fired. Omitted
-	// when no delivery was attempted.
+	// Webhook deliveries for this run, one per event. Omitted when none were
+	// attempted.
 	WebhookDeliveries []WebhookDelivery `json:"webhook_deliveries"`
 	// Deprecated. Use `webhook_deliveries` for all attempts.
 	//
@@ -4857,8 +4806,8 @@ func (r *MonitorListChangesResponse) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// A change detected by a monitor run, with a summary and, depending on the target,
-// a text diff, added or removed URLs, matched results, and evidence.
+// A change your monitor detected, with a summary and, depending on the target, a
+// diff, URLs, and evidence.
 type MonitorListChangesResponseData struct {
 	// Unique ID of the change.
 	ID string `json:"id" api:"required"`
@@ -4890,7 +4839,7 @@ type MonitorListChangesResponseData struct {
 	URL string `json:"url" api:"required" format:"uri"`
 	// Total number of URLs added.
 	AddedURLCount int64 `json:"added_url_count"`
-	// URLs added to the sitemap, up to 500. `added_url_count` has the full count.
+	// URLs added to the sitemap. Up to 500; `added_url_count` has the full count.
 	AddedURLs []string `json:"added_urls" format:"uri"`
 	// Excerpt of the page text after the change. Page targets only.
 	AfterTextExcerpt string `json:"after_text_excerpt"`
@@ -4899,8 +4848,7 @@ type MonitorListChangesResponseData struct {
 	// Confidence that the change matters, from 0 to 1. Set by `semantic` detection
 	// only.
 	Confidence float64 `json:"confidence"`
-	// Text diff of the change, for page and extract targets. Extract diffs have one
-	// section per changed page.
+	// Text diff of the change, for page and extract targets.
 	Diff string `json:"diff"`
 	// Before and after excerpts that support the change.
 	Evidence []MonitorListChangesResponseDataEvidence `json:"evidence"`
@@ -4910,14 +4858,13 @@ type MonitorListChangesResponseData struct {
 	Importance string `json:"importance"`
 	// Total number of matched URLs.
 	MatchedURLCount int64 `json:"matched_url_count"`
-	// URLs where the change was found: the changed pages for page and extract targets,
-	// or the new results for search targets. Up to 500; `matched_url_count` has the
-	// full count.
+	// Pages where the change was found, or the new search results. Up to 500;
+	// `matched_url_count` has the full count.
 	MatchedURLs []string `json:"matched_urls" format:"uri"`
 	// Total number of URLs removed.
 	RemovedURLCount int64 `json:"removed_url_count"`
-	// URLs removed from the sitemap, or pages no longer found for extract targets, up
-	// to 500. `removed_url_count` has the full count.
+	// URLs removed from the sitemap, or extract pages no longer found. Up to 500;
+	// `removed_url_count` has the full count.
 	RemovedURLs []string `json:"removed_urls" format:"uri"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -5033,8 +4980,7 @@ func (r *MonitorListRunsResponse) UnmarshalJSON(data []byte) error {
 type MonitorListRunsResponseData struct {
 	// Unique ID of the run.
 	ID string `json:"id" api:"required"`
-	// `true` when this run captured the monitor's baseline instead of checking for
-	// changes.
+	// `true` when this run recorded the baseline instead of checking for changes.
 	BaselineCreated bool `json:"baseline_created" api:"required"`
 	// Whether the run detected a change.
 	ChangeDetected bool `json:"change_detected" api:"required"`
@@ -5046,12 +4992,12 @@ type MonitorListRunsResponseData struct {
 	CreditsCharged int64 `json:"credits_charged" api:"required"`
 	// ID of the monitor this run belongs to.
 	MonitorID string `json:"monitor_id" api:"required"`
-	// `baseline` runs capture a fresh baseline after creation or a target or detection
-	// change. `scheduled` runs, including on-demand ones, check for changes.
+	// `baseline` runs record a fresh starting point. `scheduled` runs, including
+	// on-demand ones, check for changes.
 	//
 	// Any of "baseline", "scheduled".
 	RunType string `json:"run_type" api:"required"`
-	// Run status. `skipped` runs never executed; `skip_reason` says why.
+	// Run status. `skipped` runs never started; `skip_reason` says why.
 	//
 	// Any of "queued", "running", "completed", "failed", "skipped".
 	Status string `json:"status" api:"required"`
@@ -5064,15 +5010,15 @@ type MonitorListRunsResponseData struct {
 	// When the run ended. `null` until it ends.
 	CompletedAt time.Time                        `json:"completed_at" api:"nullable" format:"date-time"`
 	Error       MonitorListRunsResponseDataError `json:"error" api:"nullable"`
-	// Why the run was skipped; `superseded` means a concurrent run took its place or
-	// the monitor was deleted. `null` unless `status` is `skipped`.
+	// Why the run was skipped. `superseded` means another run took its place or the
+	// monitor was deleted. `null` unless `status` is `skipped`.
 	//
 	// Any of "insufficient_credits", "monitor_paused", "superseded".
 	SkipReason string `json:"skip_reason" api:"nullable"`
 	// When the run started. `null` until it starts.
 	StartedAt time.Time `json:"started_at" api:"nullable" format:"date-time"`
-	// Webhook deliveries for this run, one per subscribed event that fired. Omitted
-	// when no delivery was attempted.
+	// Webhook deliveries for this run, one per event. Omitted when none were
+	// attempted.
 	WebhookDeliveries []WebhookDelivery `json:"webhook_deliveries"`
 	// Deprecated. Use `webhook_deliveries` for all attempts.
 	//
@@ -5185,7 +5131,7 @@ type MonitorGetChangeResponse struct {
 	URL string `json:"url" api:"required" format:"uri"`
 	// Total number of URLs added.
 	AddedURLCount int64 `json:"added_url_count"`
-	// URLs added to the sitemap, up to 500. `added_url_count` has the full count.
+	// URLs added to the sitemap. Up to 500; `added_url_count` has the full count.
 	AddedURLs []string `json:"added_urls" format:"uri"`
 	// Excerpt of the page text after the change. Page targets only.
 	AfterTextExcerpt string `json:"after_text_excerpt"`
@@ -5194,8 +5140,7 @@ type MonitorGetChangeResponse struct {
 	// Confidence that the change matters, from 0 to 1. Set by `semantic` detection
 	// only.
 	Confidence float64 `json:"confidence"`
-	// Text diff of the change, for page and extract targets. Extract diffs have one
-	// section per changed page.
+	// Text diff of the change, for page and extract targets.
 	Diff string `json:"diff"`
 	// Before and after excerpts that support the change.
 	Evidence []MonitorGetChangeResponseEvidence `json:"evidence"`
@@ -5207,14 +5152,13 @@ type MonitorGetChangeResponse struct {
 	KeyMetadata MonitorGetChangeResponseKeyMetadata `json:"key_metadata"`
 	// Total number of matched URLs.
 	MatchedURLCount int64 `json:"matched_url_count"`
-	// URLs where the change was found: the changed pages for page and extract targets,
-	// or the new results for search targets. Up to 500; `matched_url_count` has the
-	// full count.
+	// Pages where the change was found, or the new search results. Up to 500;
+	// `matched_url_count` has the full count.
 	MatchedURLs []string `json:"matched_urls" format:"uri"`
 	// Total number of URLs removed.
 	RemovedURLCount int64 `json:"removed_url_count"`
-	// URLs removed from the sitemap, or pages no longer found for extract targets, up
-	// to 500. `removed_url_count` has the full count.
+	// URLs removed from the sitemap, or extract pages no longer found. Up to 500;
+	// `removed_url_count` has the full count.
 	RemovedURLs []string `json:"removed_urls" format:"uri"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -5336,8 +5280,7 @@ func (r *MonitorGetChangeResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 type MonitorGetRunResponse struct {
 	// Unique ID of the run.
 	ID string `json:"id" api:"required"`
-	// `true` when this run captured the monitor's baseline instead of checking for
-	// changes.
+	// `true` when this run recorded the baseline instead of checking for changes.
 	BaselineCreated bool `json:"baseline_created" api:"required"`
 	// Whether the run detected a change.
 	ChangeDetected bool `json:"change_detected" api:"required"`
@@ -5352,12 +5295,12 @@ type MonitorGetRunResponse struct {
 	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
 	// support.
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
-	// `baseline` runs capture a fresh baseline after creation or a target or detection
-	// change. `scheduled` runs, including on-demand ones, check for changes.
+	// `baseline` runs record a fresh starting point. `scheduled` runs, including
+	// on-demand ones, check for changes.
 	//
 	// Any of "baseline", "scheduled".
 	RunType MonitorGetRunResponseRunType `json:"run_type" api:"required"`
-	// Run status. `skipped` runs never executed; `skip_reason` says why.
+	// Run status. `skipped` runs never started; `skip_reason` says why.
 	//
 	// Any of "queued", "running", "completed", "failed", "skipped".
 	Status MonitorGetRunResponseStatus `json:"status" api:"required"`
@@ -5372,15 +5315,15 @@ type MonitorGetRunResponse struct {
 	Error       MonitorGetRunResponseError `json:"error" api:"nullable"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata MonitorGetRunResponseKeyMetadata `json:"key_metadata"`
-	// Why the run was skipped; `superseded` means a concurrent run took its place or
-	// the monitor was deleted. `null` unless `status` is `skipped`.
+	// Why the run was skipped. `superseded` means another run took its place or the
+	// monitor was deleted. `null` unless `status` is `skipped`.
 	//
 	// Any of "insufficient_credits", "monitor_paused", "superseded".
 	SkipReason MonitorGetRunResponseSkipReason `json:"skip_reason" api:"nullable"`
 	// When the run started. `null` until it starts.
 	StartedAt time.Time `json:"started_at" api:"nullable" format:"date-time"`
-	// Webhook deliveries for this run, one per subscribed event that fired. Omitted
-	// when no delivery was attempted.
+	// Webhook deliveries for this run, one per event. Omitted when none were
+	// attempted.
 	WebhookDeliveries []WebhookDelivery `json:"webhook_deliveries"`
 	// Deprecated. Use `webhook_deliveries` for all attempts.
 	//
@@ -5428,8 +5371,8 @@ const (
 	MonitorGetRunResponseChangeDetectionTypeSemantic MonitorGetRunResponseChangeDetectionType = "semantic"
 )
 
-// `baseline` runs capture a fresh baseline after creation or a target or detection
-// change. `scheduled` runs, including on-demand ones, check for changes.
+// `baseline` runs record a fresh starting point. `scheduled` runs, including
+// on-demand ones, check for changes.
 type MonitorGetRunResponseRunType string
 
 const (
@@ -5437,7 +5380,7 @@ const (
 	MonitorGetRunResponseRunTypeScheduled MonitorGetRunResponseRunType = "scheduled"
 )
 
-// Run status. `skipped` runs never executed; `skip_reason` says why.
+// Run status. `skipped` runs never started; `skip_reason` says why.
 type MonitorGetRunResponseStatus string
 
 const (
@@ -5499,8 +5442,8 @@ func (r *MonitorGetRunResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Why the run was skipped; `superseded` means a concurrent run took its place or
-// the monitor was deleted. `null` unless `status` is `skipped`.
+// Why the run was skipped. `superseded` means another run took its place or the
+// monitor was deleted. `null` unless `status` is `skipped`.
 type MonitorGetRunResponseSkipReason string
 
 const (
@@ -5512,9 +5455,9 @@ const (
 type MonitorRotateWebhookSecretResponse struct {
 	// Unique ID of the monitor.
 	ID string `json:"id" api:"required"`
-	// How changes are judged. Defaults to `semantic` for extract and search targets
-	// and for page targets with `instructions`; otherwise `exact`. Sitemap targets
-	// support only `exact`, and extract targets only `semantic`.
+	// How changes are judged. Defaults to `semantic` for extract targets, search
+	// targets, and pages with `instructions`; otherwise `exact`. Sitemaps support only
+	// `exact`, and extract targets only `semantic`.
 	ChangeDetection MonitorRotateWebhookSecretResponseChangeDetectionUnion `json:"change_detection" api:"required"`
 	// When the monitor was created.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
@@ -5527,10 +5470,9 @@ type MonitorRotateWebhookSecretResponse struct {
 	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
 	// support.
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
-	// `active` monitors run on schedule. `failed` monitors keep running after a failed
-	// run and return to `active` on the next success. `paused` monitors don't run
-	// until you set `status` to `active`; Context.dev also pauses monitors after
-	// repeated failures or credit shortfalls.
+	// `active` runs on schedule. `failed` keeps running and returns to `active` on the
+	// next success. `paused` waits until you set it to `active`; repeated failures or
+	// low credits also pause a monitor.
 	//
 	// Any of "active", "paused", "failed".
 	Status MonitorRotateWebhookSecretResponseStatus `json:"status" api:"required"`
@@ -5540,8 +5482,8 @@ type MonitorRotateWebhookSecretResponse struct {
 	// When the monitor was last updated.
 	UpdatedAt time.Time `json:"updated_at" api:"required" format:"date-time"`
 	// What the next run compares against. Returned only by
-	// `GET /monitors/{monitor_id}`; `null` until the first capture finishes or after
-	// the target changes.
+	// `GET /monitors/{monitor_id}`. `null` until the first capture, or after the
+	// target changes.
 	Baseline MonitorRotateWebhookSecretResponseBaselineUnion `json:"baseline" api:"nullable"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata MonitorRotateWebhookSecretResponseKeyMetadata `json:"key_metadata"`
@@ -5555,16 +5497,14 @@ type MonitorRotateWebhookSecretResponse struct {
 	NextRunAt time.Time `json:"next_run_at" api:"nullable" format:"date-time"`
 	// Access policy IDs applied to every run.
 	Policies []string `json:"policies"`
-	// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-	// interval must be between 10 minutes and 1 year.
+	// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 	Schedule MonitorRotateWebhookSecretResponseSchedule `json:"schedule"`
 	// Labels for grouping monitors. Filter monitors, changes, and credit usage by tag.
 	Tags []string `json:"tags"`
 	// Webhook that receives monitor events. `null` when no webhook is configured.
 	Webhook MonitorRotateWebhookSecretResponseWebhook `json:"webhook" api:"nullable"`
-	// Details of failing webhook deliveries. `null` when deliveries succeed or no
-	// webhook is configured; cleared by the next successful delivery or a new webhook
-	// URL.
+	// Details when webhook deliveries are failing. `null` when they succeed or no
+	// webhook is set.
 	WebhookFailure MonitorRotateWebhookSecretResponseWebhookFailure `json:"webhook_failure" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -5669,8 +5609,8 @@ func (r *MonitorRotateWebhookSecretResponseChangeDetectionUnion) UnmarshalJSON(d
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Report every change: visible-text diffs for pages, added or removed URLs for
-// sitemaps, and every new result for searches.
+// Report every change: text on pages, URLs in sitemaps, and new results for
+// searches.
 type MonitorRotateWebhookSecretResponseChangeDetectionExact struct {
 	// Use `exact` to compare visible text, sitemap URLs, or search results.
 	Type constant.Exact `json:"type" default:"exact"`
@@ -5688,12 +5628,12 @@ func (r *MonitorRotateWebhookSecretResponseChangeDetectionExact) UnmarshalJSON(d
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Report only changes that matter, judged against the target's `instructions` and,
-// for extract targets, its `schema`.
+// Report only the changes that matter, judged against your `instructions` and
+// `schema`.
 type MonitorRotateWebhookSecretResponseChangeDetectionSemantic struct {
 	// Use `semantic` to report only changes that match the target's `instructions`.
 	Type constant.Semantic `json:"type" default:"semantic"`
-	// Minimum confidence a change needs to be reported. Higher values mean fewer, more
+	// Minimum confidence a change needs to be reported. Raise it for fewer, more
 	// certain alerts.
 	ConfidenceThreshold float64 `json:"confidence_threshold"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -5720,10 +5660,9 @@ const (
 	MonitorRotateWebhookSecretResponseModeWeb MonitorRotateWebhookSecretResponseMode = "web"
 )
 
-// `active` monitors run on schedule. `failed` monitors keep running after a failed
-// run and return to `active` on the next success. `paused` monitors don't run
-// until you set `status` to `active`; Context.dev also pauses monitors after
-// repeated failures or credit shortfalls.
+// `active` runs on schedule. `failed` keeps running and returns to `active` on the
+// next success. `paused` waits until you set it to `active`; repeated failures or
+// low credits also pause a monitor.
 type MonitorRotateWebhookSecretResponseStatus string
 
 const (
@@ -5858,27 +5797,26 @@ func (r *MonitorRotateWebhookSecretResponseTargetUnion) UnmarshalJSON(data []byt
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Watch one web page. `exact` detection reports any change to the visible text;
-// `semantic` detection reports only confirmed changes that match `instructions`.
+// Watch one web page. `exact` reports any text change; `semantic` reports only
+// changes that match your `instructions`.
 type MonitorRotateWebhookSecretResponseTargetPage struct {
 	// Use `page` to watch one web page.
 	Type constant.Page `json:"type" default:"page"`
 	// Public HTTP(S) URL of the page to watch.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Browser actions to run in order after the page loads and before each capture.
-	// Requires a paid plan. Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires a paid plan.
+	// Changing it resets the baseline.
 	Actions []MonitorRotateWebhookSecretResponseTargetPageActionUnion `json:"actions" api:"nullable"`
-	// CSS selectors for regions to ignore, applied after `include_selectors`. Changing
-	// it resets the baseline.
+	// CSS selectors for the parts of the page to ignore. Changing it resets the
+	// baseline.
 	ExcludeSelectors []string `json:"exclude_selectors"`
-	// CSS selectors for the regions to watch. Omit or leave empty to watch the main
-	// content. Changing it resets the baseline.
+	// CSS selectors for the parts of the page to watch. Defaults to the main content.
+	// Changing it resets the baseline.
 	IncludeSelectors []string `json:"include_selectors"`
-	// Plain-language description of the changes that matter. Requires `semantic`
-	// detection, which is selected when `change_detection` is omitted.
+	// Describe the changes you care about, in plain language. Uses `semantic`
+	// detection.
 	Instructions string `json:"instructions"`
-	// Collapse whitespace before comparing text, so spacing-only edits are not
-	// reported.
+	// Ignore edits that only change spacing.
 	NormalizeWhitespace bool `json:"normalize_whitespace"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -6045,8 +5983,7 @@ func (r *MonitorRotateWebhookSecretResponseTargetPageActionPerform) UnmarshalJSO
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Scroll the page or a scrollable container. Waits for new content to settle after
-// each scroll.
+// Scroll the page or a container, waiting for new content after each scroll.
 type MonitorRotateWebhookSecretResponseTargetPageActionScroll struct {
 	// Use `scroll` to move through the page or a container.
 	Do constant.Scroll `json:"do" default:"scroll"`
@@ -6154,16 +6091,14 @@ func (r *MonitorRotateWebhookSecretResponseTargetSitemap) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Extract structured data from the most relevant pages of a site and report
-// meaningful changes. Pages are chosen from `schema` and `instructions`, and the
-// page set is refreshed periodically.
+// Watch structured data across a site and get alerted to meaningful changes. Pages
+// are picked from your `schema` and `instructions` and refreshed over time.
 type MonitorRotateWebhookSecretResponseTargetExtract struct {
-	// Plain-language description of the pages and facts to track and the changes to
-	// report.
+	// Describe the facts to track and the changes to report, in plain language.
 	Instructions string `json:"instructions" api:"required"`
 	// Use `extract` to watch structured data across selected pages.
 	Type constant.Extract `json:"type" default:"extract"`
-	// Public HTTP(S) URL where page discovery starts, usually the site home page.
+	// Public HTTP(S) URL where page discovery starts, usually the home page.
 	URL string `json:"url" api:"required" format:"uri"`
 	// Also discover pages on subdomains of the site.
 	FollowSubdomains bool `json:"follow_subdomains"`
@@ -6171,8 +6106,8 @@ type MonitorRotateWebhookSecretResponseTargetExtract struct {
 	MaxDepth int64 `json:"max_depth"`
 	// Maximum number of pages to track.
 	MaxPages int64 `json:"max_pages"`
-	// JSON Schema for the data to extract, up to 20,000 characters; it also guides
-	// which pages are tracked. Defaults to a `summary` string and a `key_points` list.
+	// JSON Schema for the data to extract, up to 20,000 characters. Also guides which
+	// pages are tracked. Defaults to a `summary` and a `key_points` list.
 	Schema map[string]any `json:"schema"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -6194,18 +6129,16 @@ func (r *MonitorRotateWebhookSecretResponseTargetExtract) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Search the web on every run and report results not seen before, listed in the
-// change's `matched_urls` and `evidence`. `semantic` detection reports only
-// results about a new development that matches `instructions`; `exact` detection
-// reports every new result.
+// Search the web on every run and report new results. `semantic` reports only new
+// developments that match your `instructions`; `exact` reports every new result.
 type MonitorRotateWebhookSecretResponseTargetSearch struct {
 	// Web search query to run on every check. Supports `site:`, `-site:`, and quoted
 	// phrases.
 	Query string `json:"query" api:"required"`
 	// Use `search` to watch the web for new results about a topic.
 	Type constant.Search `json:"type" default:"search"`
-	// Plain-language description of the new results that matter. Defaults to `query`.
-	// Not allowed with `exact` detection.
+	// Describe the new results that matter, in plain language. Defaults to `query`.
+	// Can't be used with `exact` detection.
 	Instructions string `json:"instructions"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -6289,7 +6222,7 @@ func (r *MonitorRotateWebhookSecretResponseBaselineUnion) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `page` target: the page's visible text from the last capture.
+// The page's visible text from the last capture.
 type MonitorRotateWebhookSecretResponseBaselinePageBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -6310,8 +6243,7 @@ func (r *MonitorRotateWebhookSecretResponseBaselinePageBaseline) UnmarshalJSON(d
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `sitemap` target: the normalized set of URLs from the last
-// capture.
+// The sitemap's URLs from the last capture.
 type MonitorRotateWebhookSecretResponseBaselineSitemapBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -6337,13 +6269,12 @@ func (r *MonitorRotateWebhookSecretResponseBaselineSitemapBaseline) UnmarshalJSO
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for an `extract` target: the tracked pages and the data last extracted
-// from them.
+// The pages being tracked and the data last extracted from them.
 type MonitorRotateWebhookSecretResponseBaselineExtractBaseline struct {
 	// When `data` was last extracted.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
-	// Latest extracted data, matching the target's `schema`. Refreshed at most once a
-	// day; `null` before the first capture.
+	// Latest extracted data, in the shape of your `schema`. Refreshed at most once a
+	// day. `null` before the first capture.
 	Data any `json:"data" api:"required"`
 	// Pages the monitor tracks for changes.
 	URLsAnalyzed []string `json:"urls_analyzed" api:"required"`
@@ -6365,7 +6296,7 @@ func (r *MonitorRotateWebhookSecretResponseBaselineExtractBaseline) UnmarshalJSO
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Baseline for a `search` target: the results from the last capture.
+// The search results from the last capture.
 type MonitorRotateWebhookSecretResponseBaselineSearchBaseline struct {
 	// When the baseline was last captured or updated.
 	CapturedAt time.Time `json:"captured_at" api:"required" format:"date-time"`
@@ -6456,11 +6387,10 @@ func (r *MonitorRotateWebhookSecretResponseLastError) UnmarshalJSON(data []byte)
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-// interval must be between 10 minutes and 1 year.
+// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 type MonitorRotateWebhookSecretResponseSchedule struct {
-	// Number of `unit` periods between runs. The interval must be between 10 minutes
-	// and 1 year, so at least `10` with `minutes` and at most `365` with `days`.
+	// Number of `unit`s between runs, such as `6` with `hours`. The total must be
+	// between 10 minutes and 1 year.
 	Frequency int64 `json:"frequency" api:"required"`
 	// Use `interval` to run on a repeating schedule.
 	//
@@ -6491,15 +6421,15 @@ type MonitorRotateWebhookSecretResponseWebhook struct {
 	// Public HTTP(S) URL that receives events. Slack and GovSlack webhook URLs get
 	// formatted messages.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Events to send. Defaults to `change.detected`. Add `run.completed` to get a
-	// delivery after every completed run, including runs with no change.
+	// Events to send. Defaults to `change.detected`. Add `run.completed` to hear about
+	// every completed run, even when nothing changed.
 	//
 	// Any of "change.detected", "run.completed".
 	Events []string `json:"events"`
 	// Automatic retry settings. Pass `{}` for the default schedule.
 	Retry RetryConfig `json:"retry"`
-	// Signing secret for verifying deliveries, generated by Context.dev. Returned only
-	// to API keys with full access or the `monitors:write` permission.
+	// Secret for verifying deliveries. Returned only to API keys with full access or
+	// the `monitors:write` permission.
 	Secret string `json:"secret"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -6518,9 +6448,8 @@ func (r *MonitorRotateWebhookSecretResponseWebhook) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Details of failing webhook deliveries. `null` when deliveries succeed or no
-// webhook is configured; cleared by the next successful delivery or a new webhook
-// URL.
+// Details when webhook deliveries are failing. `null` when they succeed or no
+// webhook is set.
 type MonitorRotateWebhookSecretResponseWebhookFailure struct {
 	// Number of failed delivery attempts in a row.
 	ConsecutiveFailures int64 `json:"consecutive_failures" api:"required"`
@@ -6528,9 +6457,8 @@ type MonitorRotateWebhookSecretResponseWebhookFailure struct {
 	LastFailedAt time.Time `json:"last_failed_at" api:"required" format:"date-time"`
 	// Human-readable explanation of the most recent failure.
 	LastMessage string `json:"last_message" api:"required"`
-	// Outcome of the most recent failed delivery: `rejected` (non-2xx response),
-	// `failed` (no response), or `skipped_unsafe_url` (the URL isn't a safe public
-	// endpoint).
+	// How the last failed delivery ended: `rejected` (non-2xx response), `failed` (no
+	// response), or `skipped_unsafe_url` (the URL isn't a safe public endpoint).
 	//
 	// Any of "rejected", "failed", "skipped_unsafe_url".
 	LastStatus string `json:"last_status" api:"required"`
@@ -6610,19 +6538,18 @@ type MonitorNewParams struct {
 	Target MonitorNewParamsTargetUnion `json:"target,omitzero" api:"required"`
 	// Webhook that receives monitor events. `null` when no webhook is configured.
 	Webhook MonitorNewParamsWebhook `json:"webhook,omitzero"`
-	// How changes are judged. Defaults to `semantic` for extract and search targets
-	// and for page targets with `instructions`; otherwise `exact`. Sitemap targets
-	// support only `exact`, and extract targets only `semantic`.
+	// How changes are judged. Defaults to `semantic` for extract targets, search
+	// targets, and pages with `instructions`; otherwise `exact`. Sitemaps support only
+	// `exact`, and extract targets only `semantic`.
 	ChangeDetection MonitorNewParamsChangeDetectionUnion `json:"change_detection,omitzero"`
 	// Monitor category. Always `web`.
 	//
 	// Any of "web".
 	Mode MonitorNewParamsMode `json:"mode,omitzero"`
-	// Access policy IDs to apply to every run. Requires access policies enabled for
-	// your organization; otherwise returns `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply to every run. Access policies must be enabled
+	// for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-	// interval must be between 10 minutes and 1 year.
+	// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 	Schedule MonitorNewParamsSchedule `json:"schedule,omitzero"`
 	// Labels for grouping monitors. Filter monitors, changes, and credit usage by tag.
 	Tags []string `json:"tags,omitzero"`
@@ -6665,27 +6592,26 @@ func init() {
 	)
 }
 
-// Watch one web page. `exact` detection reports any change to the visible text;
-// `semantic` detection reports only confirmed changes that match `instructions`.
+// Watch one web page. `exact` reports any text change; `semantic` reports only
+// changes that match your `instructions`.
 //
 // The properties Type, URL are required.
 type MonitorNewParamsTargetPage struct {
 	// Public HTTP(S) URL of the page to watch.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Plain-language description of the changes that matter. Requires `semantic`
-	// detection, which is selected when `change_detection` is omitted.
+	// Describe the changes you care about, in plain language. Uses `semantic`
+	// detection.
 	Instructions param.Opt[string] `json:"instructions,omitzero"`
-	// Collapse whitespace before comparing text, so spacing-only edits are not
-	// reported.
+	// Ignore edits that only change spacing.
 	NormalizeWhitespace param.Opt[bool] `json:"normalize_whitespace,omitzero"`
-	// Browser actions to run in order after the page loads and before each capture.
-	// Requires a paid plan. Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires a paid plan.
+	// Changing it resets the baseline.
 	Actions []MonitorNewParamsTargetPageActionUnion `json:"actions,omitzero"`
-	// CSS selectors for regions to ignore, applied after `include_selectors`. Changing
-	// it resets the baseline.
+	// CSS selectors for the parts of the page to ignore. Changing it resets the
+	// baseline.
 	ExcludeSelectors []string `json:"exclude_selectors,omitzero"`
-	// CSS selectors for the regions to watch. Omit or leave empty to watch the main
-	// content. Changing it resets the baseline.
+	// CSS selectors for the parts of the page to watch. Defaults to the main content.
+	// Changing it resets the baseline.
 	IncludeSelectors []string `json:"include_selectors,omitzero"`
 	// Use `page` to watch one web page.
 	//
@@ -6770,8 +6696,7 @@ func (r *MonitorNewParamsTargetPageActionPerform) UnmarshalJSON(data []byte) err
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Scroll the page or a scrollable container. Waits for new content to settle after
-// each scroll.
+// Scroll the page or a container, waiting for new content after each scroll.
 //
 // The property Do is required.
 type MonitorNewParamsTargetPageActionScroll struct {
@@ -6858,16 +6783,14 @@ func (r *MonitorNewParamsTargetSitemap) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Extract structured data from the most relevant pages of a site and report
-// meaningful changes. Pages are chosen from `schema` and `instructions`, and the
-// page set is refreshed periodically.
+// Watch structured data across a site and get alerted to meaningful changes. Pages
+// are picked from your `schema` and `instructions` and refreshed over time.
 //
 // The properties Instructions, Type, URL are required.
 type MonitorNewParamsTargetExtract struct {
-	// Plain-language description of the pages and facts to track and the changes to
-	// report.
+	// Describe the facts to track and the changes to report, in plain language.
 	Instructions string `json:"instructions" api:"required"`
-	// Public HTTP(S) URL where page discovery starts, usually the site home page.
+	// Public HTTP(S) URL where page discovery starts, usually the home page.
 	URL string `json:"url" api:"required" format:"uri"`
 	// Also discover pages on subdomains of the site.
 	FollowSubdomains param.Opt[bool] `json:"follow_subdomains,omitzero"`
@@ -6875,8 +6798,8 @@ type MonitorNewParamsTargetExtract struct {
 	MaxDepth param.Opt[int64] `json:"max_depth,omitzero"`
 	// Maximum number of pages to track.
 	MaxPages param.Opt[int64] `json:"max_pages,omitzero"`
-	// JSON Schema for the data to extract, up to 20,000 characters; it also guides
-	// which pages are tracked. Defaults to a `summary` string and a `key_points` list.
+	// JSON Schema for the data to extract, up to 20,000 characters. Also guides which
+	// pages are tracked. Defaults to a `summary` and a `key_points` list.
 	Schema map[string]any `json:"schema,omitzero"`
 	// Use `extract` to watch structured data across selected pages.
 	//
@@ -6893,18 +6816,16 @@ func (r *MonitorNewParamsTargetExtract) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Search the web on every run and report results not seen before, listed in the
-// change's `matched_urls` and `evidence`. `semantic` detection reports only
-// results about a new development that matches `instructions`; `exact` detection
-// reports every new result.
+// Search the web on every run and report new results. `semantic` reports only new
+// developments that match your `instructions`; `exact` reports every new result.
 //
 // The properties Query, Type are required.
 type MonitorNewParamsTargetSearch struct {
 	// Web search query to run on every check. Supports `site:`, `-site:`, and quoted
 	// phrases.
 	Query string `json:"query" api:"required"`
-	// Plain-language description of the new results that matter. Defaults to `query`.
-	// Not allowed with `exact` detection.
+	// Describe the new results that matter, in plain language. Defaults to `query`.
+	// Can't be used with `exact` detection.
 	Instructions param.Opt[string] `json:"instructions,omitzero"`
 	// Use `search` to watch the web for new results about a topic.
 	//
@@ -6951,8 +6872,8 @@ func NewMonitorNewParamsChangeDetectionExact() MonitorNewParamsChangeDetectionEx
 	}
 }
 
-// Report every change: visible-text diffs for pages, added or removed URLs for
-// sitemaps, and every new result for searches.
+// Report every change: text on pages, URLs in sitemaps, and new results for
+// searches.
 //
 // This struct has a constant value, construct it with
 // [NewMonitorNewParamsChangeDetectionExact].
@@ -6970,12 +6891,12 @@ func (r *MonitorNewParamsChangeDetectionExact) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Report only changes that matter, judged against the target's `instructions` and,
-// for extract targets, its `schema`.
+// Report only the changes that matter, judged against your `instructions` and
+// `schema`.
 //
 // The property Type is required.
 type MonitorNewParamsChangeDetectionSemantic struct {
-	// Minimum confidence a change needs to be reported. Higher values mean fewer, more
+	// Minimum confidence a change needs to be reported. Raise it for fewer, more
 	// certain alerts.
 	ConfidenceThreshold param.Opt[float64] `json:"confidence_threshold,omitzero"`
 	// Use `semantic` to report only changes that match the target's `instructions`.
@@ -7000,13 +6921,12 @@ const (
 	MonitorNewParamsModeWeb MonitorNewParamsMode = "web"
 )
 
-// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-// interval must be between 10 minutes and 1 year.
+// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 //
 // The properties Frequency, Type, Unit are required.
 type MonitorNewParamsSchedule struct {
-	// Number of `unit` periods between runs. The interval must be between 10 minutes
-	// and 1 year, so at least `10` with `minutes` and at most `365` with `days`.
+	// Number of `unit`s between runs, such as `6` with `hours`. The total must be
+	// between 10 minutes and 1 year.
 	Frequency int64 `json:"frequency" api:"required"`
 	// Use `interval` to run on a repeating schedule.
 	//
@@ -7043,8 +6963,8 @@ type MonitorNewParamsWebhook struct {
 	// Public HTTP(S) URL that receives events. Slack and GovSlack webhook URLs get
 	// formatted messages.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Events to send. Defaults to `change.detected`. Add `run.completed` to get a
-	// delivery after every completed run, including runs with no change.
+	// Events to send. Defaults to `change.detected`. Add `run.completed` to hear about
+	// every completed run, even when nothing changed.
 	//
 	// Any of "change.detected", "run.completed".
 	Events []string `json:"events,omitzero"`
@@ -7066,19 +6986,17 @@ type MonitorUpdateParams struct {
 	Name param.Opt[string] `json:"name,omitzero"`
 	// Set to `null` to remove the webhook. Changing `url` generates a new secret.
 	Webhook MonitorUpdateParamsWebhook `json:"webhook,omitzero"`
-	// How changes are judged. Defaults to `semantic` for extract and search targets
-	// and for page targets with `instructions`; otherwise `exact`. Sitemap targets
-	// support only `exact`, and extract targets only `semantic`.
+	// How changes are judged. Defaults to `semantic` for extract targets, search
+	// targets, and pages with `instructions`; otherwise `exact`. Sitemaps support only
+	// `exact`, and extract targets only `semantic`.
 	ChangeDetection MonitorUpdateParamsChangeDetectionUnion `json:"change_detection,omitzero"`
-	// Access policy IDs to apply to every run, or an empty list to remove them.
-	// Requires access policies enabled for your organization; otherwise returns
-	// `ACCESS_POLICIES_NOT_ENABLED`.
+	// IDs of access policies to apply to every run. Send an empty list to remove them.
+	// Access policies must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
-	// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-	// interval must be between 10 minutes and 1 year.
+	// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 	Schedule MonitorUpdateParamsSchedule `json:"schedule,omitzero"`
-	// Set `paused` to stop scheduled runs or `active` to resume them. A resumed
-	// monitor runs promptly instead of waiting a full interval.
+	// `paused` stops scheduled runs. `active` resumes them and runs the monitor
+	// promptly.
 	//
 	// Any of "active", "paused".
 	Status MonitorUpdateParamsStatus `json:"status,omitzero"`
@@ -7128,8 +7046,8 @@ func NewMonitorUpdateParamsChangeDetectionExact() MonitorUpdateParamsChangeDetec
 	}
 }
 
-// Report every change: visible-text diffs for pages, added or removed URLs for
-// sitemaps, and every new result for searches.
+// Report every change: text on pages, URLs in sitemaps, and new results for
+// searches.
 //
 // This struct has a constant value, construct it with
 // [NewMonitorUpdateParamsChangeDetectionExact].
@@ -7147,12 +7065,12 @@ func (r *MonitorUpdateParamsChangeDetectionExact) UnmarshalJSON(data []byte) err
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Report only changes that matter, judged against the target's `instructions` and,
-// for extract targets, its `schema`.
+// Report only the changes that matter, judged against your `instructions` and
+// `schema`.
 //
 // The property Type is required.
 type MonitorUpdateParamsChangeDetectionSemantic struct {
-	// Minimum confidence a change needs to be reported. Higher values mean fewer, more
+	// Minimum confidence a change needs to be reported. Raise it for fewer, more
 	// certain alerts.
 	ConfidenceThreshold param.Opt[float64] `json:"confidence_threshold,omitzero"`
 	// Use `semantic` to report only changes that match the target's `instructions`.
@@ -7170,13 +7088,12 @@ func (r *MonitorUpdateParamsChangeDetectionSemantic) UnmarshalJSON(data []byte) 
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Run the monitor at a fixed interval, such as every 6 hours or every 2 days. The
-// interval must be between 10 minutes and 1 year.
+// Run at a fixed interval, anywhere from every 10 minutes to once a year.
 //
 // The properties Frequency, Type, Unit are required.
 type MonitorUpdateParamsSchedule struct {
-	// Number of `unit` periods between runs. The interval must be between 10 minutes
-	// and 1 year, so at least `10` with `minutes` and at most `365` with `days`.
+	// Number of `unit`s between runs, such as `6` with `hours`. The total must be
+	// between 10 minutes and 1 year.
 	Frequency int64 `json:"frequency" api:"required"`
 	// Use `interval` to run on a repeating schedule.
 	//
@@ -7206,8 +7123,8 @@ func init() {
 	)
 }
 
-// Set `paused` to stop scheduled runs or `active` to resume them. A resumed
-// monitor runs promptly instead of waiting a full interval.
+// `paused` stops scheduled runs. `active` resumes them and runs the monitor
+// promptly.
 type MonitorUpdateParamsStatus string
 
 const (
@@ -7243,27 +7160,26 @@ func init() {
 	)
 }
 
-// Watch one web page. `exact` detection reports any change to the visible text;
-// `semantic` detection reports only confirmed changes that match `instructions`.
+// Watch one web page. `exact` reports any text change; `semantic` reports only
+// changes that match your `instructions`.
 //
 // The properties Type, URL are required.
 type MonitorUpdateParamsTargetPage struct {
 	// Public HTTP(S) URL of the page to watch.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Plain-language description of the changes that matter. Requires `semantic`
-	// detection, which is selected when `change_detection` is omitted.
+	// Describe the changes you care about, in plain language. Uses `semantic`
+	// detection.
 	Instructions param.Opt[string] `json:"instructions,omitzero"`
-	// Collapse whitespace before comparing text, so spacing-only edits are not
-	// reported.
+	// Ignore edits that only change spacing.
 	NormalizeWhitespace param.Opt[bool] `json:"normalize_whitespace,omitzero"`
-	// Browser actions to run in order after the page loads and before each capture.
-	// Requires a paid plan. Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires a paid plan.
+	// Changing it resets the baseline.
 	Actions []MonitorUpdateParamsTargetPageActionUnion `json:"actions,omitzero"`
-	// CSS selectors for regions to ignore, applied after `include_selectors`. Changing
-	// it resets the baseline.
+	// CSS selectors for the parts of the page to ignore. Changing it resets the
+	// baseline.
 	ExcludeSelectors []string `json:"exclude_selectors,omitzero"`
-	// CSS selectors for the regions to watch. Omit or leave empty to watch the main
-	// content. Changing it resets the baseline.
+	// CSS selectors for the parts of the page to watch. Defaults to the main content.
+	// Changing it resets the baseline.
 	IncludeSelectors []string `json:"include_selectors,omitzero"`
 	// Use `page` to watch one web page.
 	//
@@ -7348,8 +7264,7 @@ func (r *MonitorUpdateParamsTargetPageActionPerform) UnmarshalJSON(data []byte) 
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Scroll the page or a scrollable container. Waits for new content to settle after
-// each scroll.
+// Scroll the page or a container, waiting for new content after each scroll.
 //
 // The property Do is required.
 type MonitorUpdateParamsTargetPageActionScroll struct {
@@ -7436,16 +7351,14 @@ func (r *MonitorUpdateParamsTargetSitemap) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Extract structured data from the most relevant pages of a site and report
-// meaningful changes. Pages are chosen from `schema` and `instructions`, and the
-// page set is refreshed periodically.
+// Watch structured data across a site and get alerted to meaningful changes. Pages
+// are picked from your `schema` and `instructions` and refreshed over time.
 //
 // The properties Instructions, Type, URL are required.
 type MonitorUpdateParamsTargetExtract struct {
-	// Plain-language description of the pages and facts to track and the changes to
-	// report.
+	// Describe the facts to track and the changes to report, in plain language.
 	Instructions string `json:"instructions" api:"required"`
-	// Public HTTP(S) URL where page discovery starts, usually the site home page.
+	// Public HTTP(S) URL where page discovery starts, usually the home page.
 	URL string `json:"url" api:"required" format:"uri"`
 	// Also discover pages on subdomains of the site.
 	FollowSubdomains param.Opt[bool] `json:"follow_subdomains,omitzero"`
@@ -7453,8 +7366,8 @@ type MonitorUpdateParamsTargetExtract struct {
 	MaxDepth param.Opt[int64] `json:"max_depth,omitzero"`
 	// Maximum number of pages to track.
 	MaxPages param.Opt[int64] `json:"max_pages,omitzero"`
-	// JSON Schema for the data to extract, up to 20,000 characters; it also guides
-	// which pages are tracked. Defaults to a `summary` string and a `key_points` list.
+	// JSON Schema for the data to extract, up to 20,000 characters. Also guides which
+	// pages are tracked. Defaults to a `summary` and a `key_points` list.
 	Schema map[string]any `json:"schema,omitzero"`
 	// Use `extract` to watch structured data across selected pages.
 	//
@@ -7471,18 +7384,16 @@ func (r *MonitorUpdateParamsTargetExtract) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Search the web on every run and report results not seen before, listed in the
-// change's `matched_urls` and `evidence`. `semantic` detection reports only
-// results about a new development that matches `instructions`; `exact` detection
-// reports every new result.
+// Search the web on every run and report new results. `semantic` reports only new
+// developments that match your `instructions`; `exact` reports every new result.
 //
 // The properties Query, Type are required.
 type MonitorUpdateParamsTargetSearch struct {
 	// Web search query to run on every check. Supports `site:`, `-site:`, and quoted
 	// phrases.
 	Query string `json:"query" api:"required"`
-	// Plain-language description of the new results that matter. Defaults to `query`.
-	// Not allowed with `exact` detection.
+	// Describe the new results that matter, in plain language. Defaults to `query`.
+	// Can't be used with `exact` detection.
 	Instructions param.Opt[string] `json:"instructions,omitzero"`
 	// Use `search` to watch the web for new results about a topic.
 	//
@@ -7506,8 +7417,8 @@ type MonitorUpdateParamsWebhook struct {
 	// Public HTTP(S) URL that receives events. Slack and GovSlack webhook URLs get
 	// formatted messages.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Events to send. Defaults to `change.detected`. Add `run.completed` to get a
-	// delivery after every completed run, including runs with no change.
+	// Events to send. Defaults to `change.detected`. Add `run.completed` to hear about
+	// every completed run, even when nothing changed.
 	//
 	// Any of "change.detected", "run.completed".
 	Events []string `json:"events,omitzero"`
@@ -7531,8 +7442,8 @@ type MonitorListParams struct {
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	// Text to search for in the fields listed in `search_by`.
 	Q param.Opt[string] `query:"q,omitzero" json:"-"`
-	// Comma-separated fields to search with `q`. Defaults to all fields. For search
-	// targets, `url` matches the target's `query`.
+	// Comma-separated fields to search with `q`. Defaults to all. For search monitors,
+	// `url` matches the query.
 	//
 	// Any of "name", "url", "instructions", "tags".
 	SearchBy []string `query:"search_by,omitzero" json:"-"`
@@ -7542,8 +7453,8 @@ type MonitorListParams struct {
 	//
 	// Any of "exact", "semantic".
 	ChangeDetectionType MonitorListParamsChangeDetectionType `query:"change_detection_type,omitzero" json:"-"`
-	// How `q` matches. `prefix` matches the start of words and tolerates one typo, for
-	// search as you type; `exact` matches whole words only. Defaults to `prefix`.
+	// How `q` matches. `prefix` (default) matches the start of words and allows one
+	// typo. `exact` matches whole words.
 	//
 	// Any of "exact", "prefix".
 	SearchType MonitorListParamsSearchType `query:"search_type,omitzero" json:"-"`
@@ -7574,8 +7485,8 @@ const (
 	MonitorListParamsChangeDetectionTypeSemantic MonitorListParamsChangeDetectionType = "semantic"
 )
 
-// How `q` matches. `prefix` matches the start of words and tolerates one typo, for
-// search as you type; `exact` matches whole words only. Defaults to `prefix`.
+// How `q` matches. `prefix` (default) matches the start of words and allows one
+// typo. `exact` matches whole words.
 type MonitorListParamsSearchType string
 
 const (
@@ -7605,8 +7516,8 @@ const (
 type MonitorGetCreditUsageParams struct {
 	// Count only runs created at or after this time.
 	Since param.Opt[time.Time] `query:"since,omitzero" format:"date-time" json:"-"`
-	// Return usage only for monitors that currently have this tag. Deleted monitors
-	// are excluded.
+	// Only include monitors that currently have this tag. Deleted monitors are left
+	// out.
 	Tag param.Opt[string] `query:"tag,omitzero" json:"-"`
 	// Count only runs created at or before this time.
 	Until param.Opt[time.Time] `query:"until,omitzero" format:"date-time" json:"-"`

@@ -17,7 +17,7 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/packages/respjson"
 )
 
-// List the authenticated browser profiles your organization created.
+// See the saved sign-ins your organization can scrape with.
 //
 // BrowserProfileService contains methods and other services that help with
 // interacting with the context.dev API.
@@ -38,9 +38,9 @@ func NewBrowserProfileService(opts ...option.RequestOption) (r BrowserProfileSer
 	return
 }
 
-// List the browser profiles your organization saved through `POST /web/scrape`,
-// newest first. Pass a profile `id` as `sharedParams.profile.profileId` to scrape
-// as that signed-in user.
+// See every saved sign-in your organization can scrape with, newest first. Pass a
+// profile's `id` to `POST /web/scrape` as `sharedParams.profile.profileId` to
+// scrape as that user.
 func (r *BrowserProfileService) List(ctx context.Context, query BrowserProfileListParams, opts ...option.RequestOption) (res *BrowserProfileListResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "org/browser/profiles"

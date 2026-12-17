@@ -20,7 +20,8 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/packages/respjson"
 )
 
-// Convert uploaded files, such as PDFs and Office documents, into Markdown.
+// Turn PDFs, Word, Excel, PowerPoint, and 40+ other file types into clean
+// Markdown.
 //
 // ParseService contains methods and other services that help with interacting with
 // the context.dev API.
@@ -41,9 +42,10 @@ func NewParseService(opts ...option.RequestOption) (r ParseService) {
 	return
 }
 
-// Convert a file to Markdown. Handles PDF, Word, Excel, PowerPoint, HTML, XML,
-// CSV, JSON, YAML, source code, subtitles, images, and WARC archives. Send the raw
-// bytes as the request body; set `ocr=true` to read scanned pages and images.
+// Turn PDFs, Word, Excel, PowerPoint, images, and 40+ other file types into clean
+// Markdown. Set `ocr=true` to read scanned pages and images.
+//
+// Send the raw file bytes as the request body.
 func (r *ParseService) Handle(ctx context.Context, body io.Reader, params ParseHandleParams, opts ...option.RequestOption) (res *ParseHandleResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	opts = append([]option.RequestOption{option.WithRequestBody("application/octet-stream", body)}, opts...)
@@ -162,33 +164,29 @@ func (r *ParseHandleResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 type ParseHandleParams struct {
 	// Client identifier for usage attribution.
 	Client param.Opt[string] `query:"client,omitzero" json:"-"`
-	// Describe each chart, diagram, map or picture in a PDF in words, so figures are
-	// searchable. Each description follows the figure's caption as a
-	// `> **[Figure description]**` quote, and states only what the figure shows, never
-	// values read off it. Adds 1 credit per page with a described figure.
+	// Describe charts, diagrams, maps, and pictures in a PDF in words, so figures are
+	// searchable. Added after each caption as a `> **[Figure description]**` quote,
+	// without exact values. Adds 1 credit per page with a described figure.
 	DescribeFigures param.Opt[bool] `query:"describeFigures,omitzero" json:"-"`
-	// OCR every PDF page in the `pdf` page range, even pages with a readable text
-	// layer, and use the OCR text for each page it reads. Implies `ocr`. Adds 1 credit
-	// per page read.
+	// Read every PDF page with OCR, even pages that already have text. Turns on `ocr`.
+	// Adds 1 credit per page read.
 	ForceOcr param.Opt[bool] `query:"forceOcr,omitzero" json:"-"`
 	// Include image references in the Markdown.
 	IncludeImages param.Opt[bool] `query:"includeImages,omitzero" json:"-"`
 	// Keep link URLs in the Markdown.
 	IncludeLinks param.Opt[bool] `query:"includeLinks,omitzero" json:"-"`
-	// Start each PDF page in the Markdown with a `<!-- page N -->` line, where `N` is
-	// the original 1-based page number.
+	// Start each PDF page with a `<!-- page N -->` marker, where `N` is the original
+	// page number.
 	IncludeNumberedPages param.Opt[bool] `query:"includeNumberedPages,omitzero" json:"-"`
-	// Read text from images and scanned PDF pages with OCR, within the `pdf` page
-	// range. Adds 1 credit per page read.
+	// Read text in images and scanned PDF pages. Adds 1 credit per page read.
 	Ocr param.Opt[bool] `query:"ocr,omitzero" json:"-"`
 	// Shorten inline base64 image data.
 	ShortenBase64Images param.Opt[bool] `query:"shortenBase64Images,omitzero" json:"-"`
 	// Keep only the main content, without navigation, headers, footers, or sidebars.
-	// Applies to HTML-like inputs.
+	// Works on HTML-like files.
 	UseMainContentOnly param.Opt[bool] `query:"useMainContentOnly,omitzero" json:"-"`
-	// File type hint, such as `pdf`, `docx`, `xlsx`, `pptx`, `html`, `json`, `csv`,
-	// `md`, `py`, `rtf`, `jpg`, `png`, `txt`, `warc`, or `warc.gz`. Use it when the
-	// `Content-Type` header is missing or generic.
+	// File type, such as `pdf`, `docx`, `xlsx`, `pptx`, `html`, `csv`, `png`, or
+	// `warc.gz`. Send it when `Content-Type` is missing or generic.
 	//
 	// Any of "warc", "warc.gz", "txt", "text", "md", "markdown", "html", "htm",
 	// "xhtml", "xml", "rss", "atom", "csv", "tsv", "yaml", "yml", "py", "java", "js",
@@ -201,8 +199,8 @@ type ParseHandleParams struct {
 	Extension ParseHandleParamsExtension `query:"extension,omitzero" json:"-"`
 	// PDF page range as a JSON object, such as `{"start": 2, "end": 5}`.
 	Pdf ParseHandleParamsPdf `query:"pdf,omitzero" json:"-"`
-	// Comma-separated labels for this request, such as `production,team-alpha`. Filter
-	// usage and request logs by them.
+	// Comma-separated labels, such as `production,team-alpha`. Filter usage and logs
+	// by them.
 	Tags []string `query:"tags,omitzero" json:"-"`
 	// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
 	// your organization has ZDR.
@@ -238,9 +236,8 @@ func (r ParseHandleParams) URLQuery() (v url.Values, err error) {
 	})
 }
 
-// File type hint, such as `pdf`, `docx`, `xlsx`, `pptx`, `html`, `json`, `csv`,
-// `md`, `py`, `rtf`, `jpg`, `png`, `txt`, `warc`, or `warc.gz`. Use it when the
-// `Content-Type` header is missing or generic.
+// File type, such as `pdf`, `docx`, `xlsx`, `pptx`, `html`, `csv`, `png`, or
+// `warc.gz`. Send it when `Content-Type` is missing or generic.
 type ParseHandleParamsExtension string
 
 const (
@@ -320,7 +317,7 @@ const (
 
 // PDF page range as a JSON object, such as `{"start": 2, "end": 5}`.
 type ParseHandleParamsPdf struct {
-	// Last page to parse. Defaults to the last page. Must be at least `start`.
+	// Last page to parse. Defaults to the end of the document.
 	End param.Opt[int64] `query:"end,omitzero" json:"-"`
 	// First page to parse, starting at 1.
 	Start param.Opt[int64] `query:"start,omitzero" json:"-"`

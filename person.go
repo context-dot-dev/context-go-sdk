@@ -16,8 +16,8 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/shared/constant"
 )
 
-// Enrich a person from identity clues, or find people with a natural-language
-// query.
+// Search 1 billion people, or turn a work email or profile URL into a full
+// professional profile.
 //
 // PersonService contains methods and other services that help with interacting
 // with the context.dev API.
@@ -38,10 +38,11 @@ func NewPersonService(opts ...option.RequestOption) (r PersonService) {
 	return
 }
 
-// Match a person from a work email, a profile URL, or a name with company,
-// education, or location context, and get their profile with an identity-match
-// score from 0 to 100. The best candidate is returned even when the match is weak,
-// so set a score threshold for your workflow. `not_found` results are free.
+// Turn a work email, profile URL, or name into a full professional profile, with
+// work history, education, and a match score from 0 to 100.
+//
+// You always get the best candidate, even a weak one, so set a score threshold.
+// `not_found` results are free.
 func (r *PersonService) Enrich(ctx context.Context, body PersonEnrichParams, opts ...option.RequestOption) (res *PersonEnrichResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "people/enrich"
@@ -49,12 +50,11 @@ func (r *PersonService) Enrich(ctx context.Context, body PersonEnrichParams, opt
 	return res, err
 }
 
-// Find people from a plain-language description, such as
-// `VPs of sales at solar companies in California` (`semantic`, the default), or
-// from exact filters such as titles, location and years of experience
-// (`explicit`). Each result includes the current role and employer, location,
-// years of experience, skills, schools, and public profile URLs. Pages with no
-// matches are free.
+// Search 1 billion people in plain language, such as
+// `VPs of sales at solar companies in California`, or with exact filters. Get
+// their role, employer, skills, and profiles.
+//
+// Pages with no matches are free.
 func (r *PersonService) Search(ctx context.Context, body PersonSearchParams, opts ...option.RequestOption) (res *PersonSearchResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "people/search"
@@ -70,8 +70,7 @@ type PersonEnrichResponse struct {
 	RequestID string `json:"request_id" api:"required" format:"uuid"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata PersonEnrichResponseKeyMetadata `json:"key_metadata"`
-	// `true` when the `timeoutOpts` deadline ended processing early. The response
-	// holds the data completed so far; unfinished fields are omitted.
+	// `true` when time ran out, so only the fields that finished are included.
 	Partial bool `json:"partial"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -249,8 +248,8 @@ func (r *PersonEnrichResponseMatchUnionScore) UnmarshalJSON(data []byte) error {
 type PersonEnrichResponseMatchCandidate struct {
 	// Profile of the matched person.
 	Person PersonEnrichResponseMatchCandidatePerson `json:"person" api:"required"`
-	// Identity-match score from 0 to 100. Higher is a stronger match; weak candidates
-	// are still returned.
+	// Match score from 0 to 100. Higher is stronger; weak candidates are still
+	// returned.
 	Score int64 `json:"score" api:"required"`
 	// Always `candidate` for a match.
 	Status constant.Candidate `json:"status" default:"candidate"`
@@ -273,9 +272,8 @@ func (r *PersonEnrichResponseMatchCandidate) UnmarshalJSON(data []byte) error {
 // Profile of the matched person.
 type PersonEnrichResponseMatchCandidatePerson struct {
 	// Whether the person's current role is known. `present` means `current_role` is
-	// filled in; `none` means the work history shows every role has ended; `unknown`
-	// means it could not be confirmed either way, so treat a missing `current_role` as
-	// unverified, not vacant.
+	// filled in, `none` means every role has ended, and `unknown` means it couldn't be
+	// confirmed either way.
 	//
 	// Any of "present", "none", "unknown".
 	CurrentRoleStatus string `json:"current_role_status" api:"required"`
@@ -293,15 +291,13 @@ type PersonEnrichResponseMatchCandidatePerson struct {
 	AvatarURL string `json:"avatar_url"`
 	// Short bio from the person's profile.
 	Bio string `json:"bio"`
-	// When Context.dev last refreshed the profile from its sources, as an ISO 8601
-	// timestamp.
+	// When Context.dev last refreshed the profile.
 	CheckedAt string `json:"checked_at"`
 	// The person's current job. See `current_role_status` when it is missing.
 	CurrentRole PersonEnrichResponseMatchCandidatePersonCurrentRole `json:"current_role"`
 	// Email address of the person.
 	Email string `json:"email" format:"email"`
-	// When the profile data last changed at its sources, as an ISO 8601 timestamp.
-	// Omitted when unknown.
+	// When the profile last changed at its sources. Omitted when unknown.
 	LastUpdated string `json:"last_updated"`
 	// Where the person is based.
 	Location PersonEnrichResponseMatchCandidatePersonLocation `json:"location"`
@@ -796,8 +792,8 @@ type PersonSearchResponseResult struct {
 	Location PersonSearchResponseResultLocation `json:"location" api:"required"`
 	// Full name.
 	Name string `json:"name" api:"required"`
-	// Public professional profile URLs. Send one to `POST /people/enrich` as
-	// `social_urls` for the full profile.
+	// Public profile URLs. Send one to `POST /people/enrich` as `social_urls` for the
+	// full profile.
 	Profiles []string `json:"profiles" api:"required"`
 	// The person's current role.
 	Role PersonSearchResponseResultRole `json:"role" api:"required"`
@@ -957,16 +953,15 @@ type PersonEnrichParams struct {
 	// Location associated with the person. Send at least one of `city`, `region`, or
 	// `country`.
 	Location PersonEnrichParamsLocation `json:"location,omitzero"`
-	// Name of the person. Without an email or profile URL, send both `first` and
-	// `last` plus `company`, `education`, or `location`.
+	// Name of the person. Without an email or profile URL, send `first`, `last`, and
+	// `company`, `education`, or `location`.
 	Name PersonEnrichParamsName `json:"name,omitzero"`
-	// Public profile URLs for the person. A person-profile URL is enough to identify
-	// them without a name.
+	// Public profile URLs for the person. One is enough to identify them.
 	SocialURLs []string `json:"social_urls,omitzero" format:"uri"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Request deadline and what to return when it passes.
+	// How long to wait, and what to return when time runs out.
 	TimeoutOpts PersonEnrichParamsTimeoutOpts `json:"timeoutOpts,omitzero"`
 	// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
 	// your organization has ZDR.
@@ -1058,8 +1053,8 @@ func (r *PersonEnrichParamsLocation) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Name of the person. Without an email or profile URL, send both `first` and
-// `last` plus `company`, `education`, or `location`.
+// Name of the person. Without an email or profile URL, send `first`, `last`, and
+// `company`, `education`, or `location`.
 type PersonEnrichParamsName struct {
 	// First or given name.
 	First param.Opt[string] `json:"first,omitzero"`
@@ -1076,14 +1071,14 @@ func (r *PersonEnrichParamsName) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Request deadline and what to return when it passes.
+// How long to wait, and what to return when time runs out.
 //
 // The property Milliseconds is required.
 type PersonEnrichParamsTimeoutOpts struct {
-	// Deadline in milliseconds.
+	// Time limit in milliseconds.
 	Milliseconds int64 `json:"milliseconds" api:"required"`
-	// `fail` returns 408 at the deadline. `return-partial` returns the results
-	// collected so far and marks the response as partial.
+	// `fail` returns 408 at the deadline. `return-partial` returns whatever finished
+	// in time.
 	//
 	// Any of "fail", "return-partial".
 	Behavior string `json:"behavior,omitzero"`
@@ -1140,23 +1135,22 @@ func (r *PersonSearchParams) UnmarshalJSON(data []byte) error {
 //
 // The property Query is required.
 type PersonSearchParamsBodySemantic struct {
-	// Plain-language description of the people to find. Up to 500 characters in `fast`
+	// Describe the people you want, in plain language. Up to 500 characters in `fast`
 	// mode and 5000 in `ultra` mode.
 	Query string `json:"query" api:"required"`
-	// Cursor from the previous page's `next_cursor`. Omit for the first page. Send the
-	// same `query`, `mode`, and `filters` with it.
+	// `next_cursor` from the previous page. Keep the same `query`, `mode`, and
+	// `filters`.
 	Cursor param.Opt[string] `json:"cursor,omitzero"`
-	// Constraints every result must match, in addition to `query`.
+	// Filters every result must match.
 	Filters PersonSearchParamsBodySemanticFilters `json:"filters,omitzero"`
-	// `fast` matches people on basic criteria such as role, location, or background;
-	// `ultra` runs a deeper search, checks every candidate against each criterion in
-	// your query, and adds a `match` score. Complex `ultra` searches can take up to 30
-	// seconds, so set your client timeout to match.
+	// `fast` (10 credits) matches role, location, and background. `ultra` (50 credits)
+	// checks every person against each part of your query and adds a `match` score. It
+	// can take up to 30 seconds, so set your client timeout to match.
 	//
 	// Any of "fast", "ultra".
 	Mode string `json:"mode,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
 	// Search from a plain-language description.
 	//
@@ -1190,7 +1184,7 @@ func init() {
 	)
 }
 
-// Constraints every result must match, in addition to `query`.
+// Filters every result must match.
 type PersonSearchParamsBodySemanticFilters struct {
 	// Maximum years of professional experience.
 	YearsOfExperienceMax param.Opt[int64] `json:"years_of_experience_max,omitzero"`
@@ -1218,8 +1212,7 @@ type PersonSearchParamsBodyExplicit struct {
 	//
 	// Any of "explicit".
 	Type string `json:"type,omitzero" api:"required"`
-	// Cursor from the previous page's `next_cursor`. Omit for the first page. Send the
-	// same filters with it.
+	// `next_cursor` from the previous page. Keep the same filters.
 	Cursor param.Opt[string] `json:"cursor,omitzero"`
 	// Maximum years of professional experience.
 	YearsOfExperienceMax param.Opt[int64] `json:"years_of_experience_max,omitzero"`
@@ -1253,11 +1246,11 @@ type PersonSearchParamsBodyExplicit struct {
 	Seniorities []string `json:"seniorities,omitzero"`
 	// Skills listed on the profile; any one matches.
 	Skills []string `json:"skills,omitzero"`
-	// Labels for this request. Filter usage and request logs by them in the dashboard
-	// or with `GET /org/logs`.
+	// Labels for this request. Filter usage and logs by them in the dashboard or with
+	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
-	// Current job titles; a title matches when it contains every word of any one entry
-	// (`vp sales` matches `VP of Sales, EMEA`).
+	// Current job titles. A title matches when it contains every word of an entry, so
+	// `vp sales` matches `VP of Sales, EMEA`.
 	Titles []string `json:"titles,omitzero"`
 	// `enabled` turns on zero data retention. Returns 403 `ZDR_NOT_ENABLED` unless
 	// your organization has ZDR.

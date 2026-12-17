@@ -1890,7 +1890,9 @@ type WebScrapeResponseParsed struct {
 	// "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers",
 	// "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search",
 	// "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews",
-	// "tripadvisor-reviews", "emails", "phone-numbers", "links".
+	// "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing",
+	// "amazon-bestsellers", "amazon-seller", "amazon-reviews", "emails",
+	// "phone-numbers", "links".
 	Type string `json:"type" api:"required"`
 	// Machine-readable error code. Present only when `success` is `false`.
 	ErrorCode string `json:"error_code"`
@@ -3673,6 +3675,47 @@ type WebScrapeParamsParseParamsPrebuiltParser struct {
 	//     `subratings`, `photo_urls`, `owner_response` (`text`, `published_at`,
 	//     `author_name`), and `author` (`id`, `username`, `name`, `url`,
 	//     `contribution_count`). An unknown location returns no reviews.
+	//   - `amazon-search`: Amazon.com search URLs (`amazon.com/s?k={query}`); `page`
+	//     sets the results page and the optional `zip` localizes prices, availability,
+	//     and ads to a US delivery ZIP. Returns ranked results in `data.organic` and
+	//     sponsored product ads in `data.paid`, each with `pos`, `asin`, `title`, `url`,
+	//     `price`, `currency`, `rating`, `reviews_count`, `is_prime`, and `url_image`,
+	//     plus `delivery_zip` and `ads_rendered` (`false` when Amazon served its
+	//     reduced-ads layout).
+	//   - `amazon-product`: Amazon.com product URLs (`amazon.com/dp/{ASIN}`); the
+	//     optional `zip` localizes price, availability, and delivery to a US delivery
+	//     ZIP. Returns `asin`, `title`, `brand`, `price`, `price_regular`, `currency`,
+	//     `availability`, `in_stock`, `rating`, `reviews_count`, `seller`, `ships_from`,
+	//     `delivery` (each with `date`, `price`, and `condition`), `delivery_zip`,
+	//     `category`, `bullet_points`, `images`, and the desktop product page as `html`.
+	//   - `amazon-pricing`: every seller offer for an Amazon.com product URL
+	//     (`amazon.com/dp/{ASIN}`), read from Amazon's all-offers panel; the optional
+	//     `zip` localizes the Buy Box winner and delivery to a US delivery ZIP. Returns
+	//     `asin`, `title`, `rating`, `reviews_count`, `url_image`, and `offers`, each
+	//     with `buybox`, `price`, `currency`, `condition`, `seller`, `seller_id`,
+	//     `fulfilled_by_amazon`, `ships_from`, `seller_rating`, `seller_ratings_count`,
+	//     `seller_positive_percent`, and `delivery` (each with `date` and `price`).
+	//   - `amazon-bestsellers`: Amazon.com Best Sellers and New Releases category URLs
+	//     (`amazon.com/gp/bestsellers/{category}`,
+	//     `amazon.com/gp/new-releases/{category}`, or `.../zgbs/{category}/{node}`);
+	//     `?pg=2` reads ranks 51 to 100, and the optional `zip` localizes prices to a US
+	//     delivery ZIP. Returns `category`, `page`, and the page's 50 ranked `results`,
+	//     each with `pos`, `asin`, `title`, `url`, `price`, `currency`, `rating`,
+	//     `reviews_count`, and `url_image`.
+	//   - `amazon-seller`: Amazon.com seller profile URLs
+	//     (`amazon.com/sp?seller={seller ID}`, or the `/gp/aag/main?seller=` links
+	//     offers point to). Returns `seller_id`, `name`, `logo`, `storefront_url`,
+	//     `rating`, `positive_percent`, `ratings_count` (last 12 months),
+	//     `ratings_breakdown` (rating counts by star for `last_30_days`, `last_90_days`,
+	//     `last_12_months`, and `lifetime`), `about`, `business_name`,
+	//     `business_address`, `phone`, and `recent_feedback`, each with `rating`,
+	//     `text`, `author`, and `date`.
+	//   - `amazon-reviews`: Amazon.com product URLs (`amazon.com/dp/{ASIN}`). Returns
+	//     `asin`, `url`, `rating`, `reviews_count`, `rating_distribution` (percent of
+	//     ratings for `five_star` through `one_star`), `summary` (the "Customers say"
+	//     overview), and `aspects`, each with `name`, `sentiment`, `summary`,
+	//     `mentions`, `sentiment_mentions`, and `excerpts` (review quotes with
+	//     `review_id` and `text`).
 	//   - `emails`: Any page. Returns its email addresses in `data.emails`
 	//     (`[{ email }]`), read from `mailto:` links, Cloudflare-protected addresses,
 	//     and visible text.
@@ -3690,11 +3733,18 @@ type WebScrapeParamsParseParamsPrebuiltParser struct {
 	// "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers",
 	// "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search",
 	// "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews",
-	// "tripadvisor-reviews", "emails", "phone-numbers", "links".
+	// "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing",
+	// "amazon-bestsellers", "amazon-seller", "amazon-reviews", "emails",
+	// "phone-numbers", "links".
 	Parser string `json:"parser,omitzero" api:"required"`
 	// Maximum number of reviews, comments, or posts to return. Defaults to 100. Works
 	// with `google-maps-reviews` and the Reddit parsers.
 	Limit param.Opt[int64] `json:"limit,omitzero"`
+	// US delivery ZIP code that `amazon-search`, `amazon-product`, `amazon-pricing`,
+	// and `amazon-bestsellers` localize prices, availability, delivery, offers, and
+	// ads to. Without it, Amazon picks a location from the exit IP. Only these parsers
+	// accept it.
+	Zip param.Opt[string] `json:"zip,omitzero"`
 	// Order of reviews for `google-maps-reviews`: `newest` (default), `oldest`,
 	// `relevant`, `highest`, or `lowest`. Only this parser accepts it.
 	//
@@ -3717,7 +3767,7 @@ func (r *WebScrapeParamsParseParamsPrebuiltParser) UnmarshalJSON(data []byte) er
 
 func init() {
 	apijson.RegisterFieldValidator[WebScrapeParamsParseParamsPrebuiltParser](
-		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "emails", "phone-numbers", "links",
+		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing", "amazon-bestsellers", "amazon-seller", "amazon-reviews", "emails", "phone-numbers", "links",
 	)
 	apijson.RegisterFieldValidator[WebScrapeParamsParseParamsPrebuiltParser](
 		"sort", "newest", "oldest", "relevant", "highest", "lowest",

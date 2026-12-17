@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.59.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.58.0...v2.59.0) (2026-12-17)
+
+
+### Features
+
+* **brand:** return the site's favicon from POST /v1/brand ([#4088](https://github.com/context-dot-dev/context-go-sdk/issues/4088)) ([6312290](https://github.com/context-dot-dev/context-go-sdk/commit/6312290411033820ce96379cc22899f074360d70))
+
+
+### Documentation
+
+* **openapi:** rewrite public API descriptions for customers ([#4092](https://github.com/context-dot-dev/context-go-sdk/issues/4092)) ([c09abc1](https://github.com/context-dot-dev/context-go-sdk/commit/c09abc165d50b51fc5b7c84dee50081e9260ea9e))
+
 ## [2.58.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.57.0...v2.58.0) (2026-12-16)
 
 

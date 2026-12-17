@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.60.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.59.0...v2.60.0) (2026-12-17)
+
+
+### Features
+
+* **scrape:** add amazon-bestsellers parser for ranked category lists ([#4108](https://github.com/context-dot-dev/context-go-sdk/issues/4108)) ([7b18c8f](https://github.com/context-dot-dev/context-go-sdk/commit/7b18c8fbfb254d70e1956e18790dea2632988900))
+* **scrape:** add amazon-pricing parser for every seller offer on a product ([#4087](https://github.com/context-dot-dev/context-go-sdk/issues/4087)) ([7b18c8f](https://github.com/context-dot-dev/context-go-sdk/commit/7b18c8fbfb254d70e1956e18790dea2632988900))
+* **scrape:** add amazon-product parser with ZIP-localized delivery ([#4084](https://github.com/context-dot-dev/context-go-sdk/issues/4084)) ([7b18c8f](https://github.com/context-dot-dev/context-go-sdk/commit/7b18c8fbfb254d70e1956e18790dea2632988900))
+* **scrape:** add amazon-reviews parser for rating histogram and review insights ([#4110](https://github.com/context-dot-dev/context-go-sdk/issues/4110)) ([7b18c8f](https://github.com/context-dot-dev/context-go-sdk/commit/7b18c8fbfb254d70e1956e18790dea2632988900))
+* **scrape:** add amazon-search parser with ZIP targeting and full sponsored results ([#4083](https://github.com/context-dot-dev/context-go-sdk/issues/4083)) ([7b18c8f](https://github.com/context-dot-dev/context-go-sdk/commit/7b18c8fbfb254d70e1956e18790dea2632988900))
+* **scrape:** add amazon-seller parser for seller profiles ([#4109](https://github.com/context-dot-dev/context-go-sdk/issues/4109)) ([7b18c8f](https://github.com/context-dot-dev/context-go-sdk/commit/7b18c8fbfb254d70e1956e18790dea2632988900))
+
 ## [2.59.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.58.0...v2.59.0) (2026-12-17)
 
 

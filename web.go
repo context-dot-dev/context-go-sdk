@@ -1142,7 +1142,9 @@ type WebScrapeResponse struct {
 	// Cache status of this response.
 	CacheMetadata WebScrapeResponseCacheMetadata `json:"cache_metadata" api:"required"`
 	// Whether the page's content changed since your last scrape with the same content
-	// options.
+	// options. If the page appears incomplete, `changes` can fail with
+	// `INCOMPLETE_CONTENT` even when Markdown succeeds. The previous baseline is
+	// preserved. Retry the scrape.
 	Changes WebScrapeResponseChanges `json:"changes" api:"required"`
 	// Excerpts that best match your query, in page order. `[Heading]` adds context;
 	// `…` marks skipped text.
@@ -1293,7 +1295,9 @@ func (r *WebScrapeResponseCacheMetadata) UnmarshalJSON(data []byte) error {
 }
 
 // Whether the page's content changed since your last scrape with the same content
-// options.
+// options. If the page appears incomplete, `changes` can fail with
+// `INCOMPLETE_CONTENT` even when Markdown succeeds. The previous baseline is
+// preserved. Retry the scrape.
 type WebScrapeResponseChanges struct {
 	// How the page compares with your last scrape of it.
 	Data WebScrapeResponseChangesData `json:"data" api:"required"`

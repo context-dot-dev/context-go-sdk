@@ -2634,7 +2634,9 @@ type BatchGetResultsResponseDataOkResult struct {
 	// Cache status of this response.
 	CacheMetadata BatchGetResultsResponseDataOkResultCacheMetadata `json:"cache_metadata" api:"required"`
 	// Whether the page's content changed since your last scrape with the same content
-	// options.
+	// options. If the page appears incomplete, `changes` can fail with
+	// `INCOMPLETE_CONTENT` even when Markdown succeeds. The previous baseline is
+	// preserved. Retry the scrape.
 	Changes BatchGetResultsResponseDataOkResultChanges `json:"changes" api:"required"`
 	// Excerpts that best match your query, in page order. `[Heading]` adds context;
 	// `…` marks skipped text.
@@ -2785,7 +2787,9 @@ func (r *BatchGetResultsResponseDataOkResultCacheMetadata) UnmarshalJSON(data []
 }
 
 // Whether the page's content changed since your last scrape with the same content
-// options.
+// options. If the page appears incomplete, `changes` can fail with
+// `INCOMPLETE_CONTENT` even when Markdown succeeds. The previous baseline is
+// preserved. Retry the scrape.
 type BatchGetResultsResponseDataOkResultChanges struct {
 	// How the page compares with your last scrape of it.
 	Data BatchGetResultsResponseDataOkResultChangesData `json:"data" api:"required"`
@@ -3722,7 +3726,9 @@ type BatchGetResultsResponseDataErrorResult struct {
 	// Cache status of this response.
 	CacheMetadata BatchGetResultsResponseDataErrorResultCacheMetadata `json:"cache_metadata" api:"required"`
 	// Whether the page's content changed since your last scrape with the same content
-	// options.
+	// options. If the page appears incomplete, `changes` can fail with
+	// `INCOMPLETE_CONTENT` even when Markdown succeeds. The previous baseline is
+	// preserved. Retry the scrape.
 	Changes BatchGetResultsResponseDataErrorResultChanges `json:"changes" api:"required"`
 	// Excerpts that best match your query, in page order. `[Heading]` adds context;
 	// `…` marks skipped text.
@@ -3873,7 +3879,9 @@ func (r *BatchGetResultsResponseDataErrorResultCacheMetadata) UnmarshalJSON(data
 }
 
 // Whether the page's content changed since your last scrape with the same content
-// options.
+// options. If the page appears incomplete, `changes` can fail with
+// `INCOMPLETE_CONTENT` even when Markdown succeeds. The previous baseline is
+// preserved. Retry the scrape.
 type BatchGetResultsResponseDataErrorResultChanges struct {
 	// How the page compares with your last scrape of it.
 	Data BatchGetResultsResponseDataErrorResultChangesData `json:"data" api:"required"`

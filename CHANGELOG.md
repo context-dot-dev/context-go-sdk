@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.61.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.60.1...v2.61.0) (2026-12-17)
+
+
+### Features
+
+* **news:** allow seven more publisher countries in search ([#4134](https://github.com/context-dot-dev/context-go-sdk/issues/4134)) ([e57100c](https://github.com/context-dot-dev/context-go-sdk/commit/e57100c61a2706399852e977be50ac48c8767084))
+
+
+### Chores
+
+* **ml:** merge main and use shared TEI authentication for Modal ingestion ([e57100c](https://github.com/context-dot-dev/context-go-sdk/commit/e57100c61a2706399852e977be50ac48c8767084))
+
+
+### Refactors
+
+* **scholar:** keep the ingestion deployment separate in the shared Modal script ([e57100c](https://github.com/context-dot-dev/context-go-sdk/commit/e57100c61a2706399852e977be50ac48c8767084))
+
 ## [2.60.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.60.0...v2.60.1) (2026-12-17)
 
 

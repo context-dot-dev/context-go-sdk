@@ -823,6 +823,9 @@ type BrandLookupResponseBrand struct {
 	Email string `json:"email" api:"required"`
 	// Employee headcount.
 	Employees BrandLookupResponseBrandEmployees `json:"employees" api:"required"`
+	// Icon browsers show in the tab of the brand's website. `null` when the website
+	// has none of its own.
+	Favicon BrandLookupResponseBrandFavicon `json:"favicon" api:"required"`
 	// Fonts the website uses.
 	Fonts []BrandLookupResponseBrandFont `json:"fonts" api:"required"`
 	// Best square icon for each background.
@@ -861,6 +864,7 @@ type BrandLookupResponseBrand struct {
 		Domain      respjson.Field
 		Email       respjson.Field
 		Employees   respjson.Field
+		Favicon     respjson.Field
 		Fonts       respjson.Field
 		Icon        respjson.Field
 		Industries  respjson.Field
@@ -1041,6 +1045,31 @@ type BrandLookupResponseBrandEmployees struct {
 // Returns the unmodified JSON received from the API
 func (r BrandLookupResponseBrandEmployees) RawJSON() string { return r.JSON.raw }
 func (r *BrandLookupResponseBrandEmployees) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Icon browsers show in the tab of the brand's website. `null` when the website
+// has none of its own.
+type BrandLookupResponseBrandFavicon struct {
+	// Height, in pixels.
+	Height int64 `json:"height" api:"required"`
+	// URL of the hosted image.
+	URL string `json:"url" api:"required"`
+	// Width, in pixels.
+	Width int64 `json:"width" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Height      respjson.Field
+		URL         respjson.Field
+		Width       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BrandLookupResponseBrandFavicon) RawJSON() string { return r.JSON.raw }
+func (r *BrandLookupResponseBrandFavicon) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

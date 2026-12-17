@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.60.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.60.0...v2.60.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **scrape:** compare short Doxygen pages beside large menus ([#4126](https://github.com/context-dot-dev/context-go-sdk/issues/4126)) ([8881b03](https://github.com/context-dot-dev/context-go-sdk/commit/8881b03348cac676853ca6e81589a9f18de5ebfc))
+
 ## [2.60.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.59.0...v2.60.0) (2026-12-17)
 
 

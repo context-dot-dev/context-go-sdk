@@ -3542,7 +3542,10 @@ type WebScrapeParamsParseParamsPrebuiltParser struct {
 	//     `rating_count`, and `rating_histogram` are `null` where nobody rated the app.
 	//     The language and storefront country set in the URL apply (default English and
 	//     the US); without a storefront country, an app not offered in the US is read
-	//     from the country of its developer.
+	//     from the country of its developer. An app Google Play does not list in the
+	//     storefront is read from the GB storefront (the US one when GB was asked for);
+	//     with a storefront country set, it comes back under that country with
+	//     `is_available` false and no ratings, price or chart rank.
 	//   - `google-play-reviews`: Same URLs as `google-play`. Returns up to the 200
 	//     newest reviews in the language set in the URL, with developer replies, in
 	//     `data.reviews`; an app with fewer such reviews returns them all.
@@ -3644,21 +3647,21 @@ type WebScrapeParamsParseParamsPrebuiltParser struct {
 	//     `reddit.com/u/{username}`, optionally followed by `/overview`, `/submitted`,
 	//     or `/comments`, with `sort` set to `new`, `hot`, `top`, or `controversial` and
 	//     `t` setting the time range of `top` and `controversial`, default `all`).
-	//     Returns `data.user` (`id`, `username`, `display_name`, bio, `created_at`,
-	//     total, post, comment, awardee, and awarder karma, avatar and banner URLs, and
-	//     verified, suspended, employee, moderator, premium, and NSFW flags),
-	//     `data.trophies` (`name`, `description`, `icon_url`, `granted_at`, `url`),
-	//     `data.moderated_communities` (`name`, `title`, `url`, `subscriber_count`,
-	//     `icon_url`, `is_nsfw`), `data.posts` in the `reddit-post` shape, and
-	//     `data.comments`, each with `id`, `author`, `body` (Markdown), `score`,
-	//     `posted_at`, `edited_at`, `url`, `subreddit`, `parent_id` (`null` for a
-	//     top-level comment), `is_submitter`, `is_stickied`, `distinguished`,
-	//     `award_count`, and the post it was left on (`id`, `title`, `url`, `author`,
-	//     `is_nsfw`). The overview tab returns both posts and comments; `submitted`
-	//     returns `null` comments and `comments` returns `null` posts. `limit` caps
-	//     posts and comments together (default 100) and `data.has_more` says whether
-	//     Reddit has more. Users who hide their activity return empty lists, and
-	//     suspended accounts return their profile with `null` posts and comments.
+	//     Returns `data.user` (`id`, `username`, `display_name`, bio, `created_at`, post
+	//     and comment karma, avatar and banner URLs, and verified, suspended, employee,
+	//     moderator, premium, and NSFW flags), `data.trophies` (`name`, `description`,
+	//     `icon_url`, `granted_at`, `url`), `data.moderated_communities` (`name`,
+	//     `title`, `url`, `subscriber_count`, `icon_url`, `is_nsfw`), `data.posts` in
+	//     the `reddit-post` shape, and `data.comments`, each with `id`, `author`, `body`
+	//     (Markdown), `score`, `posted_at`, `edited_at`, `url`, `subreddit`, `parent_id`
+	//     (`null` for a top-level comment), `is_submitter`, `is_stickied`,
+	//     `distinguished`, `award_count`, and the post it was left on (`id`, `title`,
+	//     `url`, `author`, `is_nsfw`). The overview tab returns both posts and comments;
+	//     `submitted` returns `null` comments and `comments` returns `null` posts.
+	//     `limit` caps posts and comments together (default 100) and `data.has_more`
+	//     says whether Reddit has more. Users who hide their activity return empty
+	//     lists, and suspended accounts return their profile with `null` posts and
+	//     comments.
 	//   - `yelp-search`: Yelp search URLs with `find_desc` and `find_loc`; `start` sets
 	//     the result offset. Returns up to 20 ranked organic businesses in
 	//     `data.businesses`, with `total` and `pagination`.
@@ -3679,47 +3682,56 @@ type WebScrapeParamsParseParamsPrebuiltParser struct {
 	//     `subratings`, `photo_urls`, `owner_response` (`text`, `published_at`,
 	//     `author_name`), and `author` (`id`, `username`, `name`, `url`,
 	//     `contribution_count`). An unknown location returns no reviews.
-	//   - `amazon-search`: Amazon.com search URLs (`amazon.com/s?k={query}`); `page`
-	//     sets the results page and the optional `zip` localizes prices, availability,
-	//     and ads to a US delivery ZIP. Returns ranked results in `data.organic` and
-	//     sponsored product ads in `data.paid`, each with `pos`, `asin`, `title`, `url`,
-	//     `price`, `currency`, `rating`, `reviews_count`, `is_prime`, and `url_image`,
-	//     plus `delivery_zip` and `ads_rendered` (`false` when Amazon served its
-	//     reduced-ads layout).
-	//   - `amazon-product`: Amazon.com product URLs (`amazon.com/dp/{ASIN}`); the
-	//     optional `zip` localizes price, availability, and delivery to a US delivery
-	//     ZIP. Returns `asin`, `title`, `brand`, `price`, `price_regular`, `currency`,
-	//     `availability`, `in_stock`, `rating`, `reviews_count`, `seller`, `ships_from`,
-	//     `delivery` (each with `date`, `price`, and `condition`), `delivery_zip`,
-	//     `category`, `bullet_points`, `images`, and the desktop product page as `html`.
-	//   - `amazon-pricing`: every seller offer for an Amazon.com product URL
-	//     (`amazon.com/dp/{ASIN}`), read from Amazon's all-offers panel; the optional
-	//     `zip` localizes the Buy Box winner and delivery to a US delivery ZIP. Returns
-	//     `asin`, `title`, `rating`, `reviews_count`, `url_image`, and `offers`, each
-	//     with `buybox`, `price`, `currency`, `condition`, `seller`, `seller_id`,
-	//     `fulfilled_by_amazon`, `ships_from`, `seller_rating`, `seller_ratings_count`,
+	//   - `amazon-search`: Amazon search URLs on amazon.com, amazon.ca, amazon.co.uk, or
+	//     amazon.de (`amazon.com/s?k={query}`); `page` sets the results page and the
+	//     optional `zip` localizes prices, availability, and ads to a delivery ZIP or
+	//     postal code in that marketplace. Prices come back in the marketplace's
+	//     currency. Returns ranked results in `data.organic` and sponsored product ads
+	//     in `data.paid`, each with `pos`, `asin`, `title`, `url`, `price`, `currency`,
+	//     `rating`, `reviews_count`, `is_prime`, and `url_image`, plus `delivery_zip`,
+	//     `ads_rendered` (`false` when the page came back without sponsored results;
+	//     such pages are not billed), and `html` (the localized raw page).
+	//   - `amazon-product`: Amazon product URLs on amazon.com, amazon.ca, amazon.co.uk,
+	//     or amazon.de (`amazon.com/dp/{ASIN}`); the optional `zip` localizes price,
+	//     availability, and delivery to a delivery ZIP or postal code in that
+	//     marketplace. Returns `asin`, `title`, `brand`, `price`, `price_regular`,
+	//     `currency`, `availability`, `in_stock`, `rating`, `reviews_count`, `seller`,
+	//     `ships_from`, `delivery` (each with `date`, `price`, and `condition`),
+	//     `delivery_zip`, `category`, `bullet_points`, `images`, and the desktop product
+	//     page as `html`.
+	//   - `amazon-pricing`: every seller offer for an Amazon product URL on amazon.com,
+	//     amazon.ca, amazon.co.uk, or amazon.de (`amazon.com/dp/{ASIN}`), read from
+	//     Amazon's all-offers panel; the optional `zip` localizes the Buy Box winner and
+	//     delivery to a delivery ZIP or postal code in that marketplace. Prices come
+	//     back in the marketplace's currency. Returns `asin`, `title`, `rating`,
+	//     `reviews_count`, `url_image`, and `offers`, each with `buybox`, `price`,
+	//     `currency`, `condition`, `seller`, `seller_id`, `fulfilled_by_amazon`,
+	//     `ships_from`, `seller_rating`, `seller_ratings_count`,
 	//     `seller_positive_percent`, and `delivery` (each with `date` and `price`).
-	//   - `amazon-bestsellers`: Amazon.com Best Sellers and New Releases category URLs
+	//   - `amazon-bestsellers`: Amazon Best Sellers and New Releases category URLs on
+	//     amazon.com, amazon.ca, amazon.co.uk, or amazon.de
 	//     (`amazon.com/gp/bestsellers/{category}`,
 	//     `amazon.com/gp/new-releases/{category}`, or `.../zgbs/{category}/{node}`);
-	//     `?pg=2` reads ranks 51 to 100, and the optional `zip` localizes prices to a US
-	//     delivery ZIP. Returns `category`, `page`, and the page's 50 ranked `results`,
-	//     each with `pos`, `asin`, `title`, `url`, `price`, `currency`, `rating`,
-	//     `reviews_count`, and `url_image`.
-	//   - `amazon-seller`: Amazon.com seller profile URLs
-	//     (`amazon.com/sp?seller={seller ID}`, or the `/gp/aag/main?seller=` links
-	//     offers point to). Returns `seller_id`, `name`, `logo`, `storefront_url`,
-	//     `rating`, `positive_percent`, `ratings_count` (last 12 months),
-	//     `ratings_breakdown` (rating counts by star for `last_30_days`, `last_90_days`,
-	//     `last_12_months`, and `lifetime`), `about`, `business_name`,
+	//     `?pg=2` reads ranks 51 to 100, and the optional `zip` localizes prices to a
+	//     delivery ZIP or postal code in that marketplace. Prices come back in the
+	//     marketplace's currency. Returns `category`, `page`, and the page's 50 ranked
+	//     `results`, each with `pos`, `asin`, `title`, `url`, `price`, `currency`,
+	//     `rating`, `reviews_count`, and `url_image`.
+	//   - `amazon-seller`: Amazon seller profile URLs on amazon.com, amazon.ca,
+	//     amazon.co.uk, or amazon.de (`amazon.com/sp?seller={seller ID}`, or the
+	//     `/gp/aag/main?seller=` links offers point to). Returns `seller_id`, `name`,
+	//     `logo`, `storefront_url`, `rating`, `positive_percent`, `ratings_count` (last
+	//     12 months), `ratings_breakdown` (rating counts by star for `last_30_days`,
+	//     `last_90_days`, `last_12_months`, and `lifetime`), `about`, `business_name`,
 	//     `business_address`, `phone`, and `recent_feedback`, each with `rating`,
 	//     `text`, `author`, and `date`.
-	//   - `amazon-reviews`: Amazon.com product URLs (`amazon.com/dp/{ASIN}`). Returns
-	//     `asin`, `url`, `rating`, `reviews_count`, `rating_distribution` (percent of
-	//     ratings for `five_star` through `one_star`), `summary` (the "Customers say"
-	//     overview), and `aspects`, each with `name`, `sentiment`, `summary`,
-	//     `mentions`, `sentiment_mentions`, and `excerpts` (review quotes with
-	//     `review_id` and `text`).
+	//   - `amazon-reviews`: Amazon product URLs on amazon.com, amazon.ca, amazon.co.uk,
+	//     or amazon.de (`amazon.com/dp/{ASIN}`); the summary and aspects come in the
+	//     language of that marketplace. Returns `asin`, `url`, `rating`,
+	//     `reviews_count`, `rating_distribution` (percent of ratings for `five_star`
+	//     through `one_star`), `summary` (the "Customers say" overview), and `aspects`,
+	//     each with `name`, `sentiment`, `summary`, `mentions`, `sentiment_mentions`,
+	//     and `excerpts` (review quotes with `review_id` and `text`).
 	//   - `emails`: Any page. Returns its email addresses in `data.emails`
 	//     (`[{ email }]`), read from `mailto:` links, Cloudflare-protected addresses,
 	//     and visible text.
@@ -3744,10 +3756,12 @@ type WebScrapeParamsParseParamsPrebuiltParser struct {
 	// Maximum number of reviews, comments, or posts to return. Defaults to 100. Works
 	// with `google-maps-reviews` and the Reddit parsers.
 	Limit param.Opt[int64] `json:"limit,omitzero"`
-	// US delivery ZIP code that `amazon-search`, `amazon-product`, `amazon-pricing`,
-	// and `amazon-bestsellers` localize prices, availability, delivery, offers, and
-	// ads to. Without it, Amazon picks a location from the exit IP. Only these parsers
-	// accept it.
+	// Delivery ZIP or postal code that `amazon-search`, `amazon-product`,
+	// `amazon-pricing`, and `amazon-bestsellers` localize prices, availability,
+	// delivery, offers, and ads to, in the format of the URL's marketplace (for
+	// example `10001`, `M5V 2T6`, `SW1A 1AA`, or `10115`). Without it, amazon.com
+	// picks a location from the exit IP and the other marketplaces deliver to their
+	// capital (`M5V 2T6`, `EC1A 1BB`, `10115`). Only these parsers accept it.
 	Zip param.Opt[string] `json:"zip,omitzero"`
 	// Order of reviews for `google-maps-reviews`: `newest` (default), `oldest`,
 	// `relevant`, `highest`, or `lowest`. Only this parser accepts it.

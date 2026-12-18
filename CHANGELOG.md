@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.61.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.61.0...v2.61.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **search:** improve quoted and OR queries, publication dates and company news ([#4190](https://github.com/context-dot-dev/context-go-sdk/issues/4190)) ([61a7d0d](https://github.com/context-dot-dev/context-go-sdk/commit/61a7d0d01793564981156cb74808786db963adba))
+
 ## [2.61.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.60.1...v2.61.0) (2026-12-17)
 
 

@@ -456,6 +456,9 @@ func (r *NewsSearchParamsSearchByEntityEntityIsin) UnmarshalJSON(data []byte) er
 // Narrow results by one of `sourceDomain`, `sourceCountry`, `articleLanguage`, or
 // `articleType`, plus an optional `date`.
 type NewsSearchParamsFilterBy struct {
+	// For company searches, return only articles with `match.level` set to `primary`.
+	// Defaults to false.
+	PrimaryOnly param.Opt[bool] `json:"primaryOnly,omitzero"`
 	// Only return articles in these languages, as ISO 639 codes such as `en`.
 	//
 	// Any of "am", "ar", "az", "be", "bg", "bn", "ca", "ceb", "cs", "cy", "da", "de",

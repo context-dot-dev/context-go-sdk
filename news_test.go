@@ -44,6 +44,7 @@ func TestNewsSearchWithOptionalParams(t *testing.T) {
 				From: contextdev.Int(0),
 				To:   contextdev.Int(0),
 			},
+			PrimaryOnly:   contextdev.Bool(true),
 			SourceCountry: []string{"ae"},
 			SourceDomain:  []string{"x"},
 		},

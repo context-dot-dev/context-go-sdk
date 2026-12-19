@@ -114,6 +114,29 @@ func TestBatchCancel(t *testing.T) {
 	}
 }
 
+func TestBatchClearStorage(t *testing.T) {
+	t.Skip("Mock server tests are disabled")
+	baseURL := "http://localhost:4010"
+	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
+		baseURL = envURL
+	}
+	if !testutil.CheckTestServer(t, baseURL) {
+		return
+	}
+	client := contextdev.NewClient(
+		option.WithBaseURL(baseURL),
+		option.WithAPIKey("My API Key"),
+	)
+	_, err := client.Batch.ClearStorage(context.TODO())
+	if err != nil {
+		var apierr *contextdev.Error
+		if errors.As(err, &apierr) {
+			t.Log(string(apierr.DumpRequest(true)))
+		}
+		t.Fatalf("err should be nil: %s", err.Error())
+	}
+}
+
 func TestBatchGetResultsWithOptionalParams(t *testing.T) {
 	t.Skip("Mock server tests are disabled")
 	baseURL := "http://localhost:4010"
@@ -135,6 +158,34 @@ func TestBatchGetResultsWithOptionalParams(t *testing.T) {
 			Limit:  contextdev.Int(1),
 		},
 	)
+	if err != nil {
+		var apierr *contextdev.Error
+		if errors.As(err, &apierr) {
+			t.Log(string(apierr.DumpRequest(true)))
+		}
+		t.Fatalf("err should be nil: %s", err.Error())
+	}
+}
+
+func TestBatchSetStorage(t *testing.T) {
+	t.Skip("Mock server tests are disabled")
+	baseURL := "http://localhost:4010"
+	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
+		baseURL = envURL
+	}
+	if !testutil.CheckTestServer(t, baseURL) {
+		return
+	}
+	client := contextdev.NewClient(
+		option.WithBaseURL(baseURL),
+		option.WithAPIKey("My API Key"),
+	)
+	_, err := client.Batch.SetStorage(context.TODO(), contextdev.BatchSetStorageParams{
+		Storage: contextdev.StorageParam{
+			Type: contextdev.StorageTypeS3,
+			URL:  "s3://my-bucket/context-dev/",
+		},
+	})
 	if err != nil {
 		var apierr *contextdev.Error
 		if errors.As(err, &apierr) {
@@ -305,7 +356,11 @@ func TestBatchSubmitWithOptionalParams(t *testing.T) {
 			},
 		},
 		Policies: []string{"pol_3f9c2a7e5b8d4c1f9a6e0b2d7c4f8a1e"},
-		Tags:     []string{"docs", "competitor"},
+		Storage: contextdev.StorageParam{
+			Type: contextdev.StorageTypeS3,
+			URL:  "s3://my-bucket/context-dev/",
+		},
+		Tags: []string{"docs", "competitor"},
 		Webhook: contextdev.BatchSubmitParamsWebhook{
 			URL: "https://example.com",
 			Retry: contextdev.RetryConfigParam{

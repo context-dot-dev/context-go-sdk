@@ -14,6 +14,7 @@ import (
 
 	"github.com/context-dot-dev/context-go-sdk/v2/internal/apijson"
 	"github.com/context-dot-dev/context-go-sdk/v2/internal/apiquery"
+	shimjson "github.com/context-dot-dev/context-go-sdk/v2/internal/encoding/json"
 	"github.com/context-dot-dev/context-go-sdk/v2/internal/requestconfig"
 	"github.com/context-dot-dev/context-go-sdk/v2/option"
 	"github.com/context-dot-dev/context-go-sdk/v2/packages/param"
@@ -90,6 +91,16 @@ func (r *BatchService) Cancel(ctx context.Context, batchID string, opts ...optio
 	return res, err
 }
 
+// Remove the organization default. Batches can still specify their own `storage`.
+// This leaves files in S3 and destinations for already prepared batches unchanged.
+// Requires `batches:write`.
+func (r *BatchService) ClearStorage(ctx context.Context, opts ...option.RequestOption) (res *BatchClearStorageResponse, err error) {
+	opts = slices.Concat(r.options, opts)
+	path := "batch/storage"
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
+	return res, err
+}
+
 // Read a finished batch's results as JSON, page by page, in the same shape as
 // `POST /web/scrape`. Results are kept for 180 days.
 func (r *BatchService) GetResults(ctx context.Context, batchID string, query BatchGetResultsParams, opts ...option.RequestOption) (res *BatchGetResultsResponse, err error) {
@@ -103,8 +114,23 @@ func (r *BatchService) GetResults(ctx context.Context, batchID string, query Bat
 	return res, err
 }
 
+// Save or replace the S3 destination for batches in your organization. Context.dev
+// writes `.context-dev-write-check` under the prefix before saving. Batches
+// without an explicit `storage` use this default when prepared. Requires
+// `batches:write`.
+func (r *BatchService) SetStorage(ctx context.Context, body BatchSetStorageParams, opts ...option.RequestOption) (res *BatchSetStorageResponse, err error) {
+	opts = slices.Concat(r.options, opts)
+	path := "batch/storage"
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPut, path, body, &res, opts...)
+	return res, err
+}
+
 // Scrape up to 100,000 URLs or crawl a whole site in one request, with every
 // Scrape Anything format. Get a webhook when it's done.
+//
+// Pass `storage` to send results to S3 for this batch only. It overrides the
+// organization default set with `PUT /batch/storage`. If S3 refuses the test
+// write, submission returns 400. Omit `storage` to use the default, if configured.
 //
 // Pass `webhook` to get notified, or track progress with `GET /batch/{batch_id}`.
 // URLs and credits are checked after the batch is accepted, so a batch that fails
@@ -117,6 +143,76 @@ func (r *BatchService) Submit(ctx context.Context, params BatchSubmitParams, opt
 	path := "batch/submit"
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
+}
+
+// Amazon S3 destination for batch results. Allow the Context.dev delivery role to
+// use `s3:PutObject` on the prefix only when `aws:PrincipalTag/organization_id`
+// equals your Context.dev organization ID. Results remain available from
+// `GET /batch/{batch_id}/results` even if an upload fails.
+type Storage struct {
+	// Destination service for batch result files.
+	//
+	// Any of "s3".
+	Type StorageType `json:"type" api:"required"`
+	// S3 bucket and optional prefix. Each gzipped NDJSON file is written under the
+	// batch ID, for example
+	// `s3://my-bucket/context-dev/batch_9f2c8a/part-0.ndjson.gz`.
+	URL string `json:"url" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		URL         respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r Storage) RawJSON() string { return r.JSON.raw }
+func (r *Storage) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// ToParam converts this Storage to a StorageParam.
+//
+// Warning: the fields of the param type will not be present. ToParam should only
+// be used at the last possible moment before sending a request. Test for this with
+// StorageParam.Overrides()
+func (r Storage) ToParam() StorageParam {
+	return param.Override[StorageParam](json.RawMessage(r.RawJSON()))
+}
+
+// Destination service for batch result files.
+type StorageType string
+
+const (
+	StorageTypeS3 StorageType = "s3"
+)
+
+// Amazon S3 destination for batch results. Allow the Context.dev delivery role to
+// use `s3:PutObject` on the prefix only when `aws:PrincipalTag/organization_id`
+// equals your Context.dev organization ID. Results remain available from
+// `GET /batch/{batch_id}/results` even if an upload fails.
+//
+// The properties Type, URL are required.
+type StorageParam struct {
+	// Destination service for batch result files.
+	//
+	// Any of "s3".
+	Type StorageType `json:"type,omitzero" api:"required"`
+	// S3 bucket and optional prefix. Each gzipped NDJSON file is written under the
+	// batch ID, for example
+	// `s3://my-bucket/context-dev/batch_9f2c8a/part-0.ndjson.gz`.
+	URL string `json:"url" api:"required"`
+	paramObj
+}
+
+func (r StorageParam) MarshalJSON() (data []byte, err error) {
+	type shadow StorageParam
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *StorageParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
 }
 
 // Page failures sharing one error code.
@@ -1568,6 +1664,55 @@ type BatchCancelResponseKeyMetadata struct {
 // Returns the unmodified JSON received from the API
 func (r BatchCancelResponseKeyMetadata) RawJSON() string { return r.JSON.raw }
 func (r *BatchCancelResponseKeyMetadata) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type BatchClearStorageResponse struct {
+	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
+	// support.
+	RequestID string `json:"request_id" api:"required" format:"uuid"`
+	// Always `null` after clearing the default.
+	Storage any `json:"storage" api:"required"`
+	// Credits this request used and your remaining balance.
+	KeyMetadata BatchClearStorageResponseKeyMetadata `json:"key_metadata"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		RequestID   respjson.Field
+		Storage     respjson.Field
+		KeyMetadata respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchClearStorageResponse) RawJSON() string { return r.JSON.raw }
+func (r *BatchClearStorageResponse) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Credits this request used and your remaining balance.
+type BatchClearStorageResponseKeyMetadata struct {
+	// Credits charged for this request.
+	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
+	// Credits your organization has left after this request.
+	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		CreditsConsumed  respjson.Field
+		CreditsRemaining respjson.Field
+		Burst            respjson.Field
+		ExtraFields      map[string]respjson.Field
+		raw              string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchClearStorageResponseKeyMetadata) RawJSON() string { return r.JSON.raw }
+func (r *BatchClearStorageResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -4822,6 +4967,58 @@ func (r *BatchGetResultsResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+type BatchSetStorageResponse struct {
+	// Unique ID of this request, also in `X-Request-Id`. Include it when contacting
+	// support.
+	RequestID string `json:"request_id" api:"required" format:"uuid"`
+	// Amazon S3 destination for batch results. Allow the Context.dev delivery role to
+	// use `s3:PutObject` on the prefix only when `aws:PrincipalTag/organization_id`
+	// equals your Context.dev organization ID. Results remain available from
+	// `GET /batch/{batch_id}/results` even if an upload fails.
+	Storage Storage `json:"storage" api:"required"`
+	// Credits this request used and your remaining balance.
+	KeyMetadata BatchSetStorageResponseKeyMetadata `json:"key_metadata"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		RequestID   respjson.Field
+		Storage     respjson.Field
+		KeyMetadata respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchSetStorageResponse) RawJSON() string { return r.JSON.raw }
+func (r *BatchSetStorageResponse) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Credits this request used and your remaining balance.
+type BatchSetStorageResponseKeyMetadata struct {
+	// Credits charged for this request.
+	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
+	// Credits your organization has left after this request.
+	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		CreditsConsumed  respjson.Field
+		CreditsRemaining respjson.Field
+		Burst            respjson.Field
+		ExtraFields      map[string]respjson.Field
+		raw              string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BatchSetStorageResponseKeyMetadata) RawJSON() string { return r.JSON.raw }
+func (r *BatchSetStorageResponseKeyMetadata) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 type BatchSubmitResponse struct {
 	// Unique ID of the batch. Pass it to `GET /batch/{batch_id}` to track progress.
 	ID string `json:"id" api:"required"`
@@ -5124,6 +5321,22 @@ func (r BatchGetResultsParams) URLQuery() (v url.Values, err error) {
 	})
 }
 
+type BatchSetStorageParams struct {
+	// Amazon S3 destination for batch results. Allow the Context.dev delivery role to
+	// use `s3:PutObject` on the prefix only when `aws:PrincipalTag/organization_id`
+	// equals your Context.dev organization ID. Results remain available from
+	// `GET /batch/{batch_id}/results` even if an upload fails.
+	Storage StorageParam
+	paramObj
+}
+
+func (r BatchSetStorageParams) MarshalJSON() (data []byte, err error) {
+	return shimjson.Marshal(r.Storage)
+}
+func (r *BatchSetStorageParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 type BatchSubmitParams struct {
 	// What to scrape: a list of URLs (`scrape`) or a site crawl (`crawl`).
 	Input BatchSubmitParamsInputUnion `json:"input,omitzero" api:"required"`
@@ -5133,6 +5346,11 @@ type BatchSubmitParams struct {
 	// IDs of access policies to apply to every page. A URL must pass all of them.
 	// Access policies must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
+	// Amazon S3 destination for batch results. Allow the Context.dev delivery role to
+	// use `s3:PutObject` on the prefix only when `aws:PrincipalTag/organization_id`
+	// equals your Context.dev organization ID. Results remain available from
+	// `GET /batch/{batch_id}/results` even if an upload fails.
+	Storage StorageParam `json:"storage,omitzero"`
 	// Tags to store on the batch. Filter `GET /batch/list` by them later.
 	Tags []string `json:"tags,omitzero"`
 	// Webhook to notify when the batch finishes. Pass `retry: {}` for automatic
@@ -5570,228 +5788,234 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser str
 	// respect content filters; the others read their source directly, independently of
 	// content filters and other outputs.
 	//
-	//   - `google-maps`: Google Maps place, search, and internal data URLs. Returns
-	//     businesses in `data.results`. A search URL returns the places Google lists for
-	//     the search, often more than 200 in a large city; search smaller areas with
-	//     `/@{lat},{lng},{zoom}z` URLs to reach more. Businesses that hide their address
-	//     have `null` address fields. Results use the country set in the URL, or the US
-	//     when none is set, and come back with English labels.
-	//   - `google-maps-reviews`: Google Maps place, search, and `?cid=` URLs, plus
-	//     `search.google.com/local/reviews` URLs, so the `google_maps_url` and
-	//     `google_reviews_url` fields of `google-maps` results work as input. Returns
-	//     the reviews of the place in `data.reviews` (`rating`, `date`, `isoDate`,
-	//     `snippet`, `translatedSnippet`, `likes`, `user`, `media`, `response`, `link`,
-	//     `id`, `language`, guided ratings in `details`, and `user.isLocalGuide`), plus
-	//     the place `featureId`, `cid`, and `sort` in `data`. `sort` and `limit` set the
-	//     order and count; `oldest` is exact. An unknown place returns no reviews.
-	//   - `google-play`: Play Store app details URLs
-	//     (`play.google.com/store/apps/details?id=…`). Returns one app in `data`:
-	//     details, developer contact, ratings, price, permissions, data safety, the
-	//     storefront country the record describes, and `is_available` (whether the app
-	//     is offered there). Ratings are counted per storefront, so `rating`,
-	//     `rating_count`, and `rating_histogram` are `null` where nobody rated the app.
-	//     The language and storefront country set in the URL apply (default English and
-	//     the US); without a storefront country, an app not offered in the US is read
-	//     from the country of its developer. An app Google Play does not list in the
-	//     storefront is read from the GB storefront (the US one when GB was asked for);
-	//     with a storefront country set, it comes back under that country with
-	//     `is_available` false and no ratings, price or chart rank.
-	//   - `google-play-reviews`: Same URLs as `google-play`. Returns up to the 200
-	//     newest reviews in the language set in the URL, with developer replies, in
-	//     `data.reviews`; an app with fewer such reviews returns them all.
-	//   - `app-store`: App Store app URLs (`apps.apple.com/us/app/…/id…`). Returns one
-	//     app in `data`: details, developer, ratings, price, version, and screenshots.
-	//     The country in the path sets the storefront (default `us`).
-	//   - `app-store-reviews`: Same URLs as `app-store`. Returns up to the 500 newest
-	//     reviews in `data.reviews`.
-	//   - `g2-reviews`: G2 product URLs (`g2.com/products/…`), following renamed
-	//     products. Returns the 25 most recently published reviews in `data.reviews`
-	//     (rating, title, likes, dislikes, `problems_solved`, reviewer role, company
-	//     size, and industry), plus `data.product`. Keeps star-rating filters from the
-	//     URL (`filters[nps_score][]=1` to `5`) and ignores other filters, sort orders,
-	//     and pages.
-	//   - `instagram-profile`: Public profile URLs (`instagram.com/{username}`). Returns
-	//     one profile in `data`: bio, links, follower and post counts, verified and
-	//     private flags, and `latest_posts` (up to the 12 posts at the top of the
-	//     profile, newest first). Instagram no longer shows signed-out visitors business
-	//     details or similar accounts, so `is_business_account`,
-	//     `is_professional_account`, `category`, and `business_address` are `null` and
-	//     `similar_accounts` is empty. Instagram lists pinned posts first, so posts with
-	//     `is_pinned: true` can be older. When Instagram shows only a rounded post count
-	//     (such as 32K), `post_count` is that rounded number and `is_post_count_rounded`
-	//     is `true`.
-	//   - `instagram-post`: Post and reel URLs (`/p/…`, `/reel/…`). Returns one post in
-	//     `data`: caption, hashtags, mentions, like, comment, and view counts
-	//     (`like_count` and `view_count` are `null` when the owner hides them; a reel's
-	//     `view_count` is its play count, which Instagram shows signed-out visitors only
-	//     for the owner's newest reels, so it is `null` for older ones), media URLs,
-	//     tagged users, collaborators, location, and about the top 14 comments in
-	//     `data.comments`.
-	//   - `instagram-feed`: Hashtag and keyword URLs (`/explore/tags/…`, `/popular/…`)
-	//     return the top posts; location URLs (`/explore/locations/{id}/…`) return
-	//     recent posts. Posts are in `data.posts`; keyword posts carry only the
-	//     shortcode, owner, thumbnail, and views, plus the caption when Instagram shows
-	//     it. All three Instagram parsers read public data without signing in, so
-	//     private accounts return no posts and follower lists are unavailable.
-	//   - `tiktok-profile`: Public profile URLs (`tiktok.com/@{username}`). Returns one
-	//     profile in `data`: nickname, bio, bio link, follower, following, like, and
-	//     video counts, verified, private, and business flags, and business category.
-	//     Does not list videos.
-	//   - `tiktok-video`: Video and photo post URLs (`/@{username}/video/{id}`,
-	//     `/@{username}/photo/{id}`). Returns one post in `data`: caption, hashtags,
-	//     mentions, author, view, like, comment, share, save, and repost counts,
-	//     duration, thumbnail, a `video_url` that downloads without cookies,
-	//     `image_urls` for photo posts, music, location, and ad, paid-partnership, and
-	//     AI-generated flags.
-	//   - `tiktok-feed`: Profile (`tiktok.com/@{username}`) and hashtag (`/tag/{name}`)
-	//     URLs. Returns videos in the `tiktok-video` shape in `data.videos`: up to the
-	//     latest 15 from a profile, or up to the top 30 from a hashtag. TikTok sometimes
-	//     leaves a few videos out of a page, so fewer can come back.
-	//   - `tiktok-comments`: Video and photo post URLs. Returns the first 20 comments in
-	//     `data.comments`: text, `posted_at`, like and reply counts, whether the author
-	//     liked it, and the commenter.
-	//   - `tiktok-followers`, `tiktok-following`: Profile URLs. Return up to 30 accounts
-	//     in `data.users`, in the `tiktok-profile` shape.
-	//   - `tiktok-user-search`: User search URLs (`/search/user?q={query}`). Returns the
-	//     top 10 accounts in `data.users`: `id`, `username`, `nickname`, `biography`,
-	//     `avatar_url`, `sec_uid`, `follower_count`, `like_count`, and `is_verified`.
-	//     The TikTok parsers accept `tiktok.com`, `www.tiktok.com`, and `m.tiktok.com`
-	//     URLs, not short links (`vm.tiktok.com`, `vt.tiktok.com`, `tiktok.com/t/…`).
-	//   - `reddit-post`: Post URLs (`reddit.com/r/{subreddit}/comments/{id}`,
-	//     `reddit.com/comments/{id}`, `redd.it/{id}`). Returns the post in `data.post`:
-	//     title, body as Markdown, type (`text`, `link`, `image`, `gallery`, or
-	//     `video`), `link_url`, subreddit, author, flairs, score, `upvote_ratio`,
-	//     comment and crosspost counts, NSFW, spoiler, locked, stickied, and archived
-	//     flags, images (every gallery image in order), and video (an MP4 `url` plus an
-	//     `hls_url` that carries the audio). `data.comments` holds the comment tree;
-	//     each comment has `id`, `author`, `body` (Markdown), `score`, `posted_at`,
-	//     `depth`, `parent_id`, `url`, `is_submitter`, `is_deleted`, and its `replies`.
-	//     `limit` caps the total number of comments (default 100), filled shallowest
-	//     first so whole conversations are kept, and `data.has_more_comments` says
-	//     whether the thread has more. The `sort` in the URL (`best`, `top`, `new`,
-	//     `controversial`, `old`, `qa`) orders the comments.
-	//   - `reddit-search`: Search URLs (`reddit.com/search?q={query}`, or
-	//     `reddit.com/r/{subreddit}/search?q={query}` to search one subreddit). With
-	//     `type=link` or no `type`, returns posts in the `reddit-post` shape in
-	//     `data.posts`, ordered by the `sort` in the URL (`relevance`, `hot`, `top`,
-	//     `new`, `comments`) within its `t` time range (`hour`, `day`, `week`, `month`,
-	//     `year`, `all`). `type=sr` returns communities in `data.communities` (name,
-	//     title, description, sidebar, `subscriber_count`, `created_at`, type, NSFW and
-	//     quarantine flags, language, category, icon and banner URLs, and allowed post
-	//     types). `type=user` returns accounts in `data.users` (username,
-	//     `display_name`, bio, `created_at`, post and comment karma, avatar and banner
-	//     URLs, and verified, employee, moderator, premium, and NSFW flags). `limit`
-	//     caps the number of results (default 100), in the order Reddit returns them,
-	//     and `data.has_more` says whether Reddit has more.
-	//   - `reddit-subreddit`: Subreddit URLs (`reddit.com/r/{subreddit}`, optionally
-	//     followed by `/hot`, `/new`, `/top`, `/rising`, or `/controversial`, with `t`
-	//     setting the time range of `top` and `controversial`, default `day`). Returns
-	//     `data.subreddit` in the community shape of `reddit-search`, `data.rules`
-	//     (`name`, `description`, `applies_to`, `violation_reason`, `created_at`), and
-	//     `data.posts` in the `reddit-post` shape, ordered like the tab (default `hot`)
-	//     with stickied posts flagged. `r/all` and `r/popular` return posts with `null`
-	//     `subreddit` and `rules`. `limit` caps the posts (default 100) and
-	//     `data.has_more` says whether Reddit has more. Private and quarantined
-	//     subreddits return `WEBSITE_ACCESS_ERROR`.
-	//   - `reddit-user`: Profile URLs (`reddit.com/user/{username}` or
-	//     `reddit.com/u/{username}`, optionally followed by `/overview`, `/submitted`,
-	//     or `/comments`, with `sort` set to `new`, `hot`, `top`, or `controversial` and
-	//     `t` setting the time range of `top` and `controversial`, default `all`).
-	//     Returns `data.user` (`id`, `username`, `display_name`, bio, `created_at`, post
-	//     and comment karma, avatar and banner URLs, and verified, suspended, employee,
-	//     moderator, premium, and NSFW flags), `data.trophies` (`name`, `description`,
-	//     `icon_url`, `granted_at`, `url`), `data.moderated_communities` (`name`,
-	//     `title`, `url`, `subscriber_count`, `icon_url`, `is_nsfw`), `data.posts` in
-	//     the `reddit-post` shape, and `data.comments`, each with `id`, `author`, `body`
-	//     (Markdown), `score`, `posted_at`, `edited_at`, `url`, `subreddit`, `parent_id`
-	//     (`null` for a top-level comment), `is_submitter`, `is_stickied`,
-	//     `distinguished`, `award_count`, and the post it was left on (`id`, `title`,
-	//     `url`, `author`, `is_nsfw`). The overview tab returns both posts and comments;
-	//     `submitted` returns `null` comments and `comments` returns `null` posts.
-	//     `limit` caps posts and comments together (default 100) and `data.has_more`
-	//     says whether Reddit has more. Users who hide their activity return empty
-	//     lists, and suspended accounts return their profile with `null` posts and
-	//     comments.
-	//   - `yelp-search`: Yelp search URLs with `find_desc` and `find_loc`; `start` sets
-	//     the result offset. Returns up to 20 ranked organic businesses in
-	//     `data.businesses`, with `total` and `pagination`.
-	//   - `yelp-reviews`: Yelp business URLs (`yelp.com/biz/{alias}`); optional `start`
-	//     sets the offset. Returns up to 20 of the latest public reviews, always newest
-	//     first, in `data.reviews`, with business details and `pagination.next_offset`.
-	//     Each review has rating, full text, `updated_at`, and author (`id` from the
-	//     reviewer profile URL, `url` linking to that profile, `name`, `location`, and
-	//     `review_count`); owner replies and photos are not included. Unsupported sort
-	//     and review filters are rejected; tracking parameters are ignored.
-	//   - `tripadvisor-reviews`: Tripadvisor hotel, restaurant, and attraction review
-	//     URLs (`tripadvisor.com/Hotel_Review-g{geo}-d{id}-Reviews-….html`, on any
-	//     Tripadvisor country domain); `-or{N}-` in the path sets the offset. Returns 20
-	//     reviews in `data.reviews` in the order Tripadvisor shows them, with
-	//     `data.location` (`id`, `name`, `type`, `url`, `review_count`) and
-	//     `pagination.next_offset`. Each review has `id`, `url`, `title`, full text,
-	//     `rating`, `language`, `published_at`, `visit_month`, `helpful_votes`,
-	//     `subratings`, `photo_urls`, `owner_response` (`text`, `published_at`,
-	//     `author_name`), and `author` (`id`, `username`, `name`, `url`,
-	//     `contribution_count`). An unknown location returns no reviews.
-	//   - `amazon-search`: Amazon search URLs on amazon.com, amazon.ca, amazon.co.uk, or
-	//     amazon.de (`amazon.com/s?k={query}`); `page` sets the results page and the
-	//     optional `zip` localizes prices, availability, and ads to a delivery ZIP or
-	//     postal code in that marketplace. Prices come back in the marketplace's
-	//     currency. Returns ranked results in `data.organic` and sponsored product ads
-	//     in `data.paid`, each with `pos`, `asin`, `title`, `url`, `price`, `currency`,
-	//     `rating`, `reviews_count`, `is_prime`, and `url_image`, plus `delivery_zip`,
-	//     `ads_rendered` (`false` when the page came back without sponsored results;
-	//     such pages are not billed), and `html` (the localized raw page).
-	//   - `amazon-product`: Amazon product URLs on amazon.com, amazon.ca, amazon.co.uk,
-	//     or amazon.de (`amazon.com/dp/{ASIN}`); the optional `zip` localizes price,
-	//     availability, and delivery to a delivery ZIP or postal code in that
-	//     marketplace. Returns `asin`, `title`, `brand`, `price`, `price_regular`,
-	//     `currency`, `availability`, `in_stock`, `rating`, `reviews_count`, `seller`,
-	//     `ships_from`, `delivery` (each with `date`, `price`, and `condition`),
-	//     `delivery_zip`, `category`, `bullet_points`, `images`, and the desktop product
-	//     page as `html`.
-	//   - `amazon-pricing`: every seller offer for an Amazon product URL on amazon.com,
-	//     amazon.ca, amazon.co.uk, or amazon.de (`amazon.com/dp/{ASIN}`), read from
-	//     Amazon's all-offers panel; the optional `zip` localizes the Buy Box winner and
-	//     delivery to a delivery ZIP or postal code in that marketplace. Prices come
-	//     back in the marketplace's currency. Returns `asin`, `title`, `rating`,
-	//     `reviews_count`, `url_image`, and `offers`, each with `buybox`, `price`,
-	//     `currency`, `condition`, `seller`, `seller_id`, `fulfilled_by_amazon`,
-	//     `ships_from`, `seller_rating`, `seller_ratings_count`,
-	//     `seller_positive_percent`, and `delivery` (each with `date` and `price`).
-	//   - `amazon-bestsellers`: Amazon Best Sellers and New Releases category URLs on
-	//     amazon.com, amazon.ca, amazon.co.uk, or amazon.de
-	//     (`amazon.com/gp/bestsellers/{category}`,
-	//     `amazon.com/gp/new-releases/{category}`, or `.../zgbs/{category}/{node}`);
-	//     `?pg=2` reads ranks 51 to 100, and the optional `zip` localizes prices to a
-	//     delivery ZIP or postal code in that marketplace. Prices come back in the
-	//     marketplace's currency. Returns `category`, `page`, and the page's 50 ranked
-	//     `results`, each with `pos`, `asin`, `title`, `url`, `price`, `currency`,
-	//     `rating`, `reviews_count`, and `url_image`.
-	//   - `amazon-seller`: Amazon seller profile URLs on amazon.com, amazon.ca,
-	//     amazon.co.uk, or amazon.de (`amazon.com/sp?seller={seller ID}`, or the
-	//     `/gp/aag/main?seller=` links offers point to). Returns `seller_id`, `name`,
-	//     `logo`, `storefront_url`, `rating`, `positive_percent`, `ratings_count` (last
-	//     12 months), `ratings_breakdown` (rating counts by star for `last_30_days`,
-	//     `last_90_days`, `last_12_months`, and `lifetime`), `about`, `business_name`,
-	//     `business_address`, `phone`, and `recent_feedback`, each with `rating`,
-	//     `text`, `author`, and `date`.
-	//   - `amazon-reviews`: Amazon product URLs on amazon.com, amazon.ca, amazon.co.uk,
-	//     or amazon.de (`amazon.com/dp/{ASIN}`); the summary and aspects come in the
-	//     language of that marketplace. Returns `asin`, `url`, `rating`,
-	//     `reviews_count`, `rating_distribution` (percent of ratings for `five_star`
-	//     through `one_star`), `summary` (the "Customers say" overview), and `aspects`,
-	//     each with `name`, `sentiment`, `summary`, `mentions`, `sentiment_mentions`,
-	//     and `excerpts` (review quotes with `review_id` and `text`).
-	//   - `emails`: Any page. Returns its email addresses in `data.emails`
-	//     (`[{ email }]`), read from `mailto:` links, Cloudflare-protected addresses,
-	//     and visible text.
-	//   - `phone-numbers`: Any page. Returns its valid phone numbers in E.164 format in
-	//     `data.phone_numbers` (`[{ phone }]`), read from `tel:` links and visible text.
-	//     Numbers without a country code are read for the country of the site TLD (US by
-	//     default).
-	//   - `links`: Any page. Returns its unique HTTP and HTTPS links as absolute URLs in
-	//     `data.links` (`[{ url, text }]`). `text` falls back to `aria-label` or image
-	//     alt text and is `null` when a link has none.
+	// - `google-maps`: Google Maps place, search, and internal data URLs. Returns
+	//   businesses in `data.results`. A search URL returns the places Google lists for
+	//   the search, often more than 200 in a large city; search smaller areas with
+	//   `/@{lat},{lng},{zoom}z` URLs to reach more. Businesses that hide their address
+	//   have `null` address fields. Results use the country set in the URL, or the US
+	//   when none is set, and come back with English labels.
+	// - `google-maps-reviews`: Google Maps place, search, and `?cid=` URLs, plus
+	//   `search.google.com/local/reviews` URLs, so the `google_maps_url` and
+	//   `google_reviews_url` fields of `google-maps` results work as input. Returns
+	//   the reviews of the place in `data.reviews` (`rating`, `date`, `isoDate`,
+	//   `snippet`, `translatedSnippet`, `likes`, `user`, `media`, `response`, `link`,
+	//   `id`, `language`, guided ratings in `details`, and `user.isLocalGuide`), plus
+	//   the place `featureId`, `cid`, and `sort` in `data`. `sort` and `limit` set the
+	//   order and count; `oldest` is exact. An unknown place returns no reviews.
+	// - `google-play`: Play Store app details URLs
+	//   (`play.google.com/store/apps/details?id=…`). Returns one app in `data`:
+	//   details, developer contact, ratings, price, permissions, data safety, the
+	//   storefront country the record describes, and `is_available` (whether the app
+	//   is offered there). Ratings are counted per storefront, so `rating`,
+	//   `rating_count`, and `rating_histogram` are `null` where nobody rated the app.
+	//   The language and storefront country set in the URL apply (default English and
+	//   the US); without a storefront country, an app not offered in the US is read
+	//   from the country of its developer. An app Google Play does not list in the
+	//   storefront is read from the GB storefront (the US one when GB was asked for);
+	//   with a storefront country set, it comes back under that country with
+	//   `is_available` false and no ratings, price or chart rank.
+	// - `google-play-reviews`: Same URLs as `google-play`. Returns up to the 200
+	//   newest reviews in the language set in the URL, with developer replies, in
+	//   `data.reviews`; an app with fewer such reviews returns them all.
+	// - `app-store`: App Store app URLs (`apps.apple.com/us/app/…/id…`). Returns one
+	//   app in `data`: details, developer, ratings, price, version, and screenshots.
+	//   The country in the path sets the storefront (default `us`).
+	// - `app-store-reviews`: Same URLs as `app-store`. Returns up to the 500 newest
+	//   reviews in `data.reviews`.
+	// - `g2-reviews`: G2 product URLs (`g2.com/products/…`), following renamed
+	//   products. Returns the 25 most recently published reviews in `data.reviews`
+	//   (rating, title, likes, dislikes, `problems_solved`, reviewer role, company
+	//   size, and industry), plus `data.product`. Keeps star-rating filters from the
+	//   URL (`filters[nps_score][]=1` to `5`) and ignores other filters, sort orders,
+	//   and pages.
+	// - `instagram-profile`: Public profile URLs (`instagram.com/{username}`). Returns
+	//   one profile in `data`: bio, links, follower and post counts, verified and
+	//   private flags, and `latest_posts` (up to the 12 posts at the top of the
+	//   profile, newest first). Instagram no longer shows signed-out visitors business
+	//   details or similar accounts, so `is_business_account`,
+	//   `is_professional_account`, `category`, and `business_address` are `null` and
+	//   `similar_accounts` is empty. Instagram lists pinned posts first, so posts with
+	//   `is_pinned: true` can be older. When Instagram shows only a rounded post count
+	//   (such as 32K), `post_count` is that rounded number and `is_post_count_rounded`
+	//   is `true`.
+	// - `instagram-post`: Post and reel URLs (`/p/…`, `/reel/…`). Returns one post in
+	//   `data`: caption, hashtags, mentions, like, comment, and view counts
+	//   (`like_count` and `view_count` are `null` when the owner hides them; a reel's
+	//   `view_count` is its play count, which Instagram shows signed-out visitors only
+	//   for the owner's newest reels, so it is `null` for older ones), media URLs,
+	//   tagged users, collaborators, location, and about the top 14 comments in
+	//   `data.comments`.
+	// - `instagram-feed`: Hashtag and keyword URLs (`/explore/tags/…`, `/popular/…`)
+	//   return the top posts; location URLs (`/explore/locations/{id}/…`) return
+	//   recent posts. Posts are in `data.posts`; keyword posts carry only the
+	//   shortcode, owner, thumbnail, and views, plus the caption when Instagram shows
+	//   it. All three Instagram parsers read public data without signing in, so
+	//   private accounts return no posts and follower lists are unavailable.
+	// - `tiktok-profile`: Public profile URLs (`tiktok.com/@{username}`). Returns one
+	//   profile in `data`: nickname, bio, bio link, follower, following, like, and
+	//   video counts, verified, private, and business flags, and business category.
+	//   Does not list videos.
+	// - `tiktok-video`: Video and photo post URLs (`/@{username}/video/{id}`,
+	//   `/@{username}/photo/{id}`). Returns one post in `data`: caption, hashtags,
+	//   mentions, author, view, like, comment, share, save, and repost counts,
+	//   duration, thumbnail, a `video_url` that downloads without cookies,
+	//   `image_urls` for photo posts, music, location, and ad, paid-partnership, and
+	//   AI-generated flags.
+	// - `tiktok-feed`: Profile (`tiktok.com/@{username}`) and hashtag (`/tag/{name}`)
+	//   URLs. Returns videos in the `tiktok-video` shape in `data.videos`: up to the
+	//   latest 15 from a profile, or up to the top 30 from a hashtag. TikTok sometimes
+	//   leaves a few videos out of a page, so fewer can come back.
+	// - `tiktok-comments`: Video and photo post URLs. Returns the first 20 comments in
+	//   `data.comments`: text, `posted_at`, like and reply counts, whether the author
+	//   liked it, and the commenter.
+	// - `tiktok-followers`, `tiktok-following`: Profile URLs. Return up to 30 accounts
+	//   in `data.users`, in the `tiktok-profile` shape.
+	// - `tiktok-user-search`: User search URLs (`/search/user?q={query}`). Returns the
+	//   top 10 accounts in `data.users`: `id`, `username`, `nickname`, `biography`,
+	//   `avatar_url`, `sec_uid`, `follower_count`, `like_count`, and `is_verified`.
+	//   The TikTok parsers accept `tiktok.com`, `www.tiktok.com`, and `m.tiktok.com`
+	//   URLs, not short links (`vm.tiktok.com`, `vt.tiktok.com`, `tiktok.com/t/…`).
+	// - `reddit-post`: Post URLs (`reddit.com/r/{subreddit}/comments/{id}`,
+	//   `reddit.com/comments/{id}`, `redd.it/{id}`). Returns the post in `data.post`:
+	//   title, body as Markdown, type (`text`, `link`, `image`, `gallery`, or
+	//   `video`), `link_url`, subreddit, author, flairs, score, `upvote_ratio`,
+	//   comment and crosspost counts, NSFW, spoiler, locked, stickied, and archived
+	//   flags, images (every gallery image in order), and video (an MP4 `url` plus an
+	//   `hls_url` that carries the audio). `data.comments` holds the comment tree;
+	//   each comment has `id`, `author`, `body` (Markdown), `score`, `posted_at`,
+	//   `depth`, `parent_id`, `url`, `is_submitter`, `is_deleted`, and its `replies`.
+	//   `limit` caps the total number of comments (default 100), filled shallowest
+	//   first so whole conversations are kept, and `data.has_more_comments` says
+	//   whether the thread has more. The `sort` in the URL (`best`, `top`, `new`,
+	//   `controversial`, `old`, `qa`) orders the comments.
+	// - `reddit-search`: Search URLs (`reddit.com/search?q={query}`, or
+	//   `reddit.com/r/{subreddit}/search?q={query}` to search one subreddit). With
+	//   `type=link` or no `type`, returns posts in the `reddit-post` shape in
+	//   `data.posts`, ordered by the `sort` in the URL (`relevance`, `hot`, `top`,
+	//   `new`, `comments`) within its `t` time range (`hour`, `day`, `week`, `month`,
+	//   `year`, `all`). `type=sr` returns communities in `data.communities` (name,
+	//   title, description, sidebar, `subscriber_count`, `created_at`, type, NSFW and
+	//   quarantine flags, language, category, icon and banner URLs, and allowed post
+	//   types). `type=user` returns accounts in `data.users` (username,
+	//   `display_name`, bio, `created_at`, post and comment karma, avatar and banner
+	//   URLs, and verified, employee, moderator, premium, and NSFW flags). `limit`
+	//   caps the number of results (default 100), in the order Reddit returns them,
+	//   and `data.has_more` says whether Reddit has more.
+	// - `reddit-subreddit`: Subreddit URLs (`reddit.com/r/{subreddit}`, optionally
+	//   followed by `/hot`, `/new`, `/top`, `/rising`, or `/controversial`, with `t`
+	//   setting the time range of `top` and `controversial`, default `day`). Returns
+	//   `data.subreddit` in the community shape of `reddit-search`, `data.rules`
+	//   (`name`, `description`, `applies_to`, `violation_reason`, `created_at`), and
+	//   `data.posts` in the `reddit-post` shape, ordered like the tab (default `hot`)
+	//   with stickied posts flagged. `r/all` and `r/popular` return posts with `null`
+	//   `subreddit` and `rules`. `limit` caps the posts (default 100) and
+	//   `data.has_more` says whether Reddit has more. Private and quarantined
+	//   subreddits return `WEBSITE_ACCESS_ERROR`.
+	// - `reddit-user`: Profile URLs (`reddit.com/user/{username}` or
+	//   `reddit.com/u/{username}`, optionally followed by `/overview`, `/submitted`,
+	//   or `/comments`, with `sort` set to `new`, `hot`, `top`, or `controversial` and
+	//   `t` setting the time range of `top` and `controversial`, default `all`).
+	//   Returns `data.user` (`id`, `username`, `display_name`, bio, `created_at`, post
+	//   and comment karma, avatar and banner URLs, and verified, suspended, employee,
+	//   moderator, premium, and NSFW flags), `data.trophies` (`name`, `description`,
+	//   `icon_url`, `granted_at`, `url`), `data.moderated_communities` (`name`,
+	//   `title`, `url`, `subscriber_count`, `icon_url`, `is_nsfw`), `data.posts` in
+	//   the `reddit-post` shape, and `data.comments`, each with `id`, `author`, `body`
+	//   (Markdown), `score`, `posted_at`, `edited_at`, `url`, `subreddit`, `parent_id`
+	//   (`null` for a top-level comment), `is_submitter`, `is_stickied`,
+	//   `distinguished`, `award_count`, and the post it was left on (`id`, `title`,
+	//   `url`, `author`, `is_nsfw`). The overview tab returns both posts and comments;
+	//   `submitted` returns `null` comments and `comments` returns `null` posts.
+	//   `limit` caps posts and comments together (default 100) and `data.has_more`
+	//   says whether Reddit has more. Users who hide their activity return empty
+	//   lists, and suspended accounts return their profile with `null` posts and
+	//   comments.
+	// - `yelp-search`: Yelp search URLs with `find_desc` and `find_loc`; `start` sets
+	//   the result offset. Returns up to 20 ranked organic businesses in
+	//   `data.businesses`, with `total` and `pagination`.
+	// - `yelp-reviews`: Yelp business URLs (`yelp.com/biz/{alias}`); optional `start`
+	//   sets the offset. Returns up to 20 of the latest public reviews, always newest
+	//   first, in `data.reviews`, with business details and `pagination.next_offset`.
+	//   Each review has rating, full text, `updated_at`, and author (`id` from the
+	//   reviewer profile URL, `url` linking to that profile, `name`, `location`, and
+	//   `review_count`); owner replies and photos are not included. Unsupported sort
+	//   and review filters are rejected; tracking parameters are ignored.
+	// - `tripadvisor-reviews`: Tripadvisor hotel, restaurant, and attraction review
+	//   URLs (`tripadvisor.com/Hotel_Review-g{geo}-d{id}-Reviews-….html`, on any
+	//   Tripadvisor country domain); `-or{N}-` in the path sets the offset. Returns 20
+	//   reviews in `data.reviews` in the order Tripadvisor shows them, with
+	//   `data.location` (`id`, `name`, `type`, `url`, `review_count`) and
+	//   `pagination.next_offset`. Each review has `id`, `url`, `title`, full text,
+	//   `rating`, `language`, `published_at`, `visit_month`, `helpful_votes`,
+	//   `subratings`, `photo_urls`, `owner_response` (`text`, `published_at`,
+	//   `author_name`), and `author` (`id`, `username`, `name`, `url`,
+	//   `contribution_count`). An unknown location returns no reviews.
+	// - `amazon-search`: Amazon search URLs on amazon.com, amazon.ca, amazon.co.uk, or
+	//   amazon.de (`amazon.com/s?k={query}`); `page` sets the results page and the
+	//   optional `zip` localizes prices, availability, and ads to a delivery ZIP or
+	//   postal code in that marketplace. Prices come back in the marketplace's
+	//   currency. Returns ranked results in `data.organic` and sponsored product ads
+	//   in `data.paid`, each with `pos`, `asin`, `title`, `url`, `price`, `currency`,
+	//   `rating`, `reviews_count`, `is_prime`, and `url_image`; paid results also
+	//   carry Amazon's `ad_id` and `placement` (such as `sp_atf`, top of search).
+	//   `data.ads` lists every other ad unit on the page in page order: Sponsored
+	//   Brands banners, Sponsored Brands videos, sponsored product carousels, and
+	//   display ads, each with `pos`, `type`, `placement`, `brand`, `headline`,
+	//   `campaign_id`, `ad_id`, `advertiser_id`, `video_url`, and the advertised
+	//   `products` in the result shape. Also returns `delivery_zip`, `ads_rendered`
+	//   (`false` when the page came back without any ads; such pages are not billed),
+	//   and `html` (the localized raw page).
+	// - `amazon-product`: Amazon product URLs on amazon.com, amazon.ca, amazon.co.uk,
+	//   or amazon.de (`amazon.com/dp/{ASIN}`); the optional `zip` localizes price,
+	//   availability, and delivery to a delivery ZIP or postal code in that
+	//   marketplace. Returns `asin`, `title`, `brand`, `price`, `price_regular`,
+	//   `currency`, `availability`, `in_stock`, `rating`, `reviews_count`, `seller`,
+	//   `ships_from`, `delivery` (each with `date`, `price`, and `condition`),
+	//   `delivery_zip`, `category`, `bullet_points`, `images`, and the desktop product
+	//   page as `html`.
+	// - `amazon-pricing`: every seller offer for an Amazon product URL on amazon.com,
+	//   amazon.ca, amazon.co.uk, or amazon.de (`amazon.com/dp/{ASIN}`), read from
+	//   Amazon's all-offers panel; the optional `zip` localizes the Buy Box winner and
+	//   delivery to a delivery ZIP or postal code in that marketplace. Prices come
+	//   back in the marketplace's currency. Returns `asin`, `title`, `rating`,
+	//   `reviews_count`, `url_image`, and `offers`, each with `buybox`, `price`,
+	//   `currency`, `condition`, `seller`, `seller_id`, `fulfilled_by_amazon`,
+	//   `ships_from`, `seller_rating`, `seller_ratings_count`,
+	//   `seller_positive_percent`, and `delivery` (each with `date` and `price`).
+	// - `amazon-bestsellers`: Amazon Best Sellers and New Releases category URLs on
+	//   amazon.com, amazon.ca, amazon.co.uk, or amazon.de
+	//   (`amazon.com/gp/bestsellers/{category}`,
+	//   `amazon.com/gp/new-releases/{category}`, or `.../zgbs/{category}/{node}`);
+	//   `?pg=2` reads ranks 51 to 100, and the optional `zip` localizes prices to a
+	//   delivery ZIP or postal code in that marketplace. Prices come back in the
+	//   marketplace's currency. Returns `category`, `page`, and the page's 50 ranked
+	//   `results`, each with `pos`, `asin`, `title`, `url`, `price`, `currency`,
+	//   `rating`, `reviews_count`, and `url_image`.
+	// - `amazon-seller`: Amazon seller profile URLs on amazon.com, amazon.ca,
+	//   amazon.co.uk, or amazon.de (`amazon.com/sp?seller={seller ID}`, or the
+	//   `/gp/aag/main?seller=` links offers point to). Returns `seller_id`, `name`,
+	//   `logo`, `storefront_url`, `rating`, `positive_percent`, `ratings_count` (last
+	//   12 months), `ratings_breakdown` (rating counts by star for `last_30_days`,
+	//   `last_90_days`, `last_12_months`, and `lifetime`), `about`, `business_name`,
+	//   `business_address`, `phone`, and `recent_feedback`, each with `rating`,
+	//   `text`, `author`, and `date`.
+	// - `amazon-reviews`: Amazon product URLs on amazon.com, amazon.ca, amazon.co.uk,
+	//   or amazon.de (`amazon.com/dp/{ASIN}`); the summary and aspects come in the
+	//   language of that marketplace. Returns `asin`, `url`, `rating`,
+	//   `reviews_count`, `rating_distribution` (percent of ratings for `five_star`
+	//   through `one_star`), `summary` (the "Customers say" overview), and `aspects`,
+	//   each with `name`, `sentiment`, `summary`, `mentions`, `sentiment_mentions`,
+	//   and `excerpts` (review quotes with `review_id` and `text`).
+	// - `emails`: Any page. Returns its email addresses in `data.emails`
+	//   (`[{ email }]`), read from `mailto:` links, Cloudflare-protected addresses,
+	//   and visible text.
+	// - `phone-numbers`: Any page. Returns its valid phone numbers in E.164 format in
+	//   `data.phone_numbers` (`[{ phone }]`), read from `tel:` links and visible text.
+	//   Numbers without a country code are read for the country of the site TLD (US by
+	//   default).
+	// - `links`: Any page. Returns its unique HTTP and HTTPS links as absolute URLs in
+	//   `data.links` (`[{ url, text }]`). `text` falls back to `aria-label` or image
+	//   alt text and is `null` when a link has none.
 	//
 	// Any of "google-maps", "google-maps-reviews", "google-play",
 	// "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews",
@@ -7548,228 +7772,234 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltPa
 	// respect content filters; the others read their source directly, independently of
 	// content filters and other outputs.
 	//
-	//   - `google-maps`: Google Maps place, search, and internal data URLs. Returns
-	//     businesses in `data.results`. A search URL returns the places Google lists for
-	//     the search, often more than 200 in a large city; search smaller areas with
-	//     `/@{lat},{lng},{zoom}z` URLs to reach more. Businesses that hide their address
-	//     have `null` address fields. Results use the country set in the URL, or the US
-	//     when none is set, and come back with English labels.
-	//   - `google-maps-reviews`: Google Maps place, search, and `?cid=` URLs, plus
-	//     `search.google.com/local/reviews` URLs, so the `google_maps_url` and
-	//     `google_reviews_url` fields of `google-maps` results work as input. Returns
-	//     the reviews of the place in `data.reviews` (`rating`, `date`, `isoDate`,
-	//     `snippet`, `translatedSnippet`, `likes`, `user`, `media`, `response`, `link`,
-	//     `id`, `language`, guided ratings in `details`, and `user.isLocalGuide`), plus
-	//     the place `featureId`, `cid`, and `sort` in `data`. `sort` and `limit` set the
-	//     order and count; `oldest` is exact. An unknown place returns no reviews.
-	//   - `google-play`: Play Store app details URLs
-	//     (`play.google.com/store/apps/details?id=…`). Returns one app in `data`:
-	//     details, developer contact, ratings, price, permissions, data safety, the
-	//     storefront country the record describes, and `is_available` (whether the app
-	//     is offered there). Ratings are counted per storefront, so `rating`,
-	//     `rating_count`, and `rating_histogram` are `null` where nobody rated the app.
-	//     The language and storefront country set in the URL apply (default English and
-	//     the US); without a storefront country, an app not offered in the US is read
-	//     from the country of its developer. An app Google Play does not list in the
-	//     storefront is read from the GB storefront (the US one when GB was asked for);
-	//     with a storefront country set, it comes back under that country with
-	//     `is_available` false and no ratings, price or chart rank.
-	//   - `google-play-reviews`: Same URLs as `google-play`. Returns up to the 200
-	//     newest reviews in the language set in the URL, with developer replies, in
-	//     `data.reviews`; an app with fewer such reviews returns them all.
-	//   - `app-store`: App Store app URLs (`apps.apple.com/us/app/…/id…`). Returns one
-	//     app in `data`: details, developer, ratings, price, version, and screenshots.
-	//     The country in the path sets the storefront (default `us`).
-	//   - `app-store-reviews`: Same URLs as `app-store`. Returns up to the 500 newest
-	//     reviews in `data.reviews`.
-	//   - `g2-reviews`: G2 product URLs (`g2.com/products/…`), following renamed
-	//     products. Returns the 25 most recently published reviews in `data.reviews`
-	//     (rating, title, likes, dislikes, `problems_solved`, reviewer role, company
-	//     size, and industry), plus `data.product`. Keeps star-rating filters from the
-	//     URL (`filters[nps_score][]=1` to `5`) and ignores other filters, sort orders,
-	//     and pages.
-	//   - `instagram-profile`: Public profile URLs (`instagram.com/{username}`). Returns
-	//     one profile in `data`: bio, links, follower and post counts, verified and
-	//     private flags, and `latest_posts` (up to the 12 posts at the top of the
-	//     profile, newest first). Instagram no longer shows signed-out visitors business
-	//     details or similar accounts, so `is_business_account`,
-	//     `is_professional_account`, `category`, and `business_address` are `null` and
-	//     `similar_accounts` is empty. Instagram lists pinned posts first, so posts with
-	//     `is_pinned: true` can be older. When Instagram shows only a rounded post count
-	//     (such as 32K), `post_count` is that rounded number and `is_post_count_rounded`
-	//     is `true`.
-	//   - `instagram-post`: Post and reel URLs (`/p/…`, `/reel/…`). Returns one post in
-	//     `data`: caption, hashtags, mentions, like, comment, and view counts
-	//     (`like_count` and `view_count` are `null` when the owner hides them; a reel's
-	//     `view_count` is its play count, which Instagram shows signed-out visitors only
-	//     for the owner's newest reels, so it is `null` for older ones), media URLs,
-	//     tagged users, collaborators, location, and about the top 14 comments in
-	//     `data.comments`.
-	//   - `instagram-feed`: Hashtag and keyword URLs (`/explore/tags/…`, `/popular/…`)
-	//     return the top posts; location URLs (`/explore/locations/{id}/…`) return
-	//     recent posts. Posts are in `data.posts`; keyword posts carry only the
-	//     shortcode, owner, thumbnail, and views, plus the caption when Instagram shows
-	//     it. All three Instagram parsers read public data without signing in, so
-	//     private accounts return no posts and follower lists are unavailable.
-	//   - `tiktok-profile`: Public profile URLs (`tiktok.com/@{username}`). Returns one
-	//     profile in `data`: nickname, bio, bio link, follower, following, like, and
-	//     video counts, verified, private, and business flags, and business category.
-	//     Does not list videos.
-	//   - `tiktok-video`: Video and photo post URLs (`/@{username}/video/{id}`,
-	//     `/@{username}/photo/{id}`). Returns one post in `data`: caption, hashtags,
-	//     mentions, author, view, like, comment, share, save, and repost counts,
-	//     duration, thumbnail, a `video_url` that downloads without cookies,
-	//     `image_urls` for photo posts, music, location, and ad, paid-partnership, and
-	//     AI-generated flags.
-	//   - `tiktok-feed`: Profile (`tiktok.com/@{username}`) and hashtag (`/tag/{name}`)
-	//     URLs. Returns videos in the `tiktok-video` shape in `data.videos`: up to the
-	//     latest 15 from a profile, or up to the top 30 from a hashtag. TikTok sometimes
-	//     leaves a few videos out of a page, so fewer can come back.
-	//   - `tiktok-comments`: Video and photo post URLs. Returns the first 20 comments in
-	//     `data.comments`: text, `posted_at`, like and reply counts, whether the author
-	//     liked it, and the commenter.
-	//   - `tiktok-followers`, `tiktok-following`: Profile URLs. Return up to 30 accounts
-	//     in `data.users`, in the `tiktok-profile` shape.
-	//   - `tiktok-user-search`: User search URLs (`/search/user?q={query}`). Returns the
-	//     top 10 accounts in `data.users`: `id`, `username`, `nickname`, `biography`,
-	//     `avatar_url`, `sec_uid`, `follower_count`, `like_count`, and `is_verified`.
-	//     The TikTok parsers accept `tiktok.com`, `www.tiktok.com`, and `m.tiktok.com`
-	//     URLs, not short links (`vm.tiktok.com`, `vt.tiktok.com`, `tiktok.com/t/…`).
-	//   - `reddit-post`: Post URLs (`reddit.com/r/{subreddit}/comments/{id}`,
-	//     `reddit.com/comments/{id}`, `redd.it/{id}`). Returns the post in `data.post`:
-	//     title, body as Markdown, type (`text`, `link`, `image`, `gallery`, or
-	//     `video`), `link_url`, subreddit, author, flairs, score, `upvote_ratio`,
-	//     comment and crosspost counts, NSFW, spoiler, locked, stickied, and archived
-	//     flags, images (every gallery image in order), and video (an MP4 `url` plus an
-	//     `hls_url` that carries the audio). `data.comments` holds the comment tree;
-	//     each comment has `id`, `author`, `body` (Markdown), `score`, `posted_at`,
-	//     `depth`, `parent_id`, `url`, `is_submitter`, `is_deleted`, and its `replies`.
-	//     `limit` caps the total number of comments (default 100), filled shallowest
-	//     first so whole conversations are kept, and `data.has_more_comments` says
-	//     whether the thread has more. The `sort` in the URL (`best`, `top`, `new`,
-	//     `controversial`, `old`, `qa`) orders the comments.
-	//   - `reddit-search`: Search URLs (`reddit.com/search?q={query}`, or
-	//     `reddit.com/r/{subreddit}/search?q={query}` to search one subreddit). With
-	//     `type=link` or no `type`, returns posts in the `reddit-post` shape in
-	//     `data.posts`, ordered by the `sort` in the URL (`relevance`, `hot`, `top`,
-	//     `new`, `comments`) within its `t` time range (`hour`, `day`, `week`, `month`,
-	//     `year`, `all`). `type=sr` returns communities in `data.communities` (name,
-	//     title, description, sidebar, `subscriber_count`, `created_at`, type, NSFW and
-	//     quarantine flags, language, category, icon and banner URLs, and allowed post
-	//     types). `type=user` returns accounts in `data.users` (username,
-	//     `display_name`, bio, `created_at`, post and comment karma, avatar and banner
-	//     URLs, and verified, employee, moderator, premium, and NSFW flags). `limit`
-	//     caps the number of results (default 100), in the order Reddit returns them,
-	//     and `data.has_more` says whether Reddit has more.
-	//   - `reddit-subreddit`: Subreddit URLs (`reddit.com/r/{subreddit}`, optionally
-	//     followed by `/hot`, `/new`, `/top`, `/rising`, or `/controversial`, with `t`
-	//     setting the time range of `top` and `controversial`, default `day`). Returns
-	//     `data.subreddit` in the community shape of `reddit-search`, `data.rules`
-	//     (`name`, `description`, `applies_to`, `violation_reason`, `created_at`), and
-	//     `data.posts` in the `reddit-post` shape, ordered like the tab (default `hot`)
-	//     with stickied posts flagged. `r/all` and `r/popular` return posts with `null`
-	//     `subreddit` and `rules`. `limit` caps the posts (default 100) and
-	//     `data.has_more` says whether Reddit has more. Private and quarantined
-	//     subreddits return `WEBSITE_ACCESS_ERROR`.
-	//   - `reddit-user`: Profile URLs (`reddit.com/user/{username}` or
-	//     `reddit.com/u/{username}`, optionally followed by `/overview`, `/submitted`,
-	//     or `/comments`, with `sort` set to `new`, `hot`, `top`, or `controversial` and
-	//     `t` setting the time range of `top` and `controversial`, default `all`).
-	//     Returns `data.user` (`id`, `username`, `display_name`, bio, `created_at`, post
-	//     and comment karma, avatar and banner URLs, and verified, suspended, employee,
-	//     moderator, premium, and NSFW flags), `data.trophies` (`name`, `description`,
-	//     `icon_url`, `granted_at`, `url`), `data.moderated_communities` (`name`,
-	//     `title`, `url`, `subscriber_count`, `icon_url`, `is_nsfw`), `data.posts` in
-	//     the `reddit-post` shape, and `data.comments`, each with `id`, `author`, `body`
-	//     (Markdown), `score`, `posted_at`, `edited_at`, `url`, `subreddit`, `parent_id`
-	//     (`null` for a top-level comment), `is_submitter`, `is_stickied`,
-	//     `distinguished`, `award_count`, and the post it was left on (`id`, `title`,
-	//     `url`, `author`, `is_nsfw`). The overview tab returns both posts and comments;
-	//     `submitted` returns `null` comments and `comments` returns `null` posts.
-	//     `limit` caps posts and comments together (default 100) and `data.has_more`
-	//     says whether Reddit has more. Users who hide their activity return empty
-	//     lists, and suspended accounts return their profile with `null` posts and
-	//     comments.
-	//   - `yelp-search`: Yelp search URLs with `find_desc` and `find_loc`; `start` sets
-	//     the result offset. Returns up to 20 ranked organic businesses in
-	//     `data.businesses`, with `total` and `pagination`.
-	//   - `yelp-reviews`: Yelp business URLs (`yelp.com/biz/{alias}`); optional `start`
-	//     sets the offset. Returns up to 20 of the latest public reviews, always newest
-	//     first, in `data.reviews`, with business details and `pagination.next_offset`.
-	//     Each review has rating, full text, `updated_at`, and author (`id` from the
-	//     reviewer profile URL, `url` linking to that profile, `name`, `location`, and
-	//     `review_count`); owner replies and photos are not included. Unsupported sort
-	//     and review filters are rejected; tracking parameters are ignored.
-	//   - `tripadvisor-reviews`: Tripadvisor hotel, restaurant, and attraction review
-	//     URLs (`tripadvisor.com/Hotel_Review-g{geo}-d{id}-Reviews-….html`, on any
-	//     Tripadvisor country domain); `-or{N}-` in the path sets the offset. Returns 20
-	//     reviews in `data.reviews` in the order Tripadvisor shows them, with
-	//     `data.location` (`id`, `name`, `type`, `url`, `review_count`) and
-	//     `pagination.next_offset`. Each review has `id`, `url`, `title`, full text,
-	//     `rating`, `language`, `published_at`, `visit_month`, `helpful_votes`,
-	//     `subratings`, `photo_urls`, `owner_response` (`text`, `published_at`,
-	//     `author_name`), and `author` (`id`, `username`, `name`, `url`,
-	//     `contribution_count`). An unknown location returns no reviews.
-	//   - `amazon-search`: Amazon search URLs on amazon.com, amazon.ca, amazon.co.uk, or
-	//     amazon.de (`amazon.com/s?k={query}`); `page` sets the results page and the
-	//     optional `zip` localizes prices, availability, and ads to a delivery ZIP or
-	//     postal code in that marketplace. Prices come back in the marketplace's
-	//     currency. Returns ranked results in `data.organic` and sponsored product ads
-	//     in `data.paid`, each with `pos`, `asin`, `title`, `url`, `price`, `currency`,
-	//     `rating`, `reviews_count`, `is_prime`, and `url_image`, plus `delivery_zip`,
-	//     `ads_rendered` (`false` when the page came back without sponsored results;
-	//     such pages are not billed), and `html` (the localized raw page).
-	//   - `amazon-product`: Amazon product URLs on amazon.com, amazon.ca, amazon.co.uk,
-	//     or amazon.de (`amazon.com/dp/{ASIN}`); the optional `zip` localizes price,
-	//     availability, and delivery to a delivery ZIP or postal code in that
-	//     marketplace. Returns `asin`, `title`, `brand`, `price`, `price_regular`,
-	//     `currency`, `availability`, `in_stock`, `rating`, `reviews_count`, `seller`,
-	//     `ships_from`, `delivery` (each with `date`, `price`, and `condition`),
-	//     `delivery_zip`, `category`, `bullet_points`, `images`, and the desktop product
-	//     page as `html`.
-	//   - `amazon-pricing`: every seller offer for an Amazon product URL on amazon.com,
-	//     amazon.ca, amazon.co.uk, or amazon.de (`amazon.com/dp/{ASIN}`), read from
-	//     Amazon's all-offers panel; the optional `zip` localizes the Buy Box winner and
-	//     delivery to a delivery ZIP or postal code in that marketplace. Prices come
-	//     back in the marketplace's currency. Returns `asin`, `title`, `rating`,
-	//     `reviews_count`, `url_image`, and `offers`, each with `buybox`, `price`,
-	//     `currency`, `condition`, `seller`, `seller_id`, `fulfilled_by_amazon`,
-	//     `ships_from`, `seller_rating`, `seller_ratings_count`,
-	//     `seller_positive_percent`, and `delivery` (each with `date` and `price`).
-	//   - `amazon-bestsellers`: Amazon Best Sellers and New Releases category URLs on
-	//     amazon.com, amazon.ca, amazon.co.uk, or amazon.de
-	//     (`amazon.com/gp/bestsellers/{category}`,
-	//     `amazon.com/gp/new-releases/{category}`, or `.../zgbs/{category}/{node}`);
-	//     `?pg=2` reads ranks 51 to 100, and the optional `zip` localizes prices to a
-	//     delivery ZIP or postal code in that marketplace. Prices come back in the
-	//     marketplace's currency. Returns `category`, `page`, and the page's 50 ranked
-	//     `results`, each with `pos`, `asin`, `title`, `url`, `price`, `currency`,
-	//     `rating`, `reviews_count`, and `url_image`.
-	//   - `amazon-seller`: Amazon seller profile URLs on amazon.com, amazon.ca,
-	//     amazon.co.uk, or amazon.de (`amazon.com/sp?seller={seller ID}`, or the
-	//     `/gp/aag/main?seller=` links offers point to). Returns `seller_id`, `name`,
-	//     `logo`, `storefront_url`, `rating`, `positive_percent`, `ratings_count` (last
-	//     12 months), `ratings_breakdown` (rating counts by star for `last_30_days`,
-	//     `last_90_days`, `last_12_months`, and `lifetime`), `about`, `business_name`,
-	//     `business_address`, `phone`, and `recent_feedback`, each with `rating`,
-	//     `text`, `author`, and `date`.
-	//   - `amazon-reviews`: Amazon product URLs on amazon.com, amazon.ca, amazon.co.uk,
-	//     or amazon.de (`amazon.com/dp/{ASIN}`); the summary and aspects come in the
-	//     language of that marketplace. Returns `asin`, `url`, `rating`,
-	//     `reviews_count`, `rating_distribution` (percent of ratings for `five_star`
-	//     through `one_star`), `summary` (the "Customers say" overview), and `aspects`,
-	//     each with `name`, `sentiment`, `summary`, `mentions`, `sentiment_mentions`,
-	//     and `excerpts` (review quotes with `review_id` and `text`).
-	//   - `emails`: Any page. Returns its email addresses in `data.emails`
-	//     (`[{ email }]`), read from `mailto:` links, Cloudflare-protected addresses,
-	//     and visible text.
-	//   - `phone-numbers`: Any page. Returns its valid phone numbers in E.164 format in
-	//     `data.phone_numbers` (`[{ phone }]`), read from `tel:` links and visible text.
-	//     Numbers without a country code are read for the country of the site TLD (US by
-	//     default).
-	//   - `links`: Any page. Returns its unique HTTP and HTTPS links as absolute URLs in
-	//     `data.links` (`[{ url, text }]`). `text` falls back to `aria-label` or image
-	//     alt text and is `null` when a link has none.
+	// - `google-maps`: Google Maps place, search, and internal data URLs. Returns
+	//   businesses in `data.results`. A search URL returns the places Google lists for
+	//   the search, often more than 200 in a large city; search smaller areas with
+	//   `/@{lat},{lng},{zoom}z` URLs to reach more. Businesses that hide their address
+	//   have `null` address fields. Results use the country set in the URL, or the US
+	//   when none is set, and come back with English labels.
+	// - `google-maps-reviews`: Google Maps place, search, and `?cid=` URLs, plus
+	//   `search.google.com/local/reviews` URLs, so the `google_maps_url` and
+	//   `google_reviews_url` fields of `google-maps` results work as input. Returns
+	//   the reviews of the place in `data.reviews` (`rating`, `date`, `isoDate`,
+	//   `snippet`, `translatedSnippet`, `likes`, `user`, `media`, `response`, `link`,
+	//   `id`, `language`, guided ratings in `details`, and `user.isLocalGuide`), plus
+	//   the place `featureId`, `cid`, and `sort` in `data`. `sort` and `limit` set the
+	//   order and count; `oldest` is exact. An unknown place returns no reviews.
+	// - `google-play`: Play Store app details URLs
+	//   (`play.google.com/store/apps/details?id=…`). Returns one app in `data`:
+	//   details, developer contact, ratings, price, permissions, data safety, the
+	//   storefront country the record describes, and `is_available` (whether the app
+	//   is offered there). Ratings are counted per storefront, so `rating`,
+	//   `rating_count`, and `rating_histogram` are `null` where nobody rated the app.
+	//   The language and storefront country set in the URL apply (default English and
+	//   the US); without a storefront country, an app not offered in the US is read
+	//   from the country of its developer. An app Google Play does not list in the
+	//   storefront is read from the GB storefront (the US one when GB was asked for);
+	//   with a storefront country set, it comes back under that country with
+	//   `is_available` false and no ratings, price or chart rank.
+	// - `google-play-reviews`: Same URLs as `google-play`. Returns up to the 200
+	//   newest reviews in the language set in the URL, with developer replies, in
+	//   `data.reviews`; an app with fewer such reviews returns them all.
+	// - `app-store`: App Store app URLs (`apps.apple.com/us/app/…/id…`). Returns one
+	//   app in `data`: details, developer, ratings, price, version, and screenshots.
+	//   The country in the path sets the storefront (default `us`).
+	// - `app-store-reviews`: Same URLs as `app-store`. Returns up to the 500 newest
+	//   reviews in `data.reviews`.
+	// - `g2-reviews`: G2 product URLs (`g2.com/products/…`), following renamed
+	//   products. Returns the 25 most recently published reviews in `data.reviews`
+	//   (rating, title, likes, dislikes, `problems_solved`, reviewer role, company
+	//   size, and industry), plus `data.product`. Keeps star-rating filters from the
+	//   URL (`filters[nps_score][]=1` to `5`) and ignores other filters, sort orders,
+	//   and pages.
+	// - `instagram-profile`: Public profile URLs (`instagram.com/{username}`). Returns
+	//   one profile in `data`: bio, links, follower and post counts, verified and
+	//   private flags, and `latest_posts` (up to the 12 posts at the top of the
+	//   profile, newest first). Instagram no longer shows signed-out visitors business
+	//   details or similar accounts, so `is_business_account`,
+	//   `is_professional_account`, `category`, and `business_address` are `null` and
+	//   `similar_accounts` is empty. Instagram lists pinned posts first, so posts with
+	//   `is_pinned: true` can be older. When Instagram shows only a rounded post count
+	//   (such as 32K), `post_count` is that rounded number and `is_post_count_rounded`
+	//   is `true`.
+	// - `instagram-post`: Post and reel URLs (`/p/…`, `/reel/…`). Returns one post in
+	//   `data`: caption, hashtags, mentions, like, comment, and view counts
+	//   (`like_count` and `view_count` are `null` when the owner hides them; a reel's
+	//   `view_count` is its play count, which Instagram shows signed-out visitors only
+	//   for the owner's newest reels, so it is `null` for older ones), media URLs,
+	//   tagged users, collaborators, location, and about the top 14 comments in
+	//   `data.comments`.
+	// - `instagram-feed`: Hashtag and keyword URLs (`/explore/tags/…`, `/popular/…`)
+	//   return the top posts; location URLs (`/explore/locations/{id}/…`) return
+	//   recent posts. Posts are in `data.posts`; keyword posts carry only the
+	//   shortcode, owner, thumbnail, and views, plus the caption when Instagram shows
+	//   it. All three Instagram parsers read public data without signing in, so
+	//   private accounts return no posts and follower lists are unavailable.
+	// - `tiktok-profile`: Public profile URLs (`tiktok.com/@{username}`). Returns one
+	//   profile in `data`: nickname, bio, bio link, follower, following, like, and
+	//   video counts, verified, private, and business flags, and business category.
+	//   Does not list videos.
+	// - `tiktok-video`: Video and photo post URLs (`/@{username}/video/{id}`,
+	//   `/@{username}/photo/{id}`). Returns one post in `data`: caption, hashtags,
+	//   mentions, author, view, like, comment, share, save, and repost counts,
+	//   duration, thumbnail, a `video_url` that downloads without cookies,
+	//   `image_urls` for photo posts, music, location, and ad, paid-partnership, and
+	//   AI-generated flags.
+	// - `tiktok-feed`: Profile (`tiktok.com/@{username}`) and hashtag (`/tag/{name}`)
+	//   URLs. Returns videos in the `tiktok-video` shape in `data.videos`: up to the
+	//   latest 15 from a profile, or up to the top 30 from a hashtag. TikTok sometimes
+	//   leaves a few videos out of a page, so fewer can come back.
+	// - `tiktok-comments`: Video and photo post URLs. Returns the first 20 comments in
+	//   `data.comments`: text, `posted_at`, like and reply counts, whether the author
+	//   liked it, and the commenter.
+	// - `tiktok-followers`, `tiktok-following`: Profile URLs. Return up to 30 accounts
+	//   in `data.users`, in the `tiktok-profile` shape.
+	// - `tiktok-user-search`: User search URLs (`/search/user?q={query}`). Returns the
+	//   top 10 accounts in `data.users`: `id`, `username`, `nickname`, `biography`,
+	//   `avatar_url`, `sec_uid`, `follower_count`, `like_count`, and `is_verified`.
+	//   The TikTok parsers accept `tiktok.com`, `www.tiktok.com`, and `m.tiktok.com`
+	//   URLs, not short links (`vm.tiktok.com`, `vt.tiktok.com`, `tiktok.com/t/…`).
+	// - `reddit-post`: Post URLs (`reddit.com/r/{subreddit}/comments/{id}`,
+	//   `reddit.com/comments/{id}`, `redd.it/{id}`). Returns the post in `data.post`:
+	//   title, body as Markdown, type (`text`, `link`, `image`, `gallery`, or
+	//   `video`), `link_url`, subreddit, author, flairs, score, `upvote_ratio`,
+	//   comment and crosspost counts, NSFW, spoiler, locked, stickied, and archived
+	//   flags, images (every gallery image in order), and video (an MP4 `url` plus an
+	//   `hls_url` that carries the audio). `data.comments` holds the comment tree;
+	//   each comment has `id`, `author`, `body` (Markdown), `score`, `posted_at`,
+	//   `depth`, `parent_id`, `url`, `is_submitter`, `is_deleted`, and its `replies`.
+	//   `limit` caps the total number of comments (default 100), filled shallowest
+	//   first so whole conversations are kept, and `data.has_more_comments` says
+	//   whether the thread has more. The `sort` in the URL (`best`, `top`, `new`,
+	//   `controversial`, `old`, `qa`) orders the comments.
+	// - `reddit-search`: Search URLs (`reddit.com/search?q={query}`, or
+	//   `reddit.com/r/{subreddit}/search?q={query}` to search one subreddit). With
+	//   `type=link` or no `type`, returns posts in the `reddit-post` shape in
+	//   `data.posts`, ordered by the `sort` in the URL (`relevance`, `hot`, `top`,
+	//   `new`, `comments`) within its `t` time range (`hour`, `day`, `week`, `month`,
+	//   `year`, `all`). `type=sr` returns communities in `data.communities` (name,
+	//   title, description, sidebar, `subscriber_count`, `created_at`, type, NSFW and
+	//   quarantine flags, language, category, icon and banner URLs, and allowed post
+	//   types). `type=user` returns accounts in `data.users` (username,
+	//   `display_name`, bio, `created_at`, post and comment karma, avatar and banner
+	//   URLs, and verified, employee, moderator, premium, and NSFW flags). `limit`
+	//   caps the number of results (default 100), in the order Reddit returns them,
+	//   and `data.has_more` says whether Reddit has more.
+	// - `reddit-subreddit`: Subreddit URLs (`reddit.com/r/{subreddit}`, optionally
+	//   followed by `/hot`, `/new`, `/top`, `/rising`, or `/controversial`, with `t`
+	//   setting the time range of `top` and `controversial`, default `day`). Returns
+	//   `data.subreddit` in the community shape of `reddit-search`, `data.rules`
+	//   (`name`, `description`, `applies_to`, `violation_reason`, `created_at`), and
+	//   `data.posts` in the `reddit-post` shape, ordered like the tab (default `hot`)
+	//   with stickied posts flagged. `r/all` and `r/popular` return posts with `null`
+	//   `subreddit` and `rules`. `limit` caps the posts (default 100) and
+	//   `data.has_more` says whether Reddit has more. Private and quarantined
+	//   subreddits return `WEBSITE_ACCESS_ERROR`.
+	// - `reddit-user`: Profile URLs (`reddit.com/user/{username}` or
+	//   `reddit.com/u/{username}`, optionally followed by `/overview`, `/submitted`,
+	//   or `/comments`, with `sort` set to `new`, `hot`, `top`, or `controversial` and
+	//   `t` setting the time range of `top` and `controversial`, default `all`).
+	//   Returns `data.user` (`id`, `username`, `display_name`, bio, `created_at`, post
+	//   and comment karma, avatar and banner URLs, and verified, suspended, employee,
+	//   moderator, premium, and NSFW flags), `data.trophies` (`name`, `description`,
+	//   `icon_url`, `granted_at`, `url`), `data.moderated_communities` (`name`,
+	//   `title`, `url`, `subscriber_count`, `icon_url`, `is_nsfw`), `data.posts` in
+	//   the `reddit-post` shape, and `data.comments`, each with `id`, `author`, `body`
+	//   (Markdown), `score`, `posted_at`, `edited_at`, `url`, `subreddit`, `parent_id`
+	//   (`null` for a top-level comment), `is_submitter`, `is_stickied`,
+	//   `distinguished`, `award_count`, and the post it was left on (`id`, `title`,
+	//   `url`, `author`, `is_nsfw`). The overview tab returns both posts and comments;
+	//   `submitted` returns `null` comments and `comments` returns `null` posts.
+	//   `limit` caps posts and comments together (default 100) and `data.has_more`
+	//   says whether Reddit has more. Users who hide their activity return empty
+	//   lists, and suspended accounts return their profile with `null` posts and
+	//   comments.
+	// - `yelp-search`: Yelp search URLs with `find_desc` and `find_loc`; `start` sets
+	//   the result offset. Returns up to 20 ranked organic businesses in
+	//   `data.businesses`, with `total` and `pagination`.
+	// - `yelp-reviews`: Yelp business URLs (`yelp.com/biz/{alias}`); optional `start`
+	//   sets the offset. Returns up to 20 of the latest public reviews, always newest
+	//   first, in `data.reviews`, with business details and `pagination.next_offset`.
+	//   Each review has rating, full text, `updated_at`, and author (`id` from the
+	//   reviewer profile URL, `url` linking to that profile, `name`, `location`, and
+	//   `review_count`); owner replies and photos are not included. Unsupported sort
+	//   and review filters are rejected; tracking parameters are ignored.
+	// - `tripadvisor-reviews`: Tripadvisor hotel, restaurant, and attraction review
+	//   URLs (`tripadvisor.com/Hotel_Review-g{geo}-d{id}-Reviews-….html`, on any
+	//   Tripadvisor country domain); `-or{N}-` in the path sets the offset. Returns 20
+	//   reviews in `data.reviews` in the order Tripadvisor shows them, with
+	//   `data.location` (`id`, `name`, `type`, `url`, `review_count`) and
+	//   `pagination.next_offset`. Each review has `id`, `url`, `title`, full text,
+	//   `rating`, `language`, `published_at`, `visit_month`, `helpful_votes`,
+	//   `subratings`, `photo_urls`, `owner_response` (`text`, `published_at`,
+	//   `author_name`), and `author` (`id`, `username`, `name`, `url`,
+	//   `contribution_count`). An unknown location returns no reviews.
+	// - `amazon-search`: Amazon search URLs on amazon.com, amazon.ca, amazon.co.uk, or
+	//   amazon.de (`amazon.com/s?k={query}`); `page` sets the results page and the
+	//   optional `zip` localizes prices, availability, and ads to a delivery ZIP or
+	//   postal code in that marketplace. Prices come back in the marketplace's
+	//   currency. Returns ranked results in `data.organic` and sponsored product ads
+	//   in `data.paid`, each with `pos`, `asin`, `title`, `url`, `price`, `currency`,
+	//   `rating`, `reviews_count`, `is_prime`, and `url_image`; paid results also
+	//   carry Amazon's `ad_id` and `placement` (such as `sp_atf`, top of search).
+	//   `data.ads` lists every other ad unit on the page in page order: Sponsored
+	//   Brands banners, Sponsored Brands videos, sponsored product carousels, and
+	//   display ads, each with `pos`, `type`, `placement`, `brand`, `headline`,
+	//   `campaign_id`, `ad_id`, `advertiser_id`, `video_url`, and the advertised
+	//   `products` in the result shape. Also returns `delivery_zip`, `ads_rendered`
+	//   (`false` when the page came back without any ads; such pages are not billed),
+	//   and `html` (the localized raw page).
+	// - `amazon-product`: Amazon product URLs on amazon.com, amazon.ca, amazon.co.uk,
+	//   or amazon.de (`amazon.com/dp/{ASIN}`); the optional `zip` localizes price,
+	//   availability, and delivery to a delivery ZIP or postal code in that
+	//   marketplace. Returns `asin`, `title`, `brand`, `price`, `price_regular`,
+	//   `currency`, `availability`, `in_stock`, `rating`, `reviews_count`, `seller`,
+	//   `ships_from`, `delivery` (each with `date`, `price`, and `condition`),
+	//   `delivery_zip`, `category`, `bullet_points`, `images`, and the desktop product
+	//   page as `html`.
+	// - `amazon-pricing`: every seller offer for an Amazon product URL on amazon.com,
+	//   amazon.ca, amazon.co.uk, or amazon.de (`amazon.com/dp/{ASIN}`), read from
+	//   Amazon's all-offers panel; the optional `zip` localizes the Buy Box winner and
+	//   delivery to a delivery ZIP or postal code in that marketplace. Prices come
+	//   back in the marketplace's currency. Returns `asin`, `title`, `rating`,
+	//   `reviews_count`, `url_image`, and `offers`, each with `buybox`, `price`,
+	//   `currency`, `condition`, `seller`, `seller_id`, `fulfilled_by_amazon`,
+	//   `ships_from`, `seller_rating`, `seller_ratings_count`,
+	//   `seller_positive_percent`, and `delivery` (each with `date` and `price`).
+	// - `amazon-bestsellers`: Amazon Best Sellers and New Releases category URLs on
+	//   amazon.com, amazon.ca, amazon.co.uk, or amazon.de
+	//   (`amazon.com/gp/bestsellers/{category}`,
+	//   `amazon.com/gp/new-releases/{category}`, or `.../zgbs/{category}/{node}`);
+	//   `?pg=2` reads ranks 51 to 100, and the optional `zip` localizes prices to a
+	//   delivery ZIP or postal code in that marketplace. Prices come back in the
+	//   marketplace's currency. Returns `category`, `page`, and the page's 50 ranked
+	//   `results`, each with `pos`, `asin`, `title`, `url`, `price`, `currency`,
+	//   `rating`, `reviews_count`, and `url_image`.
+	// - `amazon-seller`: Amazon seller profile URLs on amazon.com, amazon.ca,
+	//   amazon.co.uk, or amazon.de (`amazon.com/sp?seller={seller ID}`, or the
+	//   `/gp/aag/main?seller=` links offers point to). Returns `seller_id`, `name`,
+	//   `logo`, `storefront_url`, `rating`, `positive_percent`, `ratings_count` (last
+	//   12 months), `ratings_breakdown` (rating counts by star for `last_30_days`,
+	//   `last_90_days`, `last_12_months`, and `lifetime`), `about`, `business_name`,
+	//   `business_address`, `phone`, and `recent_feedback`, each with `rating`,
+	//   `text`, `author`, and `date`.
+	// - `amazon-reviews`: Amazon product URLs on amazon.com, amazon.ca, amazon.co.uk,
+	//   or amazon.de (`amazon.com/dp/{ASIN}`); the summary and aspects come in the
+	//   language of that marketplace. Returns `asin`, `url`, `rating`,
+	//   `reviews_count`, `rating_distribution` (percent of ratings for `five_star`
+	//   through `one_star`), `summary` (the "Customers say" overview), and `aspects`,
+	//   each with `name`, `sentiment`, `summary`, `mentions`, `sentiment_mentions`,
+	//   and `excerpts` (review quotes with `review_id` and `text`).
+	// - `emails`: Any page. Returns its email addresses in `data.emails`
+	//   (`[{ email }]`), read from `mailto:` links, Cloudflare-protected addresses,
+	//   and visible text.
+	// - `phone-numbers`: Any page. Returns its valid phone numbers in E.164 format in
+	//   `data.phone_numbers` (`[{ phone }]`), read from `tel:` links and visible text.
+	//   Numbers without a country code are read for the country of the site TLD (US by
+	//   default).
+	// - `links`: Any page. Returns its unique HTTP and HTTPS links as absolute URLs in
+	//   `data.links` (`[{ url, text }]`). `text` falls back to `aria-label` or image
+	//   alt text and is `null` when a link has none.
 	//
 	// Any of "google-maps", "google-maps-reviews", "google-play",
 	// "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews",

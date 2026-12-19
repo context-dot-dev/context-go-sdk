@@ -565,10 +565,14 @@ type WebhookDeliveryGetResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -616,10 +620,14 @@ type WebhookDeliveryListResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -667,10 +675,14 @@ type WebhookDeliveryListAttemptsResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -712,10 +724,14 @@ type WebhookDeliveryRetryResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`

@@ -117,6 +117,9 @@ type LogGetResponseData struct {
 	UserAgent string `json:"user_agent" api:"required"`
 	// Whether the request used zero data retention (ZDR).
 	Zdr bool `json:"zdr" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// Retained JSON response with credentials redacted. `null` when unavailable, such
 	// as under ZDR.
 	Response any `json:"response"`
@@ -135,6 +138,7 @@ type LogGetResponseData struct {
 		Timestamp   respjson.Field
 		UserAgent   respjson.Field
 		Zdr         respjson.Field
+		Burst       respjson.Field
 		Response    respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
@@ -174,10 +178,14 @@ type LogGetResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -246,6 +254,9 @@ type LogListResponseData struct {
 	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
 	// Whether the request used zero data retention (ZDR).
 	Zdr bool `json:"zdr" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsUsed respjson.Field
@@ -259,6 +270,7 @@ type LogListResponseData struct {
 		Tags        respjson.Field
 		Timestamp   respjson.Field
 		Zdr         respjson.Field
+		Burst       respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
@@ -276,10 +288,14 @@ type LogListResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`

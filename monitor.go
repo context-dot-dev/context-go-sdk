@@ -1167,10 +1167,14 @@ type MonitorNewResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -2152,10 +2156,14 @@ type MonitorGetResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -3139,10 +3147,14 @@ type MonitorUpdateResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -4252,10 +4264,14 @@ type MonitorListResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -4300,10 +4316,14 @@ type MonitorDeleteResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -4374,10 +4394,14 @@ type MonitorGetCreditUsageResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -4440,10 +4464,14 @@ type MonitorGetLimitsResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -4611,10 +4639,14 @@ type MonitorListAccountChangesResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -4761,10 +4793,14 @@ type MonitorListAccountRunsResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -4932,10 +4968,14 @@ type MonitorListChangesResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -5082,10 +5122,14 @@ type MonitorListRunsResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -5262,10 +5306,14 @@ type MonitorGetChangeResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -5427,10 +5475,14 @@ type MonitorGetRunResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -6351,10 +6403,14 @@ type MonitorRotateWebhookSecretResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
@@ -6515,10 +6571,14 @@ type MonitorRunResponseKeyMetadata struct {
 	CreditsConsumed int64 `json:"credits_consumed" api:"required"`
 	// Credits your organization has left after this request.
 	CreditsRemaining int64 `json:"credits_remaining" api:"required"`
+	// True when this request ran above the normal concurrency limit at 2× the usual
+	// credit cost.
+	Burst bool `json:"burst"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsConsumed  respjson.Field
 		CreditsRemaining respjson.Field
+		Burst            respjson.Field
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`

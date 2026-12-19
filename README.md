@@ -6,43 +6,27 @@
 
 <!-- x-release-please-end -->
 
-Context.dev is a web scraping API for AI agents and LLMs. This SDK turns any URL into clean, LLM-ready markdown, crawls whole sites, searches the web, takes screenshots and extracts structured JSON against a schema you define, all with one API key. Proxies, JavaScript rendering and anti-bot handling run on Context.dev's side, so there is no headless browser to host.
+Context.dev lets AI agents search the live web, read pages as Markdown, and get answers with sources. Every web page scrape includes JavaScript rendering, stealth mode, and automatic proxy selection at no extra charge. Context.dev reports a [99.96% scrape success rate](https://www.context.dev/).
 
-The REST API documentation can be found on [docs.context.dev](https://docs.context.dev/).
+This is the official Go SDK. Use it to scrape a single page, map a site, look up brand assets, monitor changes, or crawl and scrape pages in batches.
 
 ## Installation
 
-<!-- x-release-please-start-version -->
-
-```go
-import (
-	"github.com/context-dot-dev/context-go-sdk/v2" // imported as contextdev
-)
-```
-
-<!-- x-release-please-end -->
-
-Or to pin the version:
-
-<!-- x-release-please-start-version -->
+With Go 1.22 or later, run this command in your Go module. For a new project, run `go mod init example.com/demo` first.
 
 ```sh
-go get -u 'github.com/context-dot-dev/context-go-sdk/v2@v2.62.1'
+go get github.com/context-dot-dev/context-go-sdk/v2
 ```
-
-<!-- x-release-please-end -->
-
-## Requirements
-
-This library requires Go 1.22+.
 
 ## Usage
 
-Set `CONTEXT_DEV_API_KEY` to your API key; the client reads it automatically.
+You can try Scrape and Search without an API key. These requests are free and rate limited. For the other examples, [get an API key](https://www.context.dev/dashboard/api-keys) and set `CONTEXT_DEV_API_KEY` on your server. The SDK reads it automatically.
 
-### Scrape markdown and HTML
+Save one example at a time as `main.go` and run `go run main.go`. Each example is a complete program.
 
-The full API of this library can be found in [api.md](api.md).
+### Scrape
+
+[Read a page](https://docs.context.dev/api-reference/web-scraping/scrape) as Markdown. Replace `https://example.com` with the URL you want to read.
 
 ```go
 package main
@@ -50,28 +34,33 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 
 	"github.com/context-dot-dev/context-go-sdk/v2"
 )
 
 func main() {
+	ctx := context.Background()
 	client := contextdev.NewClient()
-	page, err := client.Web.Scrape(context.Background(), contextdev.WebScrapeParams{
-		URL: "https://example.com",
-		Formats: contextdev.WebScrapeParamsFormats{
-			Markdown: contextdev.Bool(true),
-			HTML:     contextdev.Bool(true),
-		},
+	page, err := client.Web.Scrape(ctx, contextdev.WebScrapeParams{
+		URL:     "https://example.com",
+		Formats: contextdev.WebScrapeParamsFormats{Markdown: contextdev.Bool(true)},
 	})
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
+	}
+	if !page.Markdown.Success {
+		log.Fatal(page.Markdown.Message)
 	}
 	fmt.Println(page.Markdown.Data)
-	fmt.Println(page.HTML.Data)
 }
 ```
 
-### Extract structured JSON
+`page.URL` is the final URL after redirects. Each requested format has its own `Success` flag. If `page.IsPartial` is true, check each format’s `ErrorCode` and `Message` before using its data.
+
+### Search
+
+[Search the web](https://docs.context.dev/api-reference/web-scraping/search) for up to three pages on MDN. Without a key, you can request up to 10 web results.
 
 ```go
 package main
@@ -79,39 +68,216 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 
 	"github.com/context-dot-dev/context-go-sdk/v2"
 )
 
 func main() {
+	ctx := context.Background()
 	client := contextdev.NewClient()
-	page, err := client.Web.Scrape(context.Background(), contextdev.WebScrapeParams{
-		URL: "https://example.com",
-		Formats: contextdev.WebScrapeParamsFormats{
-			Json: contextdev.Bool(true),
+	search, err := client.Search(ctx, contextdev.SearchParams{
+		Query: "MDN AbortController",
+		Index: contextdev.SearchParamsIndexUnion{
+			OfWeb: &contextdev.SearchParamsIndexWeb{IncludeDomains: []string{"developer.mozilla.org"}},
 		},
-		JsonParams: contextdev.WebScrapeParamsJsonParams{
-			Schema: map[string]any{
-				"type": "object",
-				"properties": map[string]any{
-					"title":       map[string]any{"type": []string{"string", "null"}},
-					"description": map[string]any{"type": []string{"string", "null"}},
-				},
-				"required":             []string{"title", "description"},
-				"additionalProperties": false,
+		Limit: contextdev.Int(3),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, result := range search.Results {
+		fmt.Println(result.Title, result.URL)
+	}
+}
+```
+
+Results are ranked by relevance. To verify a claim, pass the result’s `URL` to [Scrape](#scrape) and read the supporting passage.
+
+### Map
+
+[Discover URLs](https://docs.context.dev/api-reference/web-scraping/map) on one domain. Use `MaxLinks` to limit the number of links returned.
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"github.com/context-dot-dev/context-go-sdk/v2"
+)
+
+func main() {
+	ctx := context.Background()
+	client := contextdev.NewClient()
+	site, err := client.Web.MapURLs(ctx, contextdev.WebMapURLsParams{
+		Domain:   "docs.context.dev",
+		MaxLinks: contextdev.Int(10),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	if site.Partial {
+		log.Print("The map is incomplete.")
+	}
+	for _, link := range site.URLs {
+		fmt.Println(link.URL, link.Title)
+	}
+}
+```
+
+Page titles can be missing. To read selected URLs, pass them to [Batch scrape](#batch-scrape).
+
+### Answer
+
+[Research a question](https://docs.context.dev/api-reference/web-extraction/answers) across sources. Give `JsonFormat` an example of the output you want.
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"github.com/context-dot-dev/context-go-sdk/v2"
+)
+
+func main() {
+	ctx := context.Background()
+	client := contextdev.NewClient()
+	answer, err := client.Web.Answers(ctx, contextdev.WebAnswersParams{
+		Task:       "Which Go versions does the Context.dev SDK support? Use docs.context.dev.",
+		JsonFormat: map[string]any{"minimum_go_version": ""},
+		Mode:       "fast",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	if answer.Partial {
+		log.Print("The answer is incomplete.")
+	}
+	fmt.Println(answer.JsonContent, answer.Sources)
+}
+```
+
+Missing values can be `nil`. Check the listed sources before citing a specific claim.
+
+### Brand
+
+[Look up a company](https://docs.context.dev/api-reference/brand-intelligence/brand) by domain to get its name, logos, and colors.
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"github.com/context-dot-dev/context-go-sdk/v2"
+)
+
+func main() {
+	ctx := context.Background()
+	client := contextdev.NewClient()
+	result, err := client.Brand.Lookup(ctx, contextdev.BrandLookupParams{
+		OfByDomain: &contextdev.BrandLookupParamsBodyByDomain{Domain: "stripe.com"},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	if result.Partial {
+		log.Print("Some brand fields may be missing.")
+	}
+	fmt.Println(result.Brand.Name, result.Brand.Logos, result.Brand.Colors)
+}
+```
+
+For a company name, set `OfByName` to `&contextdev.BrandLookupParamsBodyByName{Name: "Stripe"}` in place of `OfByDomain`.
+
+### Monitor
+
+[Watch a page](https://docs.context.dev/api-reference/monitors/create) for changes. **Running this example starts a recurring daily check that can consume credits.** The first run records a baseline.
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"github.com/context-dot-dev/context-go-sdk/v2"
+)
+
+func main() {
+	ctx := context.Background()
+	client := contextdev.NewClient()
+	monitor, err := client.Monitors.New(ctx, contextdev.MonitorNewParams{
+		Name: "Context.dev pricing",
+		Target: contextdev.MonitorNewParamsTargetUnion{
+			OfPage: &contextdev.MonitorNewParamsTargetPage{URL: "https://www.context.dev/pricing"},
+		},
+		Schedule: contextdev.MonitorNewParamsSchedule{Type: "interval", Frequency: 1, Unit: "days"},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(monitor.ID, monitor.Status)
+}
+```
+
+Save `monitor.ID`. Use `client.Monitors.ListChanges(ctx, monitor.ID, contextdev.MonitorListChangesParams{})` to read changes. To pause checks, call `client.Monitors.Update(ctx, monitor.ID, contextdev.MonitorUpdateParams{Status: "paused"})`.
+
+### Batch crawl
+
+Start with one URL and [follow links in the background](https://docs.context.dev/api-reference/batches/submit). This example fetches up to five pages, at most one link away from the starting page.
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"github.com/context-dot-dev/context-go-sdk/v2"
+)
+
+func main() {
+	ctx := context.Background()
+	client := contextdev.NewClient()
+	data := contextdev.BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnything{}
+	data.Formats.Markdown = contextdev.Bool(true)
+	start := contextdev.BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSourceStartURL{
+		URL: "https://docs.context.dev",
+	}
+	start.Controls.MaxURLs = contextdev.Int(5)
+	start.Controls.MaxDepth = contextdev.Int(1)
+	data.Source.OfStartURL = &start
+
+	batch, err := client.Batch.Submit(ctx, contextdev.BatchSubmitParams{
+		Input: contextdev.BatchSubmitParamsInputUnion{
+			OfCrawl: &contextdev.BatchSubmitParamsInputCrawl{
+				Data: contextdev.BatchSubmitParamsInputCrawlDataUnion{OfCrawlWithScrapeAnything: &data},
 			},
 		},
 	})
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
-	fmt.Printf("%+v\n", page.Json.Data)
+	fmt.Println(batch.ID, batch.Status)
 }
 ```
 
-### Extract relevant highlights
+`MaxURLs` sets the page budget. Context.dev reserves credits for that many pages and refunds unused credits. Save `batch.ID` to [check progress and read results](https://docs.context.dev/batches/results.md#check-status).
 
-Return the passages that answer a question about the page.
+### Batch scrape
+
+[Queue a list of known URLs](https://docs.context.dev/api-reference/batches/submit). The batch processes only the pages you supply.
 
 ```go
 package main
@@ -119,509 +285,37 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 
 	"github.com/context-dot-dev/context-go-sdk/v2"
 )
 
 func main() {
+	ctx := context.Background()
 	client := contextdev.NewClient()
-	page, err := client.Web.Scrape(context.Background(), contextdev.WebScrapeParams{
-		URL: "https://example.com",
-		Formats: contextdev.WebScrapeParamsFormats{
-			Highlights: contextdev.Bool(true),
-		},
-		HighlightsParams: contextdev.WebScrapeParamsHighlightsParams{
-			Query: "What is this domain used for?",
+	data := contextdev.BatchSubmitParamsInputScrapeDataScrapeAnything{}
+	data.Formats.Markdown = contextdev.Bool(true)
+	data.URLs = []contextdev.BatchSubmitParamsInputScrapeDataScrapeAnythingURL{
+		{URL: "https://example.com"},
+		{URL: "https://example.org"},
+	}
+
+	batch, err := client.Batch.Submit(ctx, contextdev.BatchSubmitParams{
+		Input: contextdev.BatchSubmitParamsInputUnion{
+			OfScrape: &contextdev.BatchSubmitParamsInputScrape{
+				Data: contextdev.BatchSubmitParamsInputScrapeDataUnion{OfScrapeAnything: &data},
+			},
 		},
 	})
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
-	fmt.Println(page.Highlights.Data)
+	fmt.Println(batch.ID, batch.Status)
 }
 ```
 
-### Take a screenshot
+For either batch mode, check `client.Batch.Get(ctx, batch.ID)`. When `Status` is `"completed"`, call `client.Batch.GetResults(ctx, batch.ID, contextdev.BatchGetResultsParams{})`. Read `Data` for individual results and pass `NextCursor` as `Cursor` to fetch the next page.
 
-The screenshot is returned as a base64 image data URL.
+---
 
-```go
-package main
-
-import (
-	"context"
-	"fmt"
-
-	"github.com/context-dot-dev/context-go-sdk/v2"
-)
-
-func main() {
-	client := contextdev.NewClient()
-	page, err := client.Web.Scrape(context.Background(), contextdev.WebScrapeParams{
-		URL: "https://example.com",
-		Formats: contextdev.WebScrapeParamsFormats{
-			Screenshot: contextdev.Bool(true),
-		},
-	})
-	if err != nil {
-		panic(err)
-	}
-	fmt.Println(page.Screenshot.Data)
-}
-```
-
-## What you can do
-
-| Task | Method |
-| --- | --- |
-| Scrape a URL to markdown, HTML, JSON, highlights or a screenshot | `client.Web.Scrape` |
-| Crawl a site and get every page as markdown | `client.Web.WebCrawlMd` |
-| Map every URL on a domain | `client.Web.MapURLs` |
-| Search the web | `client.Web.Search` |
-| Take a screenshot of a page | `client.Web.Screenshot` |
-| Parse PDFs and documents | `client.Parse.Handle` |
-| Run thousands of URLs as a batch | `client.Batch.Submit` |
-| Watch a page for changes | `client.Monitors.New` |
-| Look up a company's logo, colors and brand data | `client.Brand.Get` |
-
-## Use it from an AI agent
-
-Context.dev also ships as a plugin for [Claude](https://github.com/context-dot-dev/claude-plugin), [Cursor](https://github.com/context-dot-dev/cursor-plugin) and [Gemini CLI](https://github.com/context-dot-dev/gemini-cli-context), and as tools for [LangChain](https://github.com/context-dot-dev/langchain-context) and [Haystack](https://github.com/context-dot-dev/context-haystack).
-
-### Request fields
-
-The contextdev library uses the [`omitzero`](https://tip.golang.org/doc/go1.24#encodingjsonpkgencodingjson)
-semantics from the Go 1.24+ `encoding/json` release for request fields.
-
-Required primitive fields (`int64`, `string`, etc.) feature the tag <code>\`api:"required"\`</code>. These
-fields are always serialized, even their zero values.
-
-Optional primitive types are wrapped in a `param.Opt[T]`. These fields can be set with the provided constructors, `contextdev.String(string)`, `contextdev.Int(int64)`, etc.
-
-Any `param.Opt[T]`, map, slice, struct or string enum uses the
-tag <code>\`json:"...,omitzero"\`</code>. Its zero value is considered omitted.
-
-The `param.IsOmitted(any)` function can confirm the presence of any `omitzero` field.
-
-```go
-p := contextdev.ExampleParams{
-	ID:   "id_xxx",                 // required property
-	Name: contextdev.String("..."), // optional property
-
-	Point: contextdev.Point{
-		X: 0,                 // required field will serialize as 0
-		Y: contextdev.Int(1), // optional field will serialize as 1
-		// ... omitted non-required fields will not be serialized
-	},
-
-	Origin: contextdev.Origin{}, // the zero value of [Origin] is considered omitted
-}
-```
-
-To send `null` instead of a `param.Opt[T]`, use `param.Null[T]()`.
-To send `null` instead of a struct `T`, use `param.NullStruct[T]()`.
-
-```go
-p.Name = param.Null[string]()       // 'null' instead of string
-p.Point = param.NullStruct[Point]() // 'null' instead of struct
-
-param.IsNull(p.Name)  // true
-param.IsNull(p.Point) // true
-```
-
-Request structs contain a `.SetExtraFields(map[string]any)` method which can send non-conforming
-fields in the request body. Extra fields overwrite any struct fields with a matching
-key. For security reasons, only use `SetExtraFields` with trusted data.
-
-To send a custom value instead of a struct, use `param.Override[T](value)`.
-
-```go
-// In cases where the API specifies a given type,
-// but you want to send something else, use [SetExtraFields]:
-p.SetExtraFields(map[string]any{
-	"x": 0.01, // send "x" as a float instead of int
-})
-
-// Send a number instead of an object
-custom := param.Override[contextdev.FooParams](12)
-```
-
-### Request unions
-
-Unions are represented as a struct with fields prefixed by "Of" for each of its variants,
-only one field can be non-zero. The non-zero field will be serialized.
-
-Sub-properties of the union can be accessed via methods on the union struct.
-These methods return a mutable pointer to the underlying data, if present.
-
-```go
-// Only one field can be non-zero, use param.IsOmitted() to check if a field is set
-type AnimalUnionParam struct {
-	OfCat *Cat `json:",omitzero,inline`
-	OfDog *Dog `json:",omitzero,inline`
-}
-
-animal := AnimalUnionParam{
-	OfCat: &Cat{
-		Name: "Whiskers",
-		Owner: PersonParam{
-			Address: AddressParam{Street: "3333 Coyote Hill Rd", Zip: 0},
-		},
-	},
-}
-
-// Mutating a field
-if address := animal.GetOwner().GetAddress(); address != nil {
-	address.ZipCode = 94304
-}
-```
-
-### Response objects
-
-All fields in response structs are ordinary value types (not pointers or wrappers).
-Response structs also include a special `JSON` field containing metadata about
-each property.
-
-```go
-type Animal struct {
-	Name   string `json:"name,nullable"`
-	Owners int    `json:"owners"`
-	Age    int    `json:"age"`
-	JSON   struct {
-		Name        respjson.Field
-		Owner       respjson.Field
-		Age         respjson.Field
-		ExtraFields map[string]respjson.Field
-	} `json:"-"`
-}
-```
-
-To handle optional data, use the `.Valid()` method on the JSON field.
-`.Valid()` returns true if a field is not `null`, not present, or couldn't be marshaled.
-
-If `.Valid()` is false, the corresponding field will simply be its zero value.
-
-```go
-raw := `{"owners": 1, "name": null}`
-
-var res Animal
-json.Unmarshal([]byte(raw), &res)
-
-// Accessing regular fields
-
-res.Owners // 1
-res.Name   // ""
-res.Age    // 0
-
-// Optional field checks
-
-res.JSON.Owners.Valid() // true
-res.JSON.Name.Valid()   // false
-res.JSON.Age.Valid()    // false
-
-// Raw JSON values
-
-res.JSON.Owners.Raw()                  // "1"
-res.JSON.Name.Raw() == "null"          // true
-res.JSON.Name.Raw() == respjson.Null   // true
-res.JSON.Age.Raw() == ""               // true
-res.JSON.Age.Raw() == respjson.Omitted // true
-```
-
-These `.JSON` structs also include an `ExtraFields` map containing
-any properties in the json response that were not specified
-in the struct. This can be useful for API features not yet
-present in the SDK.
-
-```go
-body := res.JSON.ExtraFields["my_unexpected_field"].Raw()
-```
-
-### Response Unions
-
-In responses, unions are represented by a flattened struct containing all possible fields from each of the
-object variants.
-To convert it to a variant use the `.AsFooVariant()` method or the `.AsAny()` method if present.
-
-If a response value union contains primitive values, primitive fields will be alongside
-the properties but prefixed with `Of` and feature the tag `json:"...,inline"`.
-
-```go
-type AnimalUnion struct {
-	// From variants [Dog], [Cat]
-	Owner Person `json:"owner"`
-	// From variant [Dog]
-	DogBreed string `json:"dog_breed"`
-	// From variant [Cat]
-	CatBreed string `json:"cat_breed"`
-	// ...
-
-	JSON struct {
-		Owner respjson.Field
-		// ...
-	} `json:"-"`
-}
-
-// If animal variant
-if animal.Owner.Address.ZipCode == "" {
-	panic("missing zip code")
-}
-
-// Switch on the variant
-switch variant := animal.AsAny().(type) {
-case Dog:
-case Cat:
-default:
-	panic("unexpected type")
-}
-```
-
-### RequestOptions
-
-This library uses the functional options pattern. Functions defined in the
-`option` package return a `RequestOption`, which is a closure that mutates a
-`RequestConfig`. These options can be supplied to the client or at individual
-requests. For example:
-
-```go
-client := contextdev.NewClient(
-	// Adds a header to every request made by the client
-	option.WithHeader("X-Some-Header", "custom_header_info"),
-)
-
-client.Web.Scrape(context.TODO(), contextdev.WebScrapeParams{
-	URL:     "https://example.com",
-	Formats: contextdev.WebScrapeParamsFormats{Markdown: contextdev.Bool(true)},
-},
-	// Override the header
-	option.WithHeader("X-Some-Header", "some_other_custom_header_info"),
-	// Add an undocumented field to the request body, using sjson syntax
-	option.WithJSONSet("some.json.path", map[string]string{"my": "object"}),
-)
-```
-
-The request option `option.WithDebugLog(nil)` may be helpful while debugging.
-
-See the [full list of request options](https://pkg.go.dev/github.com/context-dot-dev/context-go-sdk/v2/option).
-
-### Pagination
-
-This library provides some conveniences for working with paginated list endpoints.
-
-You can use `.ListAutoPaging()` methods to iterate through items across all pages:
-
-Or you can use simple `.List()` methods to fetch a single page and receive a standard response object
-with additional helper methods like `.GetNextPage()`, e.g.:
-
-### Errors
-
-When the API returns a non-success status code, we return an error with type
-`*contextdev.Error`. This contains the `StatusCode`, `*http.Request`, and
-`*http.Response` values of the request, as well as the JSON of the error body
-(much like other response objects in the SDK).
-
-To handle errors, we recommend that you use the `errors.As` pattern:
-
-```go
-_, err := client.Web.Scrape(context.TODO(), contextdev.WebScrapeParams{
-	URL:     "https://example.com",
-	Formats: contextdev.WebScrapeParamsFormats{Markdown: contextdev.Bool(true)},
-})
-if err != nil {
-	var apierr *contextdev.Error
-	if errors.As(err, &apierr) {
-		println(string(apierr.DumpRequest(true)))  // Prints the serialized HTTP request
-		println(string(apierr.DumpResponse(true))) // Prints the serialized HTTP response
-	}
-	panic(err.Error())
-}
-```
-
-When other errors occur, they are returned unwrapped; for example,
-if HTTP transport fails, you might receive `*url.Error` wrapping `*net.OpError`.
-
-### Timeouts
-
-Requests do not time out by default; use context to configure a timeout for a request lifecycle.
-
-Note that if a request is [retried](#retries), the context timeout does not start over.
-To set a per-retry timeout, use `option.WithRequestTimeout()`.
-
-```go
-// This sets the timeout for the request, including all the retries.
-ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-defer cancel()
-client.Web.Scrape(
-	ctx,
-	contextdev.WebScrapeParams{
-		URL:     "https://example.com",
-		Formats: contextdev.WebScrapeParamsFormats{Markdown: contextdev.Bool(true)},
-	},
-	// This sets the per-retry timeout
-	option.WithRequestTimeout(20*time.Second),
-)
-```
-
-### File uploads
-
-Request parameters that correspond to file uploads in multipart requests are typed as
-`io.Reader`. The contents of the `io.Reader` will by default be sent as a multipart form
-part with the file name of "anonymous_file" and content-type of "application/octet-stream".
-
-The file name and content-type can be customized by implementing `Name() string` or `ContentType()
-string` on the run-time type of `io.Reader`. Note that `os.File` implements `Name() string`, so a
-file returned by `os.Open` will be sent with the file name on disk.
-
-We also provide a helper `contextdev.File(reader io.Reader, filename string, contentType string)`
-which can be used to wrap any `io.Reader` with the appropriate file name and content type.
-
-### Retries
-
-Certain errors will be automatically retried 2 times by default, with a short exponential backoff.
-We retry by default all connection errors, 408 Request Timeout, 409 Conflict, 429 Rate Limit,
-and >=500 Internal errors.
-
-You can use the `WithMaxRetries` option to configure or disable this:
-
-```go
-// Configure the default for all requests:
-client := contextdev.NewClient(
-	option.WithMaxRetries(0), // default is 2
-)
-
-// Override per-request:
-client.Web.Scrape(
-	context.TODO(),
-	contextdev.WebScrapeParams{
-		URL:     "https://example.com",
-		Formats: contextdev.WebScrapeParamsFormats{Markdown: contextdev.Bool(true)},
-	},
-	option.WithMaxRetries(5),
-)
-```
-
-### Accessing raw response data (e.g. response headers)
-
-You can access the raw HTTP response data by using the `option.WithResponseInto()` request option. This is useful when
-you need to examine response headers, status codes, or other details.
-
-```go
-// Create a variable to store the HTTP response
-var response *http.Response
-page, err := client.Web.Scrape(
-	context.TODO(),
-	contextdev.WebScrapeParams{
-		URL:     "https://example.com",
-		Formats: contextdev.WebScrapeParamsFormats{Markdown: contextdev.Bool(true)},
-	},
-	option.WithResponseInto(&response),
-)
-if err != nil {
-	// handle error
-}
-fmt.Printf("%+v\n", page)
-
-fmt.Printf("Status Code: %d\n", response.StatusCode)
-fmt.Printf("Headers: %+#v\n", response.Header)
-```
-
-### Making custom/undocumented requests
-
-This library is typed for convenient access to the documented API. If you need to access undocumented
-endpoints, params, or response properties, the library can still be used.
-
-#### Undocumented endpoints
-
-To make requests to undocumented endpoints, you can use `client.Get`, `client.Post`, and other HTTP verbs.
-`RequestOptions` on the client, such as retries, will be respected when making these requests.
-
-```go
-var (
-    // params can be an io.Reader, a []byte, an encoding/json serializable object,
-    // or a "…Params" struct defined in this library.
-    params map[string]any
-
-    // result can be an []byte, *http.Response, a encoding/json deserializable object,
-    // or a model defined in this library.
-    result *http.Response
-)
-err := client.Post(context.Background(), "/unspecified", params, &result)
-if err != nil {
-    …
-}
-```
-
-#### Undocumented request params
-
-To make requests using undocumented parameters, you may use either the `option.WithQuerySet()`
-or the `option.WithJSONSet()` methods.
-
-```go
-params := FooNewParams{
-    ID:   "id_xxxx",
-    Data: FooNewParamsData{
-        FirstName: contextdev.String("John"),
-    },
-}
-client.Foo.New(context.Background(), params, option.WithJSONSet("data.last_name", "Doe"))
-```
-
-#### Undocumented response properties
-
-To access undocumented response properties, you may either access the raw JSON of the response as a string
-with `result.JSON.RawJSON()`, or get the raw JSON of a particular field on the result with
-`result.JSON.Foo.Raw()`.
-
-Any fields that are not present on the response struct will be saved and can be accessed by `result.JSON.ExtraFields()` which returns the extra fields as a `map[string]Field`.
-
-### Middleware
-
-We provide `option.WithMiddleware` which applies the given
-middleware to requests.
-
-```go
-func Logger(req *http.Request, next option.MiddlewareNext) (res *http.Response, err error) {
-	// Before the request
-	start := time.Now()
-	LogReq(req)
-
-	// Forward the request to the next handler
-	res, err = next(req)
-
-	// Handle stuff after the request
-	end := time.Now()
-	LogRes(res, err, start - end)
-
-    return res, err
-}
-
-client := contextdev.NewClient(
-	option.WithMiddleware(Logger),
-)
-```
-
-When multiple middlewares are provided as variadic arguments, the middlewares
-are applied left to right. If `option.WithMiddleware` is given
-multiple times, for example first in the client then the method, the
-middleware in the client will run first and the middleware given in the method
-will run next.
-
-You may also replace the default `http.Client` with
-`option.WithHTTPClient(client)`. Only one http client is
-accepted (this overwrites any previous client) and receives requests after any
-middleware has been applied.
-
-## Semantic versioning
-
-This package generally follows [SemVer](https://semver.org/spec/v2.0.0.html) conventions, though certain backwards-incompatible changes may be released as minor versions:
-
-1. Changes to library internals which are technically public but not intended or documented for external use. _(Please open a GitHub issue to let us know if you are relying on such internals.)_
-2. Changes that we do not expect to impact the vast majority of users in practice.
-
-We take backwards-compatibility seriously and work hard to ensure you can rely on a smooth upgrade experience.
-
-We are keen for your feedback; please open an [issue](https://www.github.com/context-dot-dev/context-go-sdk/issues) with questions, bugs, or suggestions.
-
-## Contributing
-
-See [the contributing documentation](./CONTRIBUTING.md).
+[MIT License](https://github.com/context-dot-dev/context-go-sdk/blob/main/LICENSE) · [Go JSON license](https://github.com/context-dot-dev/context-go-sdk/blob/main/internal/encoding/json/LICENSE)

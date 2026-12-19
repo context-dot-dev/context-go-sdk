@@ -1,4 +1,4 @@
-# Context.dev Go SDK API Library
+# [![Context.dev Go SDK](https://raw.githubusercontent.com/context-dot-dev/context-go-sdk/main/docs/assets/context-dev-go-sdk.png)](https://www.context.dev/)
 
 <!-- x-release-please-start-version -->
 

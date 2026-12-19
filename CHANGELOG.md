@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.62.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.62.0...v2.62.1) (2026-12-19)
+
+
+### Documentation
+
+* update the Context.dev Go SDK README banner ([ad960f6](https://github.com/context-dot-dev/context-go-sdk/commit/ad960f65c90c06e4a0a76afbb0c8e7a18aa51f3a))
+
 ## [2.62.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.61.1...v2.62.0) (2026-12-19)
 
 

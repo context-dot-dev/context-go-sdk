@@ -22,7 +22,7 @@ go get github.com/context-dot-dev/context-go-sdk/v2
 
 You can try Scrape and Search without an API key. These requests are free and rate limited. For the other examples, [get an API key](https://www.context.dev/dashboard/api-keys) and set `CONTEXT_DEV_API_KEY` on your server. The SDK reads it automatically.
 
-Save one example at a time as `main.go` and run `go run main.go`. Each example is a complete program.
+Save one example at a time as `main.go` and run `go run main.go`. The `/v2` module imports as `contextdev`. Each call takes a `context.Context` as its first argument.
 
 ### Scrape
 
@@ -33,30 +33,53 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/context-dot-dev/context-go-sdk/v2"
 )
 
 func main() {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
 	client := contextdev.NewClient()
 	page, err := client.Web.Scrape(ctx, contextdev.WebScrapeParams{
 		URL:     "https://example.com",
 		Formats: contextdev.WebScrapeParamsFormats{Markdown: contextdev.Bool(true)},
 	})
 	if err != nil {
-		log.Fatal(err)
+		var apiErr *contextdev.Error
+		if errors.As(err, &apiErr) {
+			log.Printf("HTTP %d: %v", apiErr.StatusCode, apiErr)
+		} else {
+			log.Print(err)
+		}
+		return
 	}
 	if !page.Markdown.Success {
-		log.Fatal(page.Markdown.Message)
+		log.Print(page.Markdown.Message)
+		return
 	}
 	fmt.Println(page.Markdown.Data)
 }
 ```
 
 `page.URL` is the final URL after redirects. Each requested format has its own `Success` flag. If `page.IsPartial` is true, check each format’s `ErrorCode` and `Message` before using its data.
+
+The SDK sets no overall deadline. The 30-second deadline above covers the entire call, including up to two retries on transient failures. Use `errors.Is(err, context.DeadlineExceeded)` to detect an expired context.
+
+<details>
+<summary>Request options, optional fields, and JSON metadata</summary>
+
+- Import `github.com/context-dot-dev/context-go-sdk/v2/option` for client or request options. Pass `option.WithRequestTimeout(10*time.Second)` as the last argument to `Scrape` for a per-attempt timeout. Use `option.WithMaxRetries(0)` to disable retries.
+- To read headers, declare `var response *http.Response` and pass `option.WithResponseInto(&response)`. Check `response != nil` before using it.
+- Optional primitives use `param.Opt[T]`. Omit a field to use the server default. Set `contextdev.Bool(false)` or `contextdev.Int(0)` to explicitly send a zero value. For nullable fields, `param.Null[T]()` sends JSON null.
+- Response fields use Go values. Check `page.Markdown.JSON.Data.Valid()` before relying on the value. `Raw()` returns `"null"` for JSON null and an empty string for an omitted field.
+
+</details>
 
 ### Search
 
@@ -91,6 +114,8 @@ func main() {
 	}
 }
 ```
+
+Set exactly one `Of...` field on a request union. Here `OfWeb` selects the web index. In the Brand example, `OfByDomain` selects the lookup type.
 
 Results are ranked by relevance. To verify a claim, pass the result’s `URL` to [Scrape](#scrape) and read the supporting passage.
 
@@ -314,7 +339,7 @@ func main() {
 }
 ```
 
-For either batch mode, check `client.Batch.Get(ctx, batch.ID)`. When `Status` is `"completed"`, call `client.Batch.GetResults(ctx, batch.ID, contextdev.BatchGetResultsParams{})`. Read `Data` for individual results and pass `NextCursor` as `Cursor` to fetch the next page.
+For either batch mode, check `client.Batch.Get(ctx, batch.ID)`. When `Status` is `"completed"`, call `page, err := client.Batch.GetResults(ctx, batch.ID, contextdev.BatchGetResultsParams{})`. Read the returned page’s `Data` field for individual results. When `page.NextCursor` is nonempty, pass `contextdev.BatchGetResultsParams{Cursor: contextdev.String(page.NextCursor)}` for the next page.
 
 ---
 

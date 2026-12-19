@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.63.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.63.0...v2.63.1) (2026-12-19)
+
+
+### Documentation
+
+* center README badges and reorder social links ([84560a9](https://github.com/context-dot-dev/context-go-sdk/commit/84560a9e66eaefbef55b9d4f101b6f9660f99f38))
+* fit all three README links on narrow mobile screens ([7e7dfec](https://github.com/context-dot-dev/context-go-sdk/commit/7e7dfec9318633397e1f3ebd724c77ac47ff3dba))
+* refresh README badges and add Context.dev and social links ([5e1573e](https://github.com/context-dot-dev/context-go-sdk/commit/5e1573eb7140d5a48bfc86ac0565dd213845cfb6))
+
 ## [2.63.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.62.2...v2.63.0) (2026-12-19)
 
 

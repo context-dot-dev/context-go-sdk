@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.63.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.62.2...v2.63.0) (2026-12-19)
+
+
+### Features
+
+* **batch:** publish S3 delivery and organization defaults in OpenAPI and SDKs ([#4265](https://github.com/context-dot-dev/context-go-sdk/issues/4265)) ([2346dfe](https://github.com/context-dot-dev/context-go-sdk/commit/2346dfe0d4b8a98247191e3529befc79e1202d05))
+* **batch:** support S3 delivery and organization defaults ([5347ba3](https://github.com/context-dot-dev/context-go-sdk/commit/5347ba3543e83a3b78802dfd9b964bcfc94a23e5))
+* **scrape:** return every ad on amazon search pages with Amazon's ad, campaign and advertiser IDs ([#4246](https://github.com/context-dot-dev/context-go-sdk/issues/4246)) ([2346dfe](https://github.com/context-dot-dev/context-go-sdk/commit/2346dfe0d4b8a98247191e3529befc79e1202d05))
+
 ## [2.62.2](https://github.com/context-dot-dev/context-go-sdk/compare/v2.62.1...v2.62.2) (2026-12-19)
 
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.62.2](https://github.com/context-dot-dev/context-go-sdk/compare/v2.62.1...v2.62.2) (2026-12-19)
+
+
+### Documentation
+
+* adopt the TypeScript README format and license the SDK under MIT ([fcd29cf](https://github.com/context-dot-dev/context-go-sdk/commit/fcd29cf7844e234d3fcbb52e2a70af0fd71fbc48))
+* direct security reports to security@context.dev ([03fdfdf](https://github.com/context-dot-dev/context-go-sdk/commit/03fdfdfa7b90eabea8a4bb0d090e5a6c663cb251))
+* show Go deadlines, typed errors and optional request fields ([faf7a8c](https://github.com/context-dot-dev/context-go-sdk/commit/faf7a8cd1aa4a315b118f19ed0db7a337d06ef3a))
+
 ## [2.62.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.62.0...v2.62.1) (2026-12-19)
 
 

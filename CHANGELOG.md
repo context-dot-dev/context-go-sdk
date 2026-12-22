@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.65.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.64.0...v2.65.0) (2026-12-22)
+
+
+### Features
+
+* **scrape:** return supported keyless formats on opt-in mixed requests ([40440d4](https://github.com/context-dot-dev/context-go-sdk/commit/40440d41ef4ff6e28de7a953a2f0838523a1183b))
+
+
+### Bug Fixes
+
+* **api:** keep keyless guidance additive for existing error clients ([40440d4](https://github.com/context-dot-dev/context-go-sdk/commit/40440d41ef4ff6e28de7a953a2f0838523a1183b))
+* **keyless:** distinguish daily exhaustion from temporary 429s across the API and edge ([40440d4](https://github.com/context-dot-dev/context-go-sdk/commit/40440d41ef4ff6e28de7a953a2f0838523a1183b))
+
 ## [2.64.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.63.1...v2.64.0) (2026-12-22)
 
 

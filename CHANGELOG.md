@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.64.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.63.1...v2.64.0) (2026-12-22)
+
+
+### Features
+
+* **api:** allow browser actions, login profiles and prefetch on PAYG ([#4349](https://github.com/context-dot-dev/context-go-sdk/issues/4349)) ([713e6d0](https://github.com/context-dot-dev/context-go-sdk/commit/713e6d095e5a2dbe5f68bada57cb99bf582910c6))
+* **batch:** add scraped_at to every batch result row ([#4388](https://github.com/context-dot-dev/context-go-sdk/issues/4388)) ([713e6d0](https://github.com/context-dot-dev/context-go-sdk/commit/713e6d095e5a2dbe5f68bada57cb99bf582910c6))
+
+
+### Chores
+
+* **crawler:** reconcile worker writes with shared Parquet rules ([713e6d0](https://github.com/context-dot-dev/context-go-sdk/commit/713e6d095e5a2dbe5f68bada57cb99bf582910c6))
+
 ## [2.63.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.63.0...v2.63.1) (2026-12-19)
 
 

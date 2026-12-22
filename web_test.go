@@ -183,7 +183,8 @@ func TestWebScrapeWithOptionalParams(t *testing.T) {
 		option.WithAPIKey("My API Key"),
 	)
 	_, err := client.Web.Scrape(context.TODO(), contextdev.WebScrapeParams{
-		URL: "https://example.com",
+		URL:                 "https://example.com",
+		AllowPartialFormats: contextdev.Bool(true),
 		ChangesParams: contextdev.WebScrapeParamsChangesParams{
 			CompareBy: []string{"content"},
 			Diff:      contextdev.Bool(true),

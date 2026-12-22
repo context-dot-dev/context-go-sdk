@@ -3224,6 +3224,11 @@ const (
 type WebScrapeParams struct {
 	// Public HTTP or HTTPS URL to scrape.
 	URL string `json:"url" api:"required" format:"uri"`
+	// When keyless, return requested Markdown, HTML or custom parse results and report
+	// a per-output error for screenshots, images, bytes, JSON, highlights or product
+	// data. Requires at least one supported output. Other restrictions and
+	// authenticated requests are unchanged.
+	AllowPartialFormats param.Opt[bool] `json:"allowPartialFormats,omitzero"`
 	// Maximum age of a cached result, in milliseconds. `0` always fetches fresh.
 	// Defaults to 3 days.
 	MaxAgeMs param.Opt[int64] `json:"maxAgeMs,omitzero"`

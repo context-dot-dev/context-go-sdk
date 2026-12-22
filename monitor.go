@@ -648,8 +648,8 @@ type MonitorNewResponseTargetPage struct {
 	Type constant.Page `json:"type" default:"page"`
 	// Public HTTP(S) URL of the page to watch.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Browser actions to run, in order, before each check. Requires a paid plan.
-	// Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires pay as you go or a
+	// subscription. Changing it resets the baseline.
 	Actions []MonitorNewResponseTargetPageActionUnion `json:"actions" api:"nullable"`
 	// CSS selectors for the parts of the page to ignore. Changing it resets the
 	// baseline.
@@ -1637,8 +1637,8 @@ type MonitorGetResponseTargetPage struct {
 	Type constant.Page `json:"type" default:"page"`
 	// Public HTTP(S) URL of the page to watch.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Browser actions to run, in order, before each check. Requires a paid plan.
-	// Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires pay as you go or a
+	// subscription. Changing it resets the baseline.
 	Actions []MonitorGetResponseTargetPageActionUnion `json:"actions" api:"nullable"`
 	// CSS selectors for the parts of the page to ignore. Changing it resets the
 	// baseline.
@@ -2627,8 +2627,8 @@ type MonitorUpdateResponseTargetPage struct {
 	Type constant.Page `json:"type" default:"page"`
 	// Public HTTP(S) URL of the page to watch.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Browser actions to run, in order, before each check. Requires a paid plan.
-	// Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires pay as you go or a
+	// subscription. Changing it resets the baseline.
 	Actions []MonitorUpdateResponseTargetPageActionUnion `json:"actions" api:"nullable"`
 	// CSS selectors for the parts of the page to ignore. Changing it resets the
 	// baseline.
@@ -3657,8 +3657,8 @@ type MonitorListResponseDataTargetPage struct {
 	Type constant.Page `json:"type" default:"page"`
 	// Public HTTP(S) URL of the page to watch.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Browser actions to run, in order, before each check. Requires a paid plan.
-	// Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires pay as you go or a
+	// subscription. Changing it resets the baseline.
 	Actions []MonitorListResponseDataTargetPageActionUnion `json:"actions" api:"nullable"`
 	// CSS selectors for the parts of the page to ignore. Changing it resets the
 	// baseline.
@@ -5856,8 +5856,8 @@ type MonitorRotateWebhookSecretResponseTargetPage struct {
 	Type constant.Page `json:"type" default:"page"`
 	// Public HTTP(S) URL of the page to watch.
 	URL string `json:"url" api:"required" format:"uri"`
-	// Browser actions to run, in order, before each check. Requires a paid plan.
-	// Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires pay as you go or a
+	// subscription. Changing it resets the baseline.
 	Actions []MonitorRotateWebhookSecretResponseTargetPageActionUnion `json:"actions" api:"nullable"`
 	// CSS selectors for the parts of the page to ignore. Changing it resets the
 	// baseline.
@@ -6664,8 +6664,8 @@ type MonitorNewParamsTargetPage struct {
 	Instructions param.Opt[string] `json:"instructions,omitzero"`
 	// Ignore edits that only change spacing.
 	NormalizeWhitespace param.Opt[bool] `json:"normalize_whitespace,omitzero"`
-	// Browser actions to run, in order, before each check. Requires a paid plan.
-	// Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires pay as you go or a
+	// subscription. Changing it resets the baseline.
 	Actions []MonitorNewParamsTargetPageActionUnion `json:"actions,omitzero"`
 	// CSS selectors for the parts of the page to ignore. Changing it resets the
 	// baseline.
@@ -7232,8 +7232,8 @@ type MonitorUpdateParamsTargetPage struct {
 	Instructions param.Opt[string] `json:"instructions,omitzero"`
 	// Ignore edits that only change spacing.
 	NormalizeWhitespace param.Opt[bool] `json:"normalize_whitespace,omitzero"`
-	// Browser actions to run, in order, before each check. Requires a paid plan.
-	// Changing it resets the baseline.
+	// Browser actions to run, in order, before each check. Requires pay as you go or a
+	// subscription. Changing it resets the baseline.
 	Actions []MonitorUpdateParamsTargetPageActionUnion `json:"actions,omitzero"`
 	// CSS selectors for the parts of the page to ignore. Changing it resets the
 	// baseline.

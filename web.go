@@ -3951,8 +3951,8 @@ type WebScrapeParamsSharedParams struct {
 	MainContentOnly param.Opt[bool] `json:"mainContentOnly,omitzero"`
 	// Let CSS animations finish before capture. Defaults to `true` for screenshots.
 	SettleAnimations param.Opt[bool] `json:"settleAnimations,omitzero"`
-	// Browser steps to run, in order, before capture. Requires a paid plan. Skips the
-	// cache.
+	// Browser steps to run, in order, before capture. Requires pay as you go or a
+	// subscription. Skips the cache.
 	Actions []WebScrapeParamsSharedParamsActionUnion `json:"actions,omitzero"`
 	// Your own HTTP proxy. The page is fetched only through it, uncached. Can't be
 	// combined with `country`, `profile`, `productParams.dedupeImages`, or prebuilt
@@ -3971,9 +3971,10 @@ type WebScrapeParamsSharedParams struct {
 	// Options for parsing documents such as PDFs.
 	Parsers WebScrapeParamsSharedParamsParsers `json:"parsers,omitzero"`
 	// Scrape as a signed-in user. Create a profile with `type: "new"` and your
-	// credentials, then reuse it with `type: "existing"`. Requires a paid plan and an
-	// HTTPS URL. Can't be combined with ZDR, custom headers, `formats.bytes`, or
-	// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
+	// credentials, then reuse it with `type: "existing"`. Requires an HTTPS URL and
+	// either pay as you go or a subscription. Can't be combined with ZDR, custom
+	// headers, `formats.bytes`, or prebuilt parsers other than `emails`,
+	// `phone-numbers`, and `links`.
 	Profile WebScrapeParamsSharedParamsProfileUnion `json:"profile,omitzero"`
 	// View the page in light or dark mode.
 	//

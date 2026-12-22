@@ -1759,11 +1759,12 @@ type BatchGetResultsResponseDataUnion struct {
 	// [BatchGetResultsResponseDataErrorResult]
 	Result BatchGetResultsResponseDataUnionResult `json:"result"`
 	// Any of "ok", "error".
-	Status   string `json:"status"`
-	URL      string `json:"url"`
-	ItemID   string `json:"itemId"`
-	Meta     any    `json:"meta"`
-	OcrPages int64  `json:"ocr_pages"`
+	Status    string    `json:"status"`
+	URL       string    `json:"url"`
+	ItemID    string    `json:"itemId"`
+	Meta      any       `json:"meta"`
+	OcrPages  int64     `json:"ocr_pages"`
+	ScrapedAt time.Time `json:"scraped_at"`
 	// This field is from variant [BatchGetResultsResponseDataError].
 	ErrorCode string `json:"error_code"`
 	// This field is from variant [BatchGetResultsResponseDataError].
@@ -1776,6 +1777,7 @@ type BatchGetResultsResponseDataUnion struct {
 		ItemID      respjson.Field
 		Meta        respjson.Field
 		OcrPages    respjson.Field
+		ScrapedAt   respjson.Field
 		ErrorCode   respjson.Field
 		Message     respjson.Field
 		raw         string
@@ -2770,6 +2772,11 @@ type BatchGetResultsResponseDataOk struct {
 	Meta map[string]any `json:"meta"`
 	// Number of PDF pages read with OCR. Omitted when OCR did not run.
 	OcrPages int64 `json:"ocr_pages"`
+	// When the page was fetched, in UTC. For a cache hit, when the cached copy was
+	// fetched; otherwise, when this batch finished fetching the page, including
+	// attempts that failed. Omitted when the batch never attempted the page, such as
+	// when it ran out of time or browser capacity first.
+	ScrapedAt time.Time `json:"scraped_at" format:"date-time"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		CreditsUsed respjson.Field
@@ -2779,6 +2786,7 @@ type BatchGetResultsResponseDataOk struct {
 		ItemID      respjson.Field
 		Meta        respjson.Field
 		OcrPages    respjson.Field
+		ScrapedAt   respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
@@ -3864,6 +3872,11 @@ type BatchGetResultsResponseDataError struct {
 	OcrPages int64 `json:"ocr_pages"`
 	// Errors for each format. Omitted when the page couldn't be scraped at all.
 	Result BatchGetResultsResponseDataErrorResult `json:"result"`
+	// When the page was fetched, in UTC. For a cache hit, when the cached copy was
+	// fetched; otherwise, when this batch finished fetching the page, including
+	// attempts that failed. Omitted when the batch never attempted the page, such as
+	// when it ran out of time or browser capacity first.
+	ScrapedAt time.Time `json:"scraped_at" format:"date-time"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ErrorCode   respjson.Field
@@ -3875,6 +3888,7 @@ type BatchGetResultsResponseDataError struct {
 		Meta        respjson.Field
 		OcrPages    respjson.Field
 		Result      respjson.Field
+		ScrapedAt   respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
@@ -6187,8 +6201,8 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParams struct {
 	MainContentOnly param.Opt[bool] `json:"mainContentOnly,omitzero"`
 	// Let CSS animations finish before capture. Defaults to `true` for screenshots.
 	SettleAnimations param.Opt[bool] `json:"settleAnimations,omitzero"`
-	// Browser steps to run, in order, before capture. Requires a paid plan. Skips the
-	// cache.
+	// Browser steps to run, in order, before capture. Requires pay as you go or a
+	// subscription. Skips the cache.
 	Actions []BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsActionUnion `json:"actions,omitzero"`
 	// Your own HTTP proxy. The page is fetched only through it, uncached. Can't be
 	// combined with `country`, `profile`, `productParams.dedupeImages`, or prebuilt
@@ -6207,9 +6221,10 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParams struct {
 	// Options for parsing documents such as PDFs.
 	Parsers BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsParsers `json:"parsers,omitzero"`
 	// Scrape as a signed-in user. Create a profile with `type: "new"` and your
-	// credentials, then reuse it with `type: "existing"`. Requires a paid plan and an
-	// HTTPS URL. Can't be combined with ZDR, custom headers, `formats.bytes`, or
-	// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
+	// credentials, then reuse it with `type: "existing"`. Requires an HTTPS URL and
+	// either pay as you go or a subscription. Can't be combined with ZDR, custom
+	// headers, `formats.bytes`, or prebuilt parsers other than `emails`,
+	// `phone-numbers`, and `links`.
 	Profile BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsProfileUnion `json:"profile,omitzero"`
 	// View the page in light or dark mode.
 	//
@@ -8171,8 +8186,8 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParams struct {
 	MainContentOnly param.Opt[bool] `json:"mainContentOnly,omitzero"`
 	// Let CSS animations finish before capture. Defaults to `true` for screenshots.
 	SettleAnimations param.Opt[bool] `json:"settleAnimations,omitzero"`
-	// Browser steps to run, in order, before capture. Requires a paid plan. Skips the
-	// cache.
+	// Browser steps to run, in order, before capture. Requires pay as you go or a
+	// subscription. Skips the cache.
 	Actions []BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsActionUnion `json:"actions,omitzero"`
 	// Your own HTTP proxy. The page is fetched only through it, uncached. Can't be
 	// combined with `country`, `profile`, `productParams.dedupeImages`, or prebuilt
@@ -8191,9 +8206,10 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParams struct {
 	// Options for parsing documents such as PDFs.
 	Parsers BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsParsers `json:"parsers,omitzero"`
 	// Scrape as a signed-in user. Create a profile with `type: "new"` and your
-	// credentials, then reuse it with `type: "existing"`. Requires a paid plan and an
-	// HTTPS URL. Can't be combined with ZDR, custom headers, `formats.bytes`, or
-	// prebuilt parsers other than `emails`, `phone-numbers`, and `links`.
+	// credentials, then reuse it with `type: "existing"`. Requires an HTTPS URL and
+	// either pay as you go or a subscription. Can't be combined with ZDR, custom
+	// headers, `formats.bytes`, or prebuilt parsers other than `emails`,
+	// `phone-numbers`, and `links`.
 	Profile BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsProfileUnion `json:"profile,omitzero"`
 	// View the page in light or dark mode.
 	//

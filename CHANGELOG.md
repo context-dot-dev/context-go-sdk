@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.66.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.65.0...v2.66.0) (2026-12-23)
+
+
+### Features
+
+* **swarm:** distribute search results and reuse equivalent scrapes across agents ([#4245](https://github.com/context-dot-dev/context-go-sdk/issues/4245)) ([76dba84](https://github.com/context-dot-dev/context-go-sdk/commit/76dba84db8bdd034f008d712a156f0bcd4323b40))
+
 ## [2.65.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.64.0...v2.65.0) (2026-12-22)
 
 

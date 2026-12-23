@@ -23,12 +23,14 @@ type SearchResponse struct {
 	Results []SearchResponseResult `json:"results" api:"required"`
 	// Credits this request used and your remaining balance.
 	KeyMetadata SearchResponseKeyMetadata `json:"key_metadata"`
+	Swarm       SearchResponseSwarm       `json:"swarm"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		NextCursor  respjson.Field
 		RequestID   respjson.Field
 		Results     respjson.Field
 		KeyMetadata respjson.Field
+		Swarm       respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
@@ -717,6 +719,29 @@ func (r *SearchResponseKeyMetadata) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+type SearchResponseSwarm struct {
+	// Share this ID across agents in the same organization. Use a new ID for each
+	// research run.
+	ID                string `json:"id" api:"required"`
+	DuplicatesSkipped int64  `json:"duplicates_skipped" api:"required"`
+	// No remaining candidates in this retrieval window and no next page.
+	Exhausted bool `json:"exhausted" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ID                respjson.Field
+		DuplicatesSkipped respjson.Field
+		Exhausted         respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r SearchResponseSwarm) RawJSON() string { return r.JSON.raw }
+func (r *SearchResponseSwarm) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 type SearchParams struct {
 	// What to search for, in plain language. Up to 500 characters, or 5000 in `ultra`
 	// mode.
@@ -732,6 +757,9 @@ type SearchParams struct {
 	// IDs of access policies to apply. A URL must pass all of them. Access policies
 	// must be enabled for your organization.
 	Policies []string `json:"policies,omitzero"`
+	// Return only results not yet claimed by this swarm in the last 24 hours. Requires
+	// authentication and is unavailable with zero data retention.
+	Swarm SearchParamsSwarm `json:"swarm,omitzero"`
 	// Labels for this request. Filter usage and logs by them in the dashboard or with
 	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
@@ -1045,6 +1073,25 @@ func init() {
 	apijson.RegisterFieldValidator[SearchParamsIndexCompanies](
 		"mode", "fast", "ultra",
 	)
+}
+
+// Return only results not yet claimed by this swarm in the last 24 hours. Requires
+// authentication and is unavailable with zero data retention.
+//
+// The property ID is required.
+type SearchParamsSwarm struct {
+	// Share this ID across agents in the same organization. Use a new ID for each
+	// research run.
+	ID string `json:"id" api:"required"`
+	paramObj
+}
+
+func (r SearchParamsSwarm) MarshalJSON() (data []byte, err error) {
+	type shadow SearchParamsSwarm
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *SearchParamsSwarm) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
 }
 
 // Time limit for the request. It fails with 408 when time runs out.

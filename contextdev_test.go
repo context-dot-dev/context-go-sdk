@@ -46,7 +46,10 @@ func TestSearchWithOptionalParams(t *testing.T) {
 		},
 		Limit:    contextdev.Int(1),
 		Policies: []string{"pol_3f9c2a7e5b8d4c1f9a6e0b2d7c4f8a1e"},
-		Tags:     []string{"production", "team-alpha"},
+		Swarm: contextdev.SearchParamsSwarm{
+			ID: "market-research",
+		},
+		Tags: []string{"production", "team-alpha"},
 		TimeoutOpts: contextdev.SearchParamsTimeoutOpts{
 			Milliseconds: 1000,
 			Behavior:     "fail",

@@ -3260,6 +3260,10 @@ type WebScrapeParams struct {
 	ScreenshotParams WebScrapeParamsScreenshotParams `json:"screenshotParams,omitzero"`
 	// Browser and content settings for every output.
 	SharedParams WebScrapeParamsSharedParams `json:"sharedParams,omitzero"`
+	// Reuse equivalent successful public scrapes at no additional charge for up to 24
+	// hours, subject to maxAgeMs. Requires authentication. Unavailable with ZDR,
+	// credentials, custom proxies, actions, network capture or change detection.
+	Swarm WebScrapeParamsSwarm `json:"swarm,omitzero"`
 	// Labels for this request. Filter usage and logs by them in the dashboard or with
 	// `GET /org/logs`.
 	Tags []string `json:"tags,omitzero"`
@@ -4345,6 +4349,28 @@ func (u WebScrapeParamsSharedParamsWaitForUnion) MarshalJSON() ([]byte, error) {
 }
 func (u *WebScrapeParamsSharedParamsWaitForUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
+}
+
+// Reuse equivalent successful public scrapes at no additional charge for up to 24
+// hours, subject to maxAgeMs. Requires authentication. Unavailable with ZDR,
+// credentials, custom proxies, actions, network capture or change detection.
+//
+// The property ID is required.
+type WebScrapeParamsSwarm struct {
+	// Share this ID across agents in the same organization. Use a new ID for each
+	// research run.
+	ID string `json:"id" api:"required"`
+	// For a repeat, return only the swarm acknowledgment instead of the page.
+	Once param.Opt[bool] `json:"once,omitzero"`
+	paramObj
+}
+
+func (r WebScrapeParamsSwarm) MarshalJSON() (data []byte, err error) {
+	type shadow WebScrapeParamsSwarm
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *WebScrapeParamsSwarm) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
 }
 
 // How long to wait, and what to return when time runs out.

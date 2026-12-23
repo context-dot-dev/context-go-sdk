@@ -305,6 +305,10 @@ func TestWebScrapeWithOptionalParams(t *testing.T) {
 				OfInt: contextdev.Int(500),
 			},
 		},
+		Swarm: contextdev.WebScrapeParamsSwarm{
+			ID:   "market-research",
+			Once: contextdev.Bool(true),
+		},
 		Tags: []string{"production", "team-alpha"},
 		TimeoutOpts: contextdev.WebScrapeParamsTimeoutOpts{
 			Milliseconds: 1,

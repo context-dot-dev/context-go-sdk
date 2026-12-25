@@ -2383,6 +2383,8 @@ type WebSearchResponseResult struct {
 	Highlights WebSearchResponseResultHighlights `json:"highlights" api:"required"`
 	// Markdown scrape status and content for this result.
 	Markdown WebSearchResponseResultMarkdown `json:"markdown" api:"required"`
+	// Publish date, in ISO 8601. `null` when unknown.
+	PublishedAt time.Time `json:"published_at" api:"required" format:"date-time"`
 	// How relevant the result is to the query.
 	//
 	// Any of "high", "medium", "low".
@@ -2396,6 +2398,7 @@ type WebSearchResponseResult struct {
 		Description respjson.Field
 		Highlights  respjson.Field
 		Markdown    respjson.Field
+		PublishedAt respjson.Field
 		Relevance   respjson.Field
 		Title       respjson.Field
 		URL         respjson.Field

@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.67.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.66.0...v2.67.0) (2026-12-25)
+
+
+### Features
+
+* **web-search:** return each result's publication date as published_at ([#4468](https://github.com/context-dot-dev/context-go-sdk/issues/4468)) ([d524c57](https://github.com/context-dot-dev/context-go-sdk/commit/d524c5742d1fb5a6dcbeed09eb8f057cd3d94eda))
+
+
+### Documentation
+
+* **scholar:** name the sources searched by abstract only ([#4031](https://github.com/context-dot-dev/context-go-sdk/issues/4031)) ([845b84c](https://github.com/context-dot-dev/context-go-sdk/commit/845b84cb2501c2f47e81b0106b0eca73b8089c2e))
+
 ## [2.66.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.65.0...v2.66.0) (2026-12-23)
 
 

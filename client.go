@@ -40,7 +40,8 @@ type Client struct {
 	People PersonService
 	// Search live and historical news from publishers worldwide.
 	News NewsService
-	// Search the full text of research papers from arXiv and Europe PMC.
+	// Search research papers from arXiv, Europe PMC, bioRxiv, medRxiv, ChemRxiv and
+	// PubMed.
 	Scholar ScholarService
 	// See what your organization sent, what came back, and what it cost.
 	Logs    LogService

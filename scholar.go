@@ -15,7 +15,8 @@ import (
 	"github.com/context-dot-dev/context-go-sdk/v2/packages/respjson"
 )
 
-// Search the full text of research papers from arXiv and Europe PMC.
+// Search research papers from arXiv, Europe PMC, bioRxiv, medRxiv, ChemRxiv and
+// PubMed.
 //
 // ScholarService contains methods and other services that help with interacting
 // with the context.dev API.
@@ -36,8 +37,9 @@ func NewScholarService(opts ...option.RequestOption) (r ScholarService) {
 	return
 }
 
-// Search the full text of research papers from arXiv and Europe PMC. Get the
-// passage that matches your question and a direct link to the full paper.
+// Search research papers from arXiv, Europe PMC, bioRxiv, medRxiv, ChemRxiv and
+// PubMed. Search covers the full text when available and the abstract otherwise.
+// Each result includes a matching passage and a link to the paper.
 func (r *ScholarService) Search(ctx context.Context, body ScholarSearchParams, opts ...option.RequestOption) (res *ScholarSearchResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "scholar/search"

@@ -977,7 +977,8 @@ type SearchParamsIndexScholar struct {
 	//
 	// Any of "relevance", "date_desc".
 	Sort string `json:"sort,omitzero"`
-	// Full-text research papers from arXiv and Europe PMC. 1 credit per 10 results.
+	// Research papers from arXiv, Europe PMC, bioRxiv, medRxiv, ChemRxiv and PubMed. 1
+	// credit per 10 results.
 	//
 	// This field can be elided, and will marshal its zero value as "scholar".
 	ID constant.Scholar `json:"id" default:"scholar"`

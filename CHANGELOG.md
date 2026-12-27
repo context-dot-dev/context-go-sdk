@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.68.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.67.0...v2.68.0) (2026-12-27)
+
+
+### Features
+
+* **scrape:** add farfetch-product and farfetch-search prebuilt parsers ([b45be8d](https://github.com/context-dot-dev/context-go-sdk/commit/b45be8d2fe8f5cfb8dad6a5dab777da3bc9dc8f3))
+* **scrape:** add goat-product and goat-search prebuilt parsers ([9df9cb3](https://github.com/context-dot-dev/context-go-sdk/commit/9df9cb39e42f7adbff99da4d5603839852c23531))
+* **scrape:** add poshmark-listing and poshmark-search prebuilt parsers ([0e66365](https://github.com/context-dot-dev/context-go-sdk/commit/0e66365856fbb7b38da57a0deae77a2e3d137395))
+* **scrape:** add shopgoodwill-item and shopgoodwill-search prebuilt parsers ([9df9cb3](https://github.com/context-dot-dev/context-go-sdk/commit/9df9cb39e42f7adbff99da4d5603839852c23531))
+* **scrape:** add stockx-product and stockx-search prebuilt parsers ([b45be8d](https://github.com/context-dot-dev/context-go-sdk/commit/b45be8d2fe8f5cfb8dad6a5dab777da3bc9dc8f3))
+* **scrape:** add the eBay listing parser after the other marketplace parsers ([b45be8d](https://github.com/context-dot-dev/context-go-sdk/commit/b45be8d2fe8f5cfb8dad6a5dab777da3bc9dc8f3))
+* **scrape:** add the ebay-search parser for eBay result pages ([c222d1a](https://github.com/context-dot-dev/context-go-sdk/commit/c222d1adc14cca4e3b0f88348b1f5328f63cf847))
+* **scrape:** support amazon.co.jp in the Amazon search and product parsers ([#4823](https://github.com/context-dot-dev/context-go-sdk/issues/4823)) ([050649f](https://github.com/context-dot-dev/context-go-sdk/commit/050649f6623c4ad9a1dc2521c57dbfabb4b84266))
+
+
+### Refactors
+
+* **crawler:** preserve external link admission across scheduler partitions ([050649f](https://github.com/context-dot-dev/context-go-sdk/commit/050649f6623c4ad9a1dc2521c57dbfabb4b84266))
+* **crawler:** retain scheduler limits with playback transitions ([050649f](https://github.com/context-dot-dev/context-go-sdk/commit/050649f6623c4ad9a1dc2521c57dbfabb4b84266))
+* **infra:** integrate the crawler external link changes ([050649f](https://github.com/context-dot-dev/context-go-sdk/commit/050649f6623c4ad9a1dc2521c57dbfabb4b84266))
+* **infra:** read scheduler runs from the selected workload ([050649f](https://github.com/context-dot-dev/context-go-sdk/commit/050649f6623c4ad9a1dc2521c57dbfabb4b84266))
+
 ## [2.67.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.66.0...v2.67.0) (2026-12-25)
 
 

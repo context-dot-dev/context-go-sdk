@@ -3563,7 +3563,8 @@ type BatchGetResultsResponseDataOkResultParsed struct {
 	// "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews",
 	// "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing",
 	// "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing",
-	// "poshmark-search", "emails", "phone-numbers", "links".
+	// "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product",
+	// "goat-search", "emails", "phone-numbers", "links".
 	Type string `json:"type" api:"required"`
 	// Machine-readable error code. Present only when `success` is `false`.
 	ErrorCode string `json:"error_code"`
@@ -4667,7 +4668,8 @@ type BatchGetResultsResponseDataErrorResultParsed struct {
 	// "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews",
 	// "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing",
 	// "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing",
-	// "poshmark-search", "emails", "phone-numbers", "links".
+	// "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product",
+	// "goat-search", "emails", "phone-numbers", "links".
 	Type string `json:"type" api:"required"`
 	// Machine-readable error code. Present only when `success` is `false`.
 	ErrorCode string `json:"error_code"`
@@ -6038,6 +6040,40 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser str
 	//     `price_desc`), and `brand`; other filters are ignored. Returns `query`,
 	//     `total_count`, up to 48 `listings` with the same fields as `poshmark-listing`
 	//     except `price_drop_percent`, and `next_page_url` for the next page.
+	//   - `shopgoodwill-item`: ShopGoodwill item URLs
+	//     (`shopgoodwill.com/item/{item ID}`), open or ended. Returns `id`, `url`,
+	//     `title`, `description_html`, `category_id`, `category_path`, `seller` (`id`,
+	//     `name`, `city`, `state`), `status` (`active`, `sold`, or `ended_unsold`),
+	//     `is_auction`, `current_price`, `sold_price` (the winning bid or Buy Now price,
+	//     `null` unless sold), `starting_price`, `buy_now_price`, `minimum_bid`,
+	//     `bid_increment`, `bid_count`, `has_reserve`, `is_reserve_met`, `quantity`,
+	//     `start_time` and `end_time` (Pacific time without an offset),
+	//     `shipping_price`, `handling_price`, `is_pickup_only`, `images`, and `bids`
+	//     (`amount`, `time`, `is_buy_now`, `is_winning`; bidder names are left out).
+	//   - `shopgoodwill-search`: ShopGoodwill search URLs as the site builds them
+	//     (`shopgoodwill.com/categories/listing?st={terms}`), with the same query keys,
+	//     for example `sca=true` and `cadb={days}` for auctions closed in the last days,
+	//     `col` and `desc` for sorting, `p` and `ps` for paging. Returns `total_count`,
+	//     `page`, up to `ps` (default 40) `items` with `id`, `url`, `title`, `category`,
+	//     `category_path`, `current_price`, `buy_now_price`, `bid_count`, `has_ended`,
+	//     `start_time`, `end_time`, `shipping_price`, `image`, and `seller_id`, and
+	//     `next_page_url`. Whether a closed auction sold is only in `shopgoodwill-item`.
+	//   - `goat-product`: GOAT product URLs (`goat.com/sneakers/{slug}` or
+	//     `goat.com/apparel/{slug}`, optionally with a locale such as `/en-us/`).
+	//     Returns `id`, `slug`, `url`, `name`, `brand`, `sku`, `colorway`, `color`,
+	//     `nickname`, `designer`, `silhouette`, `gender`, `category`, `product_type`,
+	//     `taxonomy`, `retail_price`, `release_date`, `story`, `size_unit`, `status`,
+	//     `images`, `currency` (`USD`), and `offers`, one per size, shoe condition
+	//     (`new_no_defects`, `new_with_defects`, or `used`) and box condition, each with
+	//     `size`, `shoe_condition`, `box_condition`, `lowest_price`,
+	//     `instant_ship_lowest_price`, `last_sold_price`, and `stock_status`. Prices are
+	//     US prices in dollars, `null` when there is none.
+	//   - `goat-search`: GOAT search URLs (`goat.com/search?query={terms}`, optionally
+	//     with `page`). Returns `query`, `total_count`, `page`, up to 48 `products` with
+	//     `id`, `slug`, `url`, `title`, `brand`, `image`, `retail_price`,
+	//     `lowest_price`, `instant_ship_lowest_price`, `is_under_retail`, `in_stock`,
+	//     `release_date`, `category`, `product_type`, `silhouette`, and `gender`, and
+	//     `next_page_url`.
 	//   - `emails`: Any page. Returns its email addresses in `data.emails`
 	//     (`[{ email }]`), read from `mailto:` links, Cloudflare-protected addresses,
 	//     and visible text.
@@ -6057,7 +6093,8 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser str
 	// "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews",
 	// "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing",
 	// "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing",
-	// "poshmark-search", "emails", "phone-numbers", "links".
+	// "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product",
+	// "goat-search", "emails", "phone-numbers", "links".
 	Parser string `json:"parser,omitzero" api:"required"`
 	// Maximum number of reviews, comments, or posts to return. Defaults to 100. Works
 	// with `google-maps-reviews` and the Reddit parsers.
@@ -6091,7 +6128,7 @@ func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser
 
 func init() {
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser](
-		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing", "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing", "poshmark-search", "emails", "phone-numbers", "links",
+		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing", "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing", "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product", "goat-search", "emails", "phone-numbers", "links",
 	)
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser](
 		"sort", "newest", "oldest", "relevant", "highest", "lowest",
@@ -8041,6 +8078,40 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltPa
 	//     `price_desc`), and `brand`; other filters are ignored. Returns `query`,
 	//     `total_count`, up to 48 `listings` with the same fields as `poshmark-listing`
 	//     except `price_drop_percent`, and `next_page_url` for the next page.
+	//   - `shopgoodwill-item`: ShopGoodwill item URLs
+	//     (`shopgoodwill.com/item/{item ID}`), open or ended. Returns `id`, `url`,
+	//     `title`, `description_html`, `category_id`, `category_path`, `seller` (`id`,
+	//     `name`, `city`, `state`), `status` (`active`, `sold`, or `ended_unsold`),
+	//     `is_auction`, `current_price`, `sold_price` (the winning bid or Buy Now price,
+	//     `null` unless sold), `starting_price`, `buy_now_price`, `minimum_bid`,
+	//     `bid_increment`, `bid_count`, `has_reserve`, `is_reserve_met`, `quantity`,
+	//     `start_time` and `end_time` (Pacific time without an offset),
+	//     `shipping_price`, `handling_price`, `is_pickup_only`, `images`, and `bids`
+	//     (`amount`, `time`, `is_buy_now`, `is_winning`; bidder names are left out).
+	//   - `shopgoodwill-search`: ShopGoodwill search URLs as the site builds them
+	//     (`shopgoodwill.com/categories/listing?st={terms}`), with the same query keys,
+	//     for example `sca=true` and `cadb={days}` for auctions closed in the last days,
+	//     `col` and `desc` for sorting, `p` and `ps` for paging. Returns `total_count`,
+	//     `page`, up to `ps` (default 40) `items` with `id`, `url`, `title`, `category`,
+	//     `category_path`, `current_price`, `buy_now_price`, `bid_count`, `has_ended`,
+	//     `start_time`, `end_time`, `shipping_price`, `image`, and `seller_id`, and
+	//     `next_page_url`. Whether a closed auction sold is only in `shopgoodwill-item`.
+	//   - `goat-product`: GOAT product URLs (`goat.com/sneakers/{slug}` or
+	//     `goat.com/apparel/{slug}`, optionally with a locale such as `/en-us/`).
+	//     Returns `id`, `slug`, `url`, `name`, `brand`, `sku`, `colorway`, `color`,
+	//     `nickname`, `designer`, `silhouette`, `gender`, `category`, `product_type`,
+	//     `taxonomy`, `retail_price`, `release_date`, `story`, `size_unit`, `status`,
+	//     `images`, `currency` (`USD`), and `offers`, one per size, shoe condition
+	//     (`new_no_defects`, `new_with_defects`, or `used`) and box condition, each with
+	//     `size`, `shoe_condition`, `box_condition`, `lowest_price`,
+	//     `instant_ship_lowest_price`, `last_sold_price`, and `stock_status`. Prices are
+	//     US prices in dollars, `null` when there is none.
+	//   - `goat-search`: GOAT search URLs (`goat.com/search?query={terms}`, optionally
+	//     with `page`). Returns `query`, `total_count`, `page`, up to 48 `products` with
+	//     `id`, `slug`, `url`, `title`, `brand`, `image`, `retail_price`,
+	//     `lowest_price`, `instant_ship_lowest_price`, `is_under_retail`, `in_stock`,
+	//     `release_date`, `category`, `product_type`, `silhouette`, and `gender`, and
+	//     `next_page_url`.
 	//   - `emails`: Any page. Returns its email addresses in `data.emails`
 	//     (`[{ email }]`), read from `mailto:` links, Cloudflare-protected addresses,
 	//     and visible text.
@@ -8060,7 +8131,8 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltPa
 	// "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews",
 	// "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing",
 	// "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing",
-	// "poshmark-search", "emails", "phone-numbers", "links".
+	// "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product",
+	// "goat-search", "emails", "phone-numbers", "links".
 	Parser string `json:"parser,omitzero" api:"required"`
 	// Maximum number of reviews, comments, or posts to return. Defaults to 100. Works
 	// with `google-maps-reviews` and the Reddit parsers.
@@ -8094,7 +8166,7 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebui
 
 func init() {
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltParser](
-		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing", "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing", "poshmark-search", "emails", "phone-numbers", "links",
+		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing", "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing", "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product", "goat-search", "emails", "phone-numbers", "links",
 	)
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltParser](
 		"sort", "newest", "oldest", "relevant", "highest", "lowest",

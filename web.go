@@ -1914,7 +1914,8 @@ type WebScrapeResponseParsed struct {
 	// "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing",
 	// "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product",
 	// "goat-search", "stockx-product", "stockx-search", "farfetch-product",
-	// "farfetch-search", "ebay-listing", "emails", "phone-numbers", "links".
+	// "farfetch-search", "ebay-listing", "ebay-search", "emails", "phone-numbers",
+	// "links".
 	Type string `json:"type" api:"required"`
 	// Machine-readable error code. Present only when `success` is `false`.
 	ErrorCode string `json:"error_code"`
@@ -3885,6 +3886,18 @@ type WebScrapeParamsParseParamsPrebuiltParser struct {
 	//     per-variation price and stock, `seller` (handle, store, feedback, member
 	//     since, items sold), and up to 24 photos in `image_urls` and `media`. Fields
 	//     eBay does not show for a listing are `null` or empty.
+	//   - `ebay-search`: eBay search URLs (`ebay.com/sch/i.html?_nkw={terms}`, on the
+	//     same eBay sites as `ebay-listing`), with the filters, sort, page size (`_ipg`)
+	//     and page (`_pgn`) set in the URL. Returns `query_context` (`query`,
+	//     `effective_query`, `query_rewritten`, `category_id`, `applied_filters`,
+	//     `pagination` with `total_results_est` and `next_page_url`, and `facets`:
+	//     categories, conditions and brands with counts, and price buckets) and `items`,
+	//     the results matching the whole query in page order, in the `ebay-listing`
+	//     shape plus `serp_position`, `is_sponsored`, and `extensions` (the badge
+	//     strings on the result card). Fields a result card does not show are `null` or
+	//     empty. eBay sends searches for sold or completed listings (`LH_Sold=1` or
+	//     `LH_Complete=1`) to its sign-in page; those return `WEBSITE_BLOCKED`, while a
+	//     search with no results returns empty `items`.
 	//   - `emails`: Any page. Returns its email addresses in `data.emails`
 	//     (`[{ email }]`), read from `mailto:` links, Cloudflare-protected addresses,
 	//     and visible text.
@@ -3906,7 +3919,8 @@ type WebScrapeParamsParseParamsPrebuiltParser struct {
 	// "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing",
 	// "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product",
 	// "goat-search", "stockx-product", "stockx-search", "farfetch-product",
-	// "farfetch-search", "ebay-listing", "emails", "phone-numbers", "links".
+	// "farfetch-search", "ebay-listing", "ebay-search", "emails", "phone-numbers",
+	// "links".
 	Parser string `json:"parser,omitzero" api:"required"`
 	// Maximum number of reviews, comments, or posts to return. Defaults to 100. Works
 	// with `google-maps-reviews` and the Reddit parsers.
@@ -3940,7 +3954,7 @@ func (r *WebScrapeParamsParseParamsPrebuiltParser) UnmarshalJSON(data []byte) er
 
 func init() {
 	apijson.RegisterFieldValidator[WebScrapeParamsParseParamsPrebuiltParser](
-		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing", "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing", "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product", "goat-search", "stockx-product", "stockx-search", "farfetch-product", "farfetch-search", "ebay-listing", "emails", "phone-numbers", "links",
+		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing", "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing", "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product", "goat-search", "stockx-product", "stockx-search", "farfetch-product", "farfetch-search", "ebay-listing", "ebay-search", "emails", "phone-numbers", "links",
 	)
 	apijson.RegisterFieldValidator[WebScrapeParamsParseParamsPrebuiltParser](
 		"sort", "newest", "oldest", "relevant", "highest", "lowest",

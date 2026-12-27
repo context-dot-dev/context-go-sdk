@@ -3564,7 +3564,8 @@ type BatchGetResultsResponseDataOkResultParsed struct {
 	// "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing",
 	// "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing",
 	// "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product",
-	// "goat-search", "emails", "phone-numbers", "links".
+	// "goat-search", "stockx-product", "stockx-search", "farfetch-product",
+	// "farfetch-search", "ebay-listing", "emails", "phone-numbers", "links".
 	Type string `json:"type" api:"required"`
 	// Machine-readable error code. Present only when `success` is `false`.
 	ErrorCode string `json:"error_code"`
@@ -4669,7 +4670,8 @@ type BatchGetResultsResponseDataErrorResultParsed struct {
 	// "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing",
 	// "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing",
 	// "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product",
-	// "goat-search", "emails", "phone-numbers", "links".
+	// "goat-search", "stockx-product", "stockx-search", "farfetch-product",
+	// "farfetch-search", "ebay-listing", "emails", "phone-numbers", "links".
 	Type string `json:"type" api:"required"`
 	// Machine-readable error code. Present only when `success` is `false`.
 	ErrorCode string `json:"error_code"`
@@ -6074,6 +6076,55 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser str
 	//     `lowest_price`, `instant_ship_lowest_price`, `is_under_retail`, `in_stock`,
 	//     `release_date`, `category`, `product_type`, `silhouette`, and `gender`, and
 	//     `next_page_url`.
+	//   - `stockx-product`: StockX product URLs (`stockx.com/{slug}`, optionally with a
+	//     locale such as `/en-gb/`). Returns `id`, `slug`, `url`, `title`, `brand`,
+	//     `model`, `category`, `gender`, `condition`, `style_id`, `colorway`,
+	//     `retail_price`, `release_date`, `description`, `image`, `images_360`,
+	//     `currency` (`USD`), `market` for the whole product and `variants` for each
+	//     size (`id`, `size`), each with `lowest_ask`, `highest_bid`, `ask_count`,
+	//     `bid_count`, `last_sale`, and `last_sale_change_percent`, and `recent_sales`,
+	//     the last 50 sales with `amount`, `size`, `sold_at`, and `order_type`. Prices
+	//     are US market prices in dollars.
+	//   - `stockx-search`: StockX search URLs (`stockx.com/search?s={terms}`, optionally
+	//     with `page`). Returns `query`, `total_count` (StockX stops at 1,000), `page`,
+	//     up to 40 `products` with `id`, `slug`, `url`, `title`, `brand`, `category`,
+	//     `image`, `release_date`, `lowest_ask`, `highest_bid`, `last_sale`,
+	//     `sales_last_72_hours`, `sales_last_90_days`, `annual_average_price`,
+	//     `annual_volatility`, and `annual_price_premium`, and `next_page_url`.
+	//   - `farfetch-product`: Farfetch product URLs
+	//     (`farfetch.com/shopping/{department}/{slug}-item-{product ID}.aspx`,
+	//     optionally with a locale such as `/uk/`). Returns `id`, `url`, `status`
+	//     (`online`, or `offline` or `obsolete` for products Farfetch no longer sells,
+	//     which come back with no other data), `brand`, `name`, `gender`, `images`,
+	//     `currency` (`USD`), `lowest_price` (the lowest in-stock price, `null` when
+	//     sold out), and `offers`, one per in-stock size, each with `size`,
+	//     `full_price`, `final_price`, `price_type` (`FULL` or `SALE`), `quantity`,
+	//     `merchant` (`id`, `name`), and `stock_type` (`INTERNATIONAL` or `LOCAL`).
+	//     Prices are US prices in dollars whatever the URL's locale.
+	//   - `farfetch-search`: Farfetch search URLs
+	//     (`farfetch.com/shopping/{women, men or kids}/search/items.aspx?q={terms}`,
+	//     optionally with `page`); other filters and sorting are ignored. Returns
+	//     `query`, `department`, `total_count`, `page`, up to 90 `products` with `id`,
+	//     `url`, `brand`, `name`, `image`, `currency`, `full_price`, `final_price`,
+	//     `price_type`, and `stock_quantity`, and `next_page_url`.
+	//   - `ebay-listing`: eBay item URLs (`ebay.com/itm/{item ID}`, on an
+	//     English-language eBay site: com, co.uk, com.au, ca, ie, com.sg, com.my, com.hk
+	//     or ph; optionally with `?var={variation ID}`). Returns one listing in `data`,
+	//     read from the item page and the seller description: `external_id`,
+	//     `listing_type` (`active`, `sold`, or `ended`), `ended_reason` (`sold`,
+	//     `ended_unsold`, or `out_of_stock`), `buying_format` (`auction`, `best_offer`,
+	//     or `fixed_price`), best-offer flags, `price_native` and `currency` in the
+	//     listing currency (`price_converted_native` when eBay converts it), list price
+	//     and discount, bid count, reserve, auction end, `ended_at` and `sold_at`,
+	//     shipping cost, service, item location and import charges, quantity sold and
+	//     available, watchers, views, and carts in `demand`, `title`, `subtitle`,
+	//     `description` (plain text, up to 8,000 characters), `brand`, condition
+	//     (`condition_raw`, `condition_id`, `condition_notes`), Authenticity Guarantee
+	//     and Top Rated Plus flags, returns, product rating, category id and path,
+	//     `identifiers` and `specs` from the item specifics, variations with
+	//     per-variation price and stock, `seller` (handle, store, feedback, member
+	//     since, items sold), and up to 24 photos in `image_urls` and `media`. Fields
+	//     eBay does not show for a listing are `null` or empty.
 	//   - `emails`: Any page. Returns its email addresses in `data.emails`
 	//     (`[{ email }]`), read from `mailto:` links, Cloudflare-protected addresses,
 	//     and visible text.
@@ -6094,7 +6145,8 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser str
 	// "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing",
 	// "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing",
 	// "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product",
-	// "goat-search", "emails", "phone-numbers", "links".
+	// "goat-search", "stockx-product", "stockx-search", "farfetch-product",
+	// "farfetch-search", "ebay-listing", "emails", "phone-numbers", "links".
 	Parser string `json:"parser,omitzero" api:"required"`
 	// Maximum number of reviews, comments, or posts to return. Defaults to 100. Works
 	// with `google-maps-reviews` and the Reddit parsers.
@@ -6128,7 +6180,7 @@ func (r *BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser
 
 func init() {
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser](
-		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing", "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing", "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product", "goat-search", "emails", "phone-numbers", "links",
+		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing", "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing", "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product", "goat-search", "stockx-product", "stockx-search", "farfetch-product", "farfetch-search", "ebay-listing", "emails", "phone-numbers", "links",
 	)
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser](
 		"sort", "newest", "oldest", "relevant", "highest", "lowest",
@@ -8112,6 +8164,55 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltPa
 	//     `lowest_price`, `instant_ship_lowest_price`, `is_under_retail`, `in_stock`,
 	//     `release_date`, `category`, `product_type`, `silhouette`, and `gender`, and
 	//     `next_page_url`.
+	//   - `stockx-product`: StockX product URLs (`stockx.com/{slug}`, optionally with a
+	//     locale such as `/en-gb/`). Returns `id`, `slug`, `url`, `title`, `brand`,
+	//     `model`, `category`, `gender`, `condition`, `style_id`, `colorway`,
+	//     `retail_price`, `release_date`, `description`, `image`, `images_360`,
+	//     `currency` (`USD`), `market` for the whole product and `variants` for each
+	//     size (`id`, `size`), each with `lowest_ask`, `highest_bid`, `ask_count`,
+	//     `bid_count`, `last_sale`, and `last_sale_change_percent`, and `recent_sales`,
+	//     the last 50 sales with `amount`, `size`, `sold_at`, and `order_type`. Prices
+	//     are US market prices in dollars.
+	//   - `stockx-search`: StockX search URLs (`stockx.com/search?s={terms}`, optionally
+	//     with `page`). Returns `query`, `total_count` (StockX stops at 1,000), `page`,
+	//     up to 40 `products` with `id`, `slug`, `url`, `title`, `brand`, `category`,
+	//     `image`, `release_date`, `lowest_ask`, `highest_bid`, `last_sale`,
+	//     `sales_last_72_hours`, `sales_last_90_days`, `annual_average_price`,
+	//     `annual_volatility`, and `annual_price_premium`, and `next_page_url`.
+	//   - `farfetch-product`: Farfetch product URLs
+	//     (`farfetch.com/shopping/{department}/{slug}-item-{product ID}.aspx`,
+	//     optionally with a locale such as `/uk/`). Returns `id`, `url`, `status`
+	//     (`online`, or `offline` or `obsolete` for products Farfetch no longer sells,
+	//     which come back with no other data), `brand`, `name`, `gender`, `images`,
+	//     `currency` (`USD`), `lowest_price` (the lowest in-stock price, `null` when
+	//     sold out), and `offers`, one per in-stock size, each with `size`,
+	//     `full_price`, `final_price`, `price_type` (`FULL` or `SALE`), `quantity`,
+	//     `merchant` (`id`, `name`), and `stock_type` (`INTERNATIONAL` or `LOCAL`).
+	//     Prices are US prices in dollars whatever the URL's locale.
+	//   - `farfetch-search`: Farfetch search URLs
+	//     (`farfetch.com/shopping/{women, men or kids}/search/items.aspx?q={terms}`,
+	//     optionally with `page`); other filters and sorting are ignored. Returns
+	//     `query`, `department`, `total_count`, `page`, up to 90 `products` with `id`,
+	//     `url`, `brand`, `name`, `image`, `currency`, `full_price`, `final_price`,
+	//     `price_type`, and `stock_quantity`, and `next_page_url`.
+	//   - `ebay-listing`: eBay item URLs (`ebay.com/itm/{item ID}`, on an
+	//     English-language eBay site: com, co.uk, com.au, ca, ie, com.sg, com.my, com.hk
+	//     or ph; optionally with `?var={variation ID}`). Returns one listing in `data`,
+	//     read from the item page and the seller description: `external_id`,
+	//     `listing_type` (`active`, `sold`, or `ended`), `ended_reason` (`sold`,
+	//     `ended_unsold`, or `out_of_stock`), `buying_format` (`auction`, `best_offer`,
+	//     or `fixed_price`), best-offer flags, `price_native` and `currency` in the
+	//     listing currency (`price_converted_native` when eBay converts it), list price
+	//     and discount, bid count, reserve, auction end, `ended_at` and `sold_at`,
+	//     shipping cost, service, item location and import charges, quantity sold and
+	//     available, watchers, views, and carts in `demand`, `title`, `subtitle`,
+	//     `description` (plain text, up to 8,000 characters), `brand`, condition
+	//     (`condition_raw`, `condition_id`, `condition_notes`), Authenticity Guarantee
+	//     and Top Rated Plus flags, returns, product rating, category id and path,
+	//     `identifiers` and `specs` from the item specifics, variations with
+	//     per-variation price and stock, `seller` (handle, store, feedback, member
+	//     since, items sold), and up to 24 photos in `image_urls` and `media`. Fields
+	//     eBay does not show for a listing are `null` or empty.
 	//   - `emails`: Any page. Returns its email addresses in `data.emails`
 	//     (`[{ email }]`), read from `mailto:` links, Cloudflare-protected addresses,
 	//     and visible text.
@@ -8132,7 +8233,8 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltPa
 	// "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing",
 	// "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing",
 	// "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product",
-	// "goat-search", "emails", "phone-numbers", "links".
+	// "goat-search", "stockx-product", "stockx-search", "farfetch-product",
+	// "farfetch-search", "ebay-listing", "emails", "phone-numbers", "links".
 	Parser string `json:"parser,omitzero" api:"required"`
 	// Maximum number of reviews, comments, or posts to return. Defaults to 100. Works
 	// with `google-maps-reviews` and the Reddit parsers.
@@ -8166,7 +8268,7 @@ func (r *BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebui
 
 func init() {
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltParser](
-		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing", "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing", "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product", "goat-search", "emails", "phone-numbers", "links",
+		"parser", "google-maps", "google-maps-reviews", "google-play", "google-play-reviews", "app-store", "app-store-reviews", "g2-reviews", "instagram-profile", "instagram-post", "instagram-feed", "tiktok-profile", "tiktok-video", "tiktok-feed", "tiktok-comments", "tiktok-followers", "tiktok-following", "tiktok-user-search", "reddit-post", "reddit-search", "reddit-subreddit", "reddit-user", "yelp-search", "yelp-reviews", "tripadvisor-reviews", "amazon-search", "amazon-product", "amazon-pricing", "amazon-bestsellers", "amazon-seller", "amazon-reviews", "poshmark-listing", "poshmark-search", "shopgoodwill-item", "shopgoodwill-search", "goat-product", "goat-search", "stockx-product", "stockx-search", "farfetch-product", "farfetch-search", "ebay-listing", "emails", "phone-numbers", "links",
 	)
 	apijson.RegisterFieldValidator[BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltParser](
 		"sort", "newest", "oldest", "relevant", "highest", "lowest",

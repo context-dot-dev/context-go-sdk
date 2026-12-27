@@ -5970,29 +5970,29 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser str
 	//     `subratings`, `photo_urls`, `owner_response` (`text`, `published_at`,
 	//     `author_name`), and `author` (`id`, `username`, `name`, `url`,
 	//     `contribution_count`). An unknown location returns no reviews.
-	//   - `amazon-search`: Amazon search URLs on amazon.com, amazon.ca, amazon.co.uk, or
-	//     amazon.de (`amazon.com/s?k={query}`); `page` sets the results page and the
-	//     optional `zip` localizes prices, availability, and ads to a delivery ZIP or
-	//     postal code in that marketplace. Prices come back in the marketplace's
-	//     currency. Returns ranked results in `data.organic` and sponsored product ads
-	//     in `data.paid`, each with `pos`, `asin`, `title`, `url`, `price`, `currency`,
-	//     `rating`, `reviews_count`, `is_prime`, and `url_image`; paid results also
-	//     carry Amazon's `ad_id` and `placement` (such as `sp_atf`, top of search).
-	//     `data.ads` lists every other ad unit on the page in page order: Sponsored
-	//     Brands banners, Sponsored Brands videos, sponsored product carousels, and
-	//     display ads, each with `pos`, `type`, `placement`, `brand`, `headline`,
-	//     `campaign_id`, `ad_id`, `advertiser_id`, `video_url`, and the advertised
-	//     `products` in the result shape. Also returns `delivery_zip`, `ads_rendered`
-	//     (`false` when the page came back without any ads; such pages are not billed),
-	//     and `html` (the localized raw page).
+	//   - `amazon-search`: Amazon search URLs on amazon.com, amazon.ca, amazon.co.uk,
+	//     amazon.de, or amazon.co.jp (`amazon.com/s?k={query}`); `page` sets the results
+	//     page and the optional `zip` localizes prices, availability, and ads to a
+	//     delivery ZIP or postal code in that marketplace. Prices come back in the
+	//     marketplace's currency. Returns ranked results in `data.organic` and sponsored
+	//     product ads in `data.paid`, each with `pos`, `asin`, `title`, `url`, `price`,
+	//     `currency`, `rating`, `reviews_count`, `is_prime`, and `url_image`; paid
+	//     results also carry Amazon's `ad_id` and `placement` (such as `sp_atf`, top of
+	//     search). `data.ads` lists every other ad unit on the page in page order:
+	//     Sponsored Brands banners, Sponsored Brands videos, sponsored product
+	//     carousels, and display ads, each with `pos`, `type`, `placement`, `brand`,
+	//     `headline`, `campaign_id`, `ad_id`, `advertiser_id`, `video_url`, and the
+	//     advertised `products` in the result shape. Also returns `delivery_zip`,
+	//     `ads_rendered` (`false` when the page came back without any ads; such pages
+	//     are not billed), and `html` (the localized raw page).
 	//   - `amazon-product`: Amazon product URLs on amazon.com, amazon.ca, amazon.co.uk,
-	//     or amazon.de (`amazon.com/dp/{ASIN}`); the optional `zip` localizes price,
-	//     availability, and delivery to a delivery ZIP or postal code in that
-	//     marketplace. Returns `asin`, `title`, `brand`, `price`, `price_regular`,
-	//     `currency`, `availability`, `in_stock`, `rating`, `reviews_count`, `seller`,
-	//     `ships_from`, `delivery` (each with `date`, `price`, and `condition`),
-	//     `delivery_zip`, `category`, `bullet_points`, `images`, and the desktop product
-	//     page as `html`.
+	//     amazon.de, or amazon.co.jp (`amazon.com/dp/{ASIN}`); the optional `zip`
+	//     localizes price, availability, and delivery to a delivery ZIP or postal code
+	//     in that marketplace. Returns `asin`, `title`, `brand`, `price`,
+	//     `price_regular`, `currency`, `availability`, `in_stock`, `rating`,
+	//     `reviews_count`, `seller`, `ships_from`, `delivery` (each with `date`,
+	//     `price`, and `condition`), `delivery_zip`, `category`, `bullet_points`,
+	//     `images`, and the desktop product page as `html`.
 	//   - `amazon-pricing`: every seller offer for an Amazon product URL on amazon.com,
 	//     amazon.ca, amazon.co.uk, or amazon.de (`amazon.com/dp/{ASIN}`), read from
 	//     Amazon's all-offers panel; the optional `zip` localizes the Buy Box winner and
@@ -8071,29 +8071,29 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltPa
 	//     `subratings`, `photo_urls`, `owner_response` (`text`, `published_at`,
 	//     `author_name`), and `author` (`id`, `username`, `name`, `url`,
 	//     `contribution_count`). An unknown location returns no reviews.
-	//   - `amazon-search`: Amazon search URLs on amazon.com, amazon.ca, amazon.co.uk, or
-	//     amazon.de (`amazon.com/s?k={query}`); `page` sets the results page and the
-	//     optional `zip` localizes prices, availability, and ads to a delivery ZIP or
-	//     postal code in that marketplace. Prices come back in the marketplace's
-	//     currency. Returns ranked results in `data.organic` and sponsored product ads
-	//     in `data.paid`, each with `pos`, `asin`, `title`, `url`, `price`, `currency`,
-	//     `rating`, `reviews_count`, `is_prime`, and `url_image`; paid results also
-	//     carry Amazon's `ad_id` and `placement` (such as `sp_atf`, top of search).
-	//     `data.ads` lists every other ad unit on the page in page order: Sponsored
-	//     Brands banners, Sponsored Brands videos, sponsored product carousels, and
-	//     display ads, each with `pos`, `type`, `placement`, `brand`, `headline`,
-	//     `campaign_id`, `ad_id`, `advertiser_id`, `video_url`, and the advertised
-	//     `products` in the result shape. Also returns `delivery_zip`, `ads_rendered`
-	//     (`false` when the page came back without any ads; such pages are not billed),
-	//     and `html` (the localized raw page).
+	//   - `amazon-search`: Amazon search URLs on amazon.com, amazon.ca, amazon.co.uk,
+	//     amazon.de, or amazon.co.jp (`amazon.com/s?k={query}`); `page` sets the results
+	//     page and the optional `zip` localizes prices, availability, and ads to a
+	//     delivery ZIP or postal code in that marketplace. Prices come back in the
+	//     marketplace's currency. Returns ranked results in `data.organic` and sponsored
+	//     product ads in `data.paid`, each with `pos`, `asin`, `title`, `url`, `price`,
+	//     `currency`, `rating`, `reviews_count`, `is_prime`, and `url_image`; paid
+	//     results also carry Amazon's `ad_id` and `placement` (such as `sp_atf`, top of
+	//     search). `data.ads` lists every other ad unit on the page in page order:
+	//     Sponsored Brands banners, Sponsored Brands videos, sponsored product
+	//     carousels, and display ads, each with `pos`, `type`, `placement`, `brand`,
+	//     `headline`, `campaign_id`, `ad_id`, `advertiser_id`, `video_url`, and the
+	//     advertised `products` in the result shape. Also returns `delivery_zip`,
+	//     `ads_rendered` (`false` when the page came back without any ads; such pages
+	//     are not billed), and `html` (the localized raw page).
 	//   - `amazon-product`: Amazon product URLs on amazon.com, amazon.ca, amazon.co.uk,
-	//     or amazon.de (`amazon.com/dp/{ASIN}`); the optional `zip` localizes price,
-	//     availability, and delivery to a delivery ZIP or postal code in that
-	//     marketplace. Returns `asin`, `title`, `brand`, `price`, `price_regular`,
-	//     `currency`, `availability`, `in_stock`, `rating`, `reviews_count`, `seller`,
-	//     `ships_from`, `delivery` (each with `date`, `price`, and `condition`),
-	//     `delivery_zip`, `category`, `bullet_points`, `images`, and the desktop product
-	//     page as `html`.
+	//     amazon.de, or amazon.co.jp (`amazon.com/dp/{ASIN}`); the optional `zip`
+	//     localizes price, availability, and delivery to a delivery ZIP or postal code
+	//     in that marketplace. Returns `asin`, `title`, `brand`, `price`,
+	//     `price_regular`, `currency`, `availability`, `in_stock`, `rating`,
+	//     `reviews_count`, `seller`, `ships_from`, `delivery` (each with `date`,
+	//     `price`, and `condition`), `delivery_zip`, `category`, `bullet_points`,
+	//     `images`, and the desktop product page as `html`.
 	//   - `amazon-pricing`: every seller offer for an Amazon product URL on amazon.com,
 	//     amazon.ca, amazon.co.uk, or amazon.de (`amazon.com/dp/{ASIN}`), read from
 	//     Amazon's all-offers panel; the optional `zip` localizes the Buy Box winner and

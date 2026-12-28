@@ -82,6 +82,11 @@ func (r *WebService) MapURLs(ctx context.Context, query WebMapURLsParams, opts .
 // request. PDFs, DOCX, Excel, and 40+ other file types supported.
 //
 // Basic HTML and Markdown scrapes work without an API key, with rate limits.
+//
+// If a browser action fails or is skipped, the server still returns and bills for
+// any requested `formats.html` or `formats.screenshot` capture it can deliver.
+// Normal burst pricing applies. Check `isPartial` and `actionsApplied` to confirm
+// what ran. Omit both formats to avoid receiving and paying for a partial capture.
 func (r *WebService) Scrape(ctx context.Context, body WebScrapeParams, opts ...option.RequestOption) (res *WebScrapeResponse, err error) {
 	opts = slices.Concat(r.options, opts)
 	path := "web/scrape"
@@ -1194,11 +1199,18 @@ type WebScrapeResponse struct {
 	// Final URL after redirects and browser actions, or the last one reached when the
 	// site blocks the request.
 	URL string `json:"url" api:"required" format:"uri"`
-	// One outcome per browser action, in order. If any action isn't `applied`, every
-	// output fails with `ACTION_FAILED` and the request is free.
+	// One outcome per browser action, in order. If the browser reports a failed or
+	// skipped step, synchronous POST /v1/web/scrape returns any available HTML or
+	// screenshot you requested. Check `actionsApplied` before using the capture.
+	// Delivering one or both captures incurs a single 2-credit base charge. Normal
+	// burst pricing and exemptions apply. Failed extractions cost nothing. Other
+	// requested outputs report `ACTION_FAILED` unless the page was missing or the
+	// request timed out. Without a delivered capture, the action failure is free.
+	// Normal 404 billing still applies.
 	ActionsApplied []WebScrapeResponseActionsApplied `json:"actionsApplied"`
-	// `true` when some outputs succeeded and others failed or are incomplete. Absent
-	// otherwise.
+	// `true` when at least one output succeeded and the request was incomplete. This
+	// includes a capture returned after a failed or skipped action, even if all
+	// requested formats succeeded. Absent otherwise.
 	//
 	// Any of true.
 	IsPartial bool `json:"isPartial"`
@@ -4083,7 +4095,9 @@ type WebScrapeParamsSharedParams struct {
 	// Let CSS animations finish before capture. Defaults to `true` for screenshots.
 	SettleAnimations param.Opt[bool] `json:"settleAnimations,omitzero"`
 	// Browser steps to run, in order, before capture. Requires pay as you go or a
-	// subscription. Skips the cache.
+	// subscription. Skips the cache. On synchronous scrapes, returning requested HTML,
+	// a screenshot, or both after a failed or skipped step incurs a single 2-credit
+	// base charge. Normal burst pricing and exemptions apply.
 	Actions []WebScrapeParamsSharedParamsActionUnion `json:"actions,omitzero"`
 	// Your own HTTP proxy. The page is fetched only through it, uncached. Can't be
 	// combined with `country`, `profile`, `productParams.dedupeImages`, or prebuilt

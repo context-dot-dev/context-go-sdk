@@ -2841,11 +2841,18 @@ type BatchGetResultsResponseDataOkResult struct {
 	// Final URL after redirects and browser actions, or the last one reached when the
 	// site blocks the request.
 	URL string `json:"url" api:"required" format:"uri"`
-	// One outcome per browser action, in order. If any action isn't `applied`, every
-	// output fails with `ACTION_FAILED` and the request is free.
+	// One outcome per browser action, in order. If the browser reports a failed or
+	// skipped step, synchronous POST /v1/web/scrape returns any available HTML or
+	// screenshot you requested. Check `actionsApplied` before using the capture.
+	// Delivering one or both captures incurs a single 2-credit base charge. Normal
+	// burst pricing and exemptions apply. Failed extractions cost nothing. Other
+	// requested outputs report `ACTION_FAILED` unless the page was missing or the
+	// request timed out. Without a delivered capture, the action failure is free.
+	// Normal 404 billing still applies.
 	ActionsApplied []BatchGetResultsResponseDataOkResultActionsApplied `json:"actionsApplied"`
-	// `true` when some outputs succeeded and others failed or are incomplete. Absent
-	// otherwise.
+	// `true` when at least one output succeeded and the request was incomplete. This
+	// includes a capture returned after a failed or skipped action, even if all
+	// requested formats succeeded. Absent otherwise.
 	//
 	// Any of true.
 	IsPartial bool `json:"isPartial"`
@@ -3946,11 +3953,18 @@ type BatchGetResultsResponseDataErrorResult struct {
 	// Final URL after redirects and browser actions, or the last one reached when the
 	// site blocks the request.
 	URL string `json:"url" api:"required" format:"uri"`
-	// One outcome per browser action, in order. If any action isn't `applied`, every
-	// output fails with `ACTION_FAILED` and the request is free.
+	// One outcome per browser action, in order. If the browser reports a failed or
+	// skipped step, synchronous POST /v1/web/scrape returns any available HTML or
+	// screenshot you requested. Check `actionsApplied` before using the capture.
+	// Delivering one or both captures incurs a single 2-credit base charge. Normal
+	// burst pricing and exemptions apply. Failed extractions cost nothing. Other
+	// requested outputs report `ACTION_FAILED` unless the page was missing or the
+	// request timed out. Without a delivered capture, the action failure is free.
+	// Normal 404 billing still applies.
 	ActionsApplied []BatchGetResultsResponseDataErrorResultActionsApplied `json:"actionsApplied"`
-	// `true` when some outputs succeeded and others failed or are incomplete. Absent
-	// otherwise.
+	// `true` when at least one output succeeded and the request was incomplete. This
+	// includes a capture returned after a failed or skipped action, even if all
+	// requested formats succeeded. Absent otherwise.
 	//
 	// Any of true.
 	IsPartial bool `json:"isPartial"`
@@ -6324,7 +6338,9 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParams struct {
 	// Let CSS animations finish before capture. Defaults to `true` for screenshots.
 	SettleAnimations param.Opt[bool] `json:"settleAnimations,omitzero"`
 	// Browser steps to run, in order, before capture. Requires pay as you go or a
-	// subscription. Skips the cache.
+	// subscription. Skips the cache. On synchronous scrapes, returning requested HTML,
+	// a screenshot, or both after a failed or skipped step incurs a single 2-credit
+	// base charge. Normal burst pricing and exemptions apply.
 	Actions []BatchSubmitParamsInputScrapeDataScrapeAnythingSharedParamsActionUnion `json:"actions,omitzero"`
 	// Your own HTTP proxy. The page is fetched only through it, uncached. Can't be
 	// combined with `country`, `profile`, `productParams.dedupeImages`, or prebuilt
@@ -8425,7 +8441,9 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParams struct {
 	// Let CSS animations finish before capture. Defaults to `true` for screenshots.
 	SettleAnimations param.Opt[bool] `json:"settleAnimations,omitzero"`
 	// Browser steps to run, in order, before capture. Requires pay as you go or a
-	// subscription. Skips the cache.
+	// subscription. Skips the cache. On synchronous scrapes, returning requested HTML,
+	// a screenshot, or both after a failed or skipped step incurs a single 2-credit
+	// base charge. Normal burst pricing and exemptions apply.
 	Actions []BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingSharedParamsActionUnion `json:"actions,omitzero"`
 	// Your own HTTP proxy. The page is fetched only through it, uncached. Can't be
 	// combined with `country`, `profile`, `productParams.dedupeImages`, or prebuilt

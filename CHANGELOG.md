@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.69.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.69.0...v2.69.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **scrape:** report ShopGoodwill shipping quoted at checkout as null ([93008b5](https://github.com/context-dot-dev/context-go-sdk/commit/93008b53820e0994665333d318729d8a096055f8))
+
+
+### Refactors
+
+* **scrape:** reuse positiveOrNull for ShopGoodwill shipping ([93008b5](https://github.com/context-dot-dev/context-go-sdk/commit/93008b53820e0994665333d318729d8a096055f8))
+
 ## [2.69.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.68.0...v2.69.0) (2026-12-28)
 
 

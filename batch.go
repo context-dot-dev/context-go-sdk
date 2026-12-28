@@ -6065,16 +6065,19 @@ type BatchSubmitParamsInputScrapeDataScrapeAnythingParseParamsPrebuiltParser str
 	//     `is_auction`, `current_price`, `sold_price` (the winning bid or Buy Now price,
 	//     `null` unless sold), `starting_price`, `buy_now_price`, `minimum_bid`,
 	//     `bid_increment`, `bid_count`, `has_reserve`, `is_reserve_met`, `quantity`,
-	//     `start_time` and `end_time` (Pacific time without an offset),
-	//     `shipping_price`, `handling_price`, `is_pickup_only`, `images`, and `bids`
-	//     (`amount`, `time`, `is_buy_now`, `is_winning`; bidder names are left out).
+	//     `start_time` and `end_time` (Pacific time without an offset), `shipping_price`
+	//     (`null` when ShopGoodwill quotes shipping from the buyer's ZIP code at
+	//     checkout, or for pickup-only items), `handling_price`, `is_pickup_only`,
+	//     `images`, and `bids` (`amount`, `time`, `is_buy_now`, `is_winning`; bidder
+	//     names are left out).
 	//   - `shopgoodwill-search`: ShopGoodwill search URLs as the site builds them
 	//     (`shopgoodwill.com/categories/listing?st={terms}`), with the same query keys,
 	//     for example `sca=true` and `cadb={days}` for auctions closed in the last days,
 	//     `col` and `desc` for sorting, `p` and `ps` for paging. Returns `total_count`,
 	//     `page`, up to `ps` (default 40) `items` with `id`, `url`, `title`, `category`,
 	//     `category_path`, `current_price`, `buy_now_price`, `bid_count`, `has_ended`,
-	//     `start_time`, `end_time`, `shipping_price`, `image`, and `seller_id`, and
+	//     `start_time`, `end_time`, `shipping_price` (`null` when quoted at checkout;
+	//     pickup-only items can show a nominal price), `image`, and `seller_id`, and
 	//     `next_page_url`. Whether a closed auction sold is only in `shopgoodwill-item`.
 	//   - `goat-product`: GOAT product URLs (`goat.com/sneakers/{slug}` or
 	//     `goat.com/apparel/{slug}`, optionally with a locale such as `/en-us/`).
@@ -8168,16 +8171,19 @@ type BatchSubmitParamsInputCrawlDataCrawlWithScrapeAnythingParseParamsPrebuiltPa
 	//     `is_auction`, `current_price`, `sold_price` (the winning bid or Buy Now price,
 	//     `null` unless sold), `starting_price`, `buy_now_price`, `minimum_bid`,
 	//     `bid_increment`, `bid_count`, `has_reserve`, `is_reserve_met`, `quantity`,
-	//     `start_time` and `end_time` (Pacific time without an offset),
-	//     `shipping_price`, `handling_price`, `is_pickup_only`, `images`, and `bids`
-	//     (`amount`, `time`, `is_buy_now`, `is_winning`; bidder names are left out).
+	//     `start_time` and `end_time` (Pacific time without an offset), `shipping_price`
+	//     (`null` when ShopGoodwill quotes shipping from the buyer's ZIP code at
+	//     checkout, or for pickup-only items), `handling_price`, `is_pickup_only`,
+	//     `images`, and `bids` (`amount`, `time`, `is_buy_now`, `is_winning`; bidder
+	//     names are left out).
 	//   - `shopgoodwill-search`: ShopGoodwill search URLs as the site builds them
 	//     (`shopgoodwill.com/categories/listing?st={terms}`), with the same query keys,
 	//     for example `sca=true` and `cadb={days}` for auctions closed in the last days,
 	//     `col` and `desc` for sorting, `p` and `ps` for paging. Returns `total_count`,
 	//     `page`, up to `ps` (default 40) `items` with `id`, `url`, `title`, `category`,
 	//     `category_path`, `current_price`, `buy_now_price`, `bid_count`, `has_ended`,
-	//     `start_time`, `end_time`, `shipping_price`, `image`, and `seller_id`, and
+	//     `start_time`, `end_time`, `shipping_price` (`null` when quoted at checkout;
+	//     pickup-only items can show a nominal price), `image`, and `seller_id`, and
 	//     `next_page_url`. Whether a closed auction sold is only in `shopgoodwill-item`.
 	//   - `goat-product`: GOAT product URLs (`goat.com/sneakers/{slug}` or
 	//     `goat.com/apparel/{slug}`, optionally with a locale such as `/en-us/`).

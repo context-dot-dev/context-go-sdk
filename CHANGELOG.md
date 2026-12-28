@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.69.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.68.0...v2.69.0) (2026-12-28)
+
+
+### Features
+
+* **scrape:** return and bill requested captures after failed actions ([#4862](https://github.com/context-dot-dev/context-go-sdk/issues/4862)) ([ce8a013](https://github.com/context-dot-dev/context-go-sdk/commit/ce8a0138eb14478884e4a6f2d71dd8a6de8f63ed))
+
 ## [2.68.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.67.0...v2.68.0) (2026-12-27)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.69.2](https://github.com/context-dot-dev/context-go-sdk/compare/v2.69.1...v2.69.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **amazon:** fetch product pages on Amazon's mobile path and keep ZIP retries localized ([#4926](https://github.com/context-dot-dev/context-go-sdk/issues/4926)) ([5f0bc62](https://github.com/context-dot-dev/context-go-sdk/commit/5f0bc62285a5bd12f8f7fd39648c8fcd7577255a))
+
 ## [2.69.1](https://github.com/context-dot-dev/context-go-sdk/compare/v2.69.0...v2.69.1) (2026-12-28)
 
 

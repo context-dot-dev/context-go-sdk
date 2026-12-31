@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.70.0](https://github.com/context-dot-dev/context-go-sdk/compare/v2.69.2...v2.70.0) (2026-12-31)
+
+
+### Features
+
+* **scrape:** add opt-in Amazon product ad retries and a search keyword ([#5138](https://github.com/context-dot-dev/context-go-sdk/issues/5138)) ([69d9fac](https://github.com/context-dot-dev/context-go-sdk/commit/69d9facf8dc6d7d7d1c21c70aee6f4c56141f072))
+
 ## [2.69.2](https://github.com/context-dot-dev/context-go-sdk/compare/v2.69.1...v2.69.2) (2026-12-29)
 
 
